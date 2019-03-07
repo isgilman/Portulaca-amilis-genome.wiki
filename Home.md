@@ -171,7 +171,7 @@ shows that the majority of our raw reads passed filtering for organellar origin 
 ### 1.2 Guided transcriptome assembly with `trinity`
 #### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads to indices
 First, created the `hisat2` index for the genome.
-Command format:
+**Command format:**
 ```bash
 hisat2-build [genome_fasta] [index_prefix]
 ```
@@ -180,10 +180,15 @@ Actual command:
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 ```
 This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable the `hisat2` recognizes (`HISAT2_INDEXES`), then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
+**Command format:**
+```bash
+hisat2 -p [cores] --rg-id [read_group_ID] --rg [read_group_info] --summary-file [summary_output] --new-summary -x [index_prefix] -U [forward_reads,reverse_reads] | samtools view -bhuS - | samtools sort - -m [max_memory] -o [output_bam]
+```
+- `--rg`: This flag lets users to associate metadata with read groups. For example, the sequencing platform can be specified as Illumina with `PU:ILLUMINA`. See [tags in the `samtools` manual](https://samtools.github.io/hts-specs/SAMv1.pdf) for help
+- `--new-summary`: Print output in a machine-friendly format.
+- `-x`: Note that the index prefix should be in the format of a path, for example `/home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis` for a prefix of `P_amilis`.
 
-I have paired-end reads for the transcriptome, so I have 2 files after `-U`
-
-The final command is
+My command:
 ```bash
 #!/bin/bash
 #SBATCH --job-name=hisat2bam
@@ -197,7 +202,7 @@ The final command is
 
 HISAT2_INDEXES=/home/isg4/scratch60/P_amilis_genome/HISAT2/indices
 
-hisat2 -p 8 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/hisat2 -p 20 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis -U /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq,/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
+hisat2 -p 20 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/hisat2 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis -U /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq,/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
 samtools index ERR2040261.bam
 ```
 
@@ -215,6 +220,11 @@ I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly d
 #### 1.2.2 Genome guided `trinity` transcriptome assembly
 Because I have an assembled genome I'll deviate from Ya Yang's pipeline a bit. We'll use the genome for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
 
+**Command format:**
+```bash
+Trinity --genome_guided_bam [coordinate_sorted_bam] --genome_guided_max_intron [max_intron_size] --max_memory [max_memory] --CPU [cores]
+```
+My commend:
 ```bash
 #!/bin/bash
 #SBATCH --job-name=trinity_guided
@@ -234,10 +244,6 @@ Trinity --genome_guided_bam /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR20402
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
-
-```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c15n06 Transcriptomics]$ python ~/project/apps/phylogenomic_dataset_construction/scripts/transrate_wrapper.py ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq 20 ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
-```
 
 ### 2.0 Software prerequisites
 * [MAKER](http://www.yandell-lab.org/software/maker.html)
@@ -771,6 +777,7 @@ source activate genome
 
 python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
 ```
+
 To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements.
 
 The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
