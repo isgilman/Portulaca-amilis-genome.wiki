@@ -116,6 +116,9 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
   - Install: `conda install -c bioconda samtools openssl=1.0`
   - Version: 1.9
   - Notes: See [issue 12100](https://github.com/bioconda/bioconda-recipes/issues/12100) about why `samtools` was installed this way.
+- [HISAT2](https://ccb.jhu.edu/software/hisat2/manual.shtml)
+  - Install: `conda install -c bioconda hisat2`
+  - Version: 2.1.0
 
 ### 1.1 Read processing
 The Yang pipeline specifies that read files needs to be in the format "taxonID_1.fq" and "taxonID_2.fq". I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
@@ -165,60 +168,68 @@ shows that the majority of our raw reads passed filtering for organellar origin 
 **Command format:**
 `python trinity_wrapper.py [forward_reads] [reverse_reads] [taxon_ID] [cores] [max_memory] [strandedness] [output_dir]`
 
-### 1.2 _De novo_ assembly with `trinity`
+### 1.2 Guided transcriptome assembly with `trinity`
+#### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads to indices
+First, created the `hisat2` index for the genome.
+Command format:
+```bash
+hisat2-build [genome_fasta] [index_prefix]
+```
+Actual command:
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
+```
+This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable the `hisat2` recognizes (`HISAT2_INDEXES`), then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
+
+I have paired-end reads for the transcriptome, so I have 2 files after `-U`
+
+The final command is
 ```bash
 #!/bin/bash
-#SBATCH --job-name=trinity_wrapper
-#SBATCH -p scavenge
-#SBATCH -N 1
-#SBATCH -n 20
-#SBATCH --mem-per-cpu=64G
-#SBATCH -t 120:00:00
+#SBATCH --job-name=hisat2bam
+#SBATCH -c 8
+#SBATCH --mem=48G
+#SBATCH -t 48:00:00
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH -o trinity_wrapper.%A-%a.out
-#SBATCH -e trinity_wrapper.%A-%a.err
+#SBATCH -o hisat2bam.%A-%a.out
+#SBATCH -e hisat2bam.%A-%a.err
+
+HISAT2_INDEXES=/home/isg4/scratch60/P_amilis_genome/HISAT2/indices
+
+hisat2 -p 8 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/hisat2 -p 20 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis -U /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq,/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
+samtools index ERR2040261.bam
+```
+
+Brief HISAT2 summary stats:
+
+Total reads | 17281410
+  --|--
+Aligned 0 time | 752513 (4.35%)
+Aligned 1 time | 16261258 (94.10%)
+Aligned >1 times |  267639 (1.55%)
+Overall alignment rate |  95.65%
+
+I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote how it is sorted.
+
+#### 1.2.2 Genome guided `trinity` transcriptome assembly
+Because I have an assembled genome I'll deviate from Ya Yang's pipeline a bit. We'll use the genome for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=trinity_guided
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=120G
+#SBATCH -t 72:00:00
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH -o trinity_guided.%A-%a.out
+#SBATCH -e trinity_guided.%A-%a.err
 
 source activate genome
 
-python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
-```
-To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements.
-
-The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
-
-### 1.3 Transcript filtering and translation
-#### 1.3.1 _de novo_ assembly quality analysis with [`transrate`](http://hibberdlab.com/transrate/)
-
-The `transrate_wrapper.py` script was modified so that the `sys` command that calls `transrate` can find the executable and, again, parens were added around `print` statements.
-
-```bash
-[isg4@c13n05 Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
-
-[ INFO] 2019-03-06 15:00:52 : Contig metrics:
-[ INFO] 2019-03-06 15:00:52 : -----------------------------------
-[ INFO] 2019-03-06 15:00:52 : n seqs                        37166
-[ INFO] 2019-03-06 15:00:52 : smallest                        201
-[ INFO] 2019-03-06 15:00:52 : largest                        9434
-[ INFO] 2019-03-06 15:00:52 : n bases                    30355555
-[ INFO] 2019-03-06 15:00:52 : mean len                     816.76
-[ INFO] 2019-03-06 15:00:52 : n under 200                       0
-[ INFO] 2019-03-06 15:00:52 : n over 1k                     10373
-[ INFO] 2019-03-06 15:00:52 : n over 10k                        0
-[ INFO] 2019-03-06 15:00:52 : n with orf                    14903
-[ INFO] 2019-03-06 15:00:52 : mean orf percent              67.49
-[ INFO] 2019-03-06 15:00:52 : n90                             346
-[ INFO] 2019-03-06 15:00:52 : n70                             751
-[ INFO] 2019-03-06 15:00:52 : n50                            1222
-[ INFO] 2019-03-06 15:00:52 : n30                            1774
-[ INFO] 2019-03-06 15:00:52 : n10                            2720
-[ INFO] 2019-03-06 15:00:52 : gc                             0.44
-[ INFO] 2019-03-06 15:00:52 : bases n                           0
-[ INFO] 2019-03-06 15:45:23 : proportion n                    0.0
-[ INFO] 2019-03-06 15:45:23 : Contig metrics done in 4 seconds
-[ INFO] 2019-03-06 15:45:23 : Calculating read diagnostics...
-[ERROR] 2019-03-06 15:45:30 : Failed to build Snap index
-Welcome to SNAP version 1.0dev.96.
+Trinity --genome_guided_bam /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261.coordSorted.bam --genome_guided_max_intron 10000 --max_memory 110G --CPU 20
 ```
 
 ## 2. Genome annotation
@@ -277,6 +288,9 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
   * Install: `conda install -c bioconda bedtools`
   * Version: 2013_11_29
   * Build: h470a237_1
+- `BioPerl`
+  - Install: `cpanm Bio::Perl`
+  - Version: 1.007002
 
 ### 2.1 Repeat library construction with RepeatModeler
 The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler.
@@ -365,7 +379,7 @@ It was saved as `P_amilis.consensi.classified.fa`.
 ### 2.3 Mask repeats with `RepeatMasker`
 From the Boa constrictor tutorial, it seems like `RepeatMasker` runs outputs are split into different directories based on the repeat library used.
 
-#### 2.3.1
+#### 2.3.1 _P. amilis_ custom library
 For this first run I'll use the _P. amilis_ custom library and output to directory `P_amilis_mask`.
 
 Command format:
@@ -391,6 +405,71 @@ Command format:
 
 /home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -lib /home/isg4/scratch60/P_amilis_genome/TEclass/P_amilis.consensi.classified.fa ../Data/portulaca_26Nov2018_oK3Ko.fasta
 ```
+Here is the resulting `.tbl` file statistics:
+```bash
+==================================================
+file name: portulaca_26Nov2018_oK3Ko.fasta
+sequences:          4053
+total length:  403885173 bp  (400444544 bp excl N/X-runs)
+GC level:         37.05 %
+bases masked:  186495552 bp ( 46.18 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+SINEs:            32632      4910134 bp    1.22 %
+      ALUs            0            0 bp    0.00 %
+      MIRs            0            0 bp    0.00 %
+
+LINEs:            90978     24862301 bp    6.16 %
+      LINE1       23598     10541551 bp    2.61 %
+      LINE2         154        44815 bp    0.01 %
+      L3/CR1          0            0 bp    0.00 %
+
+LTR elements:    175015     75606386 bp   18.72 %
+      ERVL            0            0 bp    0.00 %
+      ERVL-MaLRs      0            0 bp    0.00 %
+      ERV_classI      0            0 bp    0.00 %
+      ERV_classII     0            0 bp    0.00 %
+
+DNA elements:    259282     53048834 bp   13.13 %
+     hAT-Charlie    359        90896 bp    0.02 %
+     TcMar-Tigger     0            0 bp    0.00 %
+
+Unclassified:    104129     21755512 bp    5.39 %
+
+Total interspersed repeats:180183167 bp   44.61 %
+
+
+Small RNA:         3162       598313 bp    0.15 %
+
+Satellites:         552       406101 bp    0.10 %
+Simple repeats:  132909      6308671 bp    1.56 %
+Low complexity:   17954       863838 bp    0.21 %
+==================================================
+```
+No we can take the ouputs and generate a [repeat landscape](http://repeatmasker.org/genomicDatasets/RMGenomicDatasets.html). Zack had some trouble directly using the accessory scripts included with `repeatmasker` (`calcDivergenceFromAlign.pl` and `createRepeatLandscape.pl`) so we're using this [parser](https://github.com/4ureliek/Parsing-RepeatMasker-Outputs), which was installed using `git clone` instead. First we'll parse the `.align` file to generate relavent stats (using the `--parse` flag) and then build the files needed for plotting (using the `--land` flag). My first run through this with 120G of memory quit because it exceeded the memory limit. I'm going to put it on the `bigmem` node instead.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=parseRM
+#SBATCH --time=72:00:00
+#SBATCH -p bigmem
+#SBATCH -N 1
+#SBATCH -c 16
+#SBATCH --mem 200G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=parseRM-%A-%a.out
+#SBATCH --error=parseRM-%A-%a.err
+
+source activate genome
+
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align -g 403885173 --parse
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align --land 50,1 -v
+```
+
+
 
 #### 2.3.2 Viridiplantae library
 For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Viridiplantae_mask`. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
@@ -616,7 +695,8 @@ zlib                      1.2.11            h14c3975_1004    conda-forge
 
 
 
-**Need to figure out where the following section belongs**
+## Misc. sections
+Most of these will probably be ditched as they are early or unsuccessful attempts at various parts of analyses above. I'll hold onto the code for now in case it's useful later (for example, the `hisat2` work was revived for the genome guided transcriptome assembly.).
 #### Mapping reads to genome
 Ben wrote a [`HISAT2`](https://ccb.jhu.edu/software/hisat2/manual.shtml#what-is-hisat2) command for mapping raw reads then piping the output to `samtools` for sorting and indexing. This will yield and overall alignment rate and a `.bam` file that we can spot check in a genome browser like `IGV`. Here is a sample command from Zack:
 
@@ -649,7 +729,9 @@ First, I created the HISAT2 index for my genome and set the `HISAT2_INDEXES` pat
 
 ```bash
 $ hisat2-build ../portulaca_26Nov2018_oK3Ko.fasta P_amilis
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 $ HISAT2_INDEXES=/gpfs/ysm/scratch60/
+
 ```
 I have paired-end reads for the transcriptome, so I have 2 files after `-U`
 
@@ -670,3 +752,61 @@ HISAT2_INDEXES=/home/isg4/scratch60/P_amilis_genome/hisat2-index
 hisat2 -p 8 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/1kp_transcriptome/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/hisat2-index/P_amilis -U ERR2040261_R1_.fastq,ERR2040261_R2_.fastq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
 samtools index ERR2040261.bam
 ```
+
+### 1.2 *de novo* transcriptome assembly with `trinity`
+```bash
+#!/bin/bash
+#SBATCH --job-name=trinity_wrapper
+#SBATCH -p scavenge
+#SBATCH -N 1
+#SBATCH -n 20
+#SBATCH --mem-per-cpu=64G
+#SBATCH -t 120:00:00
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH -o trinity_wrapper.%A-%a.out
+#SBATCH -e trinity_wrapper.%A-%a.err
+
+source activate genome
+
+python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
+```
+To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements.
+
+The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
+
+### 1.3 Transcript filtering and translation
+#### 1.3.1 _de novo_ assembly quality analysis with [`transrate`](http://hibberdlab.com/transrate/)
+
+The `transrate_wrapper.py` script was modified so that the `sys` command that calls `transrate` can find the executable and, again, parens were added around `print` statements.
+
+```bash
+[isg4@c13n05 Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
+
+[ INFO] 2019-03-06 15:00:52 : Contig metrics:
+[ INFO] 2019-03-06 15:00:52 : -----------------------------------
+[ INFO] 2019-03-06 15:00:52 : n seqs                        37166
+[ INFO] 2019-03-06 15:00:52 : smallest                        201
+[ INFO] 2019-03-06 15:00:52 : largest                        9434
+[ INFO] 2019-03-06 15:00:52 : n bases                    30355555
+[ INFO] 2019-03-06 15:00:52 : mean len                     816.76
+[ INFO] 2019-03-06 15:00:52 : n under 200                       0
+[ INFO] 2019-03-06 15:00:52 : n over 1k                     10373
+[ INFO] 2019-03-06 15:00:52 : n over 10k                        0
+[ INFO] 2019-03-06 15:00:52 : n with orf                    14903
+[ INFO] 2019-03-06 15:00:52 : mean orf percent              67.49
+[ INFO] 2019-03-06 15:00:52 : n90                             346
+[ INFO] 2019-03-06 15:00:52 : n70                             751
+[ INFO] 2019-03-06 15:00:52 : n50                            1222
+[ INFO] 2019-03-06 15:00:52 : n30                            1774
+[ INFO] 2019-03-06 15:00:52 : n10                            2720
+[ INFO] 2019-03-06 15:00:52 : gc                             0.44
+[ INFO] 2019-03-06 15:00:52 : bases n                           0
+[ INFO] 2019-03-06 15:45:23 : proportion n                    0.0
+[ INFO] 2019-03-06 15:45:23 : Contig metrics done in 4 seconds
+[ INFO] 2019-03-06 15:45:23 : Calculating read diagnostics...
+[ERROR] 2019-03-06 15:45:30 : Failed to build Snap index
+Welcome to SNAP version 1.0dev.96.
+```
+
+A number of other people have experienced issues with `SNAP` in `transcrate`, for example, [issue #218](https://github.com/blahah/transrate/issues/218). Because `transrate` is not necessary for this pipeline, I'll continue without it. Since we're ultimately mapping these transcripts back to the _P. amilis_ genome, I think we'll be okay without _de novo_ quality control, although it certainly would help.
