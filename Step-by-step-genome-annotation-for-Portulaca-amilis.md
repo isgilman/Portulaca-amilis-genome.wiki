@@ -478,6 +478,7 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov20
 
 
 #### 2.3.2 Viridiplantae library
+##### 2.3.2.1 Using original genome scaffolds
 For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Viridiplantae_mask`. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
 
 ```bash
@@ -496,6 +497,76 @@ For this first run I'll use a Viridiplantae library assembled from plants on Rep
 /home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae ../../Data/portulaca_26Nov2018_oK3Ko.fasta
 ```
 
+Here's the output again
+```bash
+file name: portulaca_26Nov2018_oK3Ko.fasta
+sequences:          4053
+total length:  403885173 bp  (400444544 bp excl N/X-runs)
+GC level:         37.05 %
+bases masked:   35782280 bp ( 8.86 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+Retroelements        54632     21618998 bp    5.35 %
+   SINEs:             3093       356743 bp    0.09 %
+   Penelope             56         4158 bp    0.00 %
+   LINEs:            14110      4345285 bp    1.08 %
+    CRE/SLACS           10          271 bp    0.00 %
+     L2/CR1/Rex          0            0 bp    0.00 %
+     R1/LOA/Jockey       0            0 bp    0.00 %
+     R2/R4/NeSL          0            0 bp    0.00 %
+     RTE/Bov-B        2587      1153801 bp    0.29 %
+     L1/CIN4         11515      3196623 bp    0.79 %
+   LTR elements:     37429     16916970 bp    4.19 %
+     BEL/Pao             0            0 bp    0.00 %
+     Ty1/Copia       13419      8372142 bp    2.07 %
+     Gypsy/DIRS1     19809      7784327 bp    1.93 %
+       Retroviral        0            0 bp    0.00 %
+
+DNA transposons      21350      3140871 bp    0.78 %
+   hobo-Activator     6244       982682 bp    0.24 %
+   Tc1-IS630-Pogo     3481       577111 bp    0.14 %
+   En-Spm                0            0 bp    0.00 %
+   MuDR-IS905            0            0 bp    0.00 %
+   PiggyBac              0            0 bp    0.00 %
+   Tourist/Harbinger  2864       451274 bp    0.11 %
+   Other (Mirage,        3          185 bp    0.00 %
+    P-element, Transib)
+
+Rolling-circles          0            0 bp    0.00 %
+
+Unclassified:         2139       313848 bp    0.08 %
+
+Total interspersed repeats:    25073717 bp    6.21 %
+
+
+Small RNA:            2468       265995 bp    0.07 %
+
+Satellites:           1539       191482 bp    0.05 %
+Simple repeats:     196946      8663129 bp    2.14 %
+Low complexity:      34190      1709695 bp    0.42 %
+==================================================
+```
+So using the Viridiplantae library picked up about 1/5 the number of repeats (although I haven;'t quantifiedthe actual overlap between the libraries) as the custom _P. amilis_ library. This perhaps isn't so surprising considering that the plants currently on RepBase consist of only grasses and _Arabidopsis thaliana_. Interestingly, the classifications are different between the two runs.
+
+##### 2.3.2.2 Using masked output from _P. amilis_ custom library (section 2.3.1)
+After going back over the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three. 
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_masker
+#SBATCH --time=72:00:00
+#SBATCH -c 16
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmasker-%A-%a.out
+#SBATCH --error=repeatmasker-%A-%a.err
+#SBATCH --ntasks-per-node=1
+
+/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae /home/isg4/scratch60/P_amilis_genome/RepeatMasker/P_amilis_mask/portulaca_26Nov2018_oK3Ko.fasta.masked
+```
 
 ## Supplementary information
 
