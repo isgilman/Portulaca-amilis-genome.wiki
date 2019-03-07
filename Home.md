@@ -34,8 +34,7 @@ The gene finding and `circos` plot didn't work because of the issues above.
 This also has a webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is the link to our analysis using BUSCO v2/v3 (JOB ID: 201812080128-U9FRY4TQPVFK2FAK).
 
 ## 1. Transcriptome analysis
-For functional annotation of the
-Annotation requires a transcriptome, which I snagged from 1kp (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)) with
+For functional annotation of a genome requires a transcriptome, which I snagged from 1kp (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)) with
 ```bash
 $ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
 ```
@@ -44,8 +43,10 @@ The `--defline-seq` flag is needed to reformat the headers of the forward and re
 I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), which can be accessed with `git`.
 ```bash
 [isg4@c14n07 apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
+
 ```
-**Remember to compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)**
+###### To do list
+- compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
 
 ### 1.0 Software prerequisites
 - [Rcorrector](https://github.com/mourisl/Rcorrector)
@@ -66,7 +67,7 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
   - Notes
     - From Ya Yang: "newer versions [than 2.5.1] may have a conflict with version of Salmon"
 - [Transrate](http://hibberdlab.com/transrate/)
-  - Install:
+  - Install: Download from link
   - Version 1.0.3
   - Notes
     - From Ya Yang: "Problems have been reported with some libraries of Salmon 0.6.2, please check that Salmon works properly. If you have problems with Salmon 0.6.0 you can install - Transrate from here, this will work with Salmon 0.8.2, which needs to be in the path as salmon"
@@ -117,7 +118,11 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
   - Notes: See [issue 12100](https://github.com/bioconda/bioconda-recipes/issues/12100) about why `samtools` was installed this way.
 
 ### 1.1 Read processing
-**The Yang pipeline specifies that read files needs to be in the format "taxonID_1.fq" and "taxonID_2.fq". I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`**.
+The Yang pipeline specifies that read files needs to be in the format "taxonID_1.fq" and "taxonID_2.fq". I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
+
+**Command format:**
+`python filter_fq.py [forward_reads] [reverse_reads] [order_name] [organelle] [cores] [output_dir]`
+- `clean` : removes intermediate files
 
 ```bash
 #!/bin/bash
@@ -157,6 +162,8 @@ Checking the file sizes
 ```
 shows that the majority of our raw reads passed filtering for organellar origin (`*.org_reads.fq`).
 
+**Command format:**
+`python trinity_wrapper.py [forward_reads] [reverse_reads] [taxon_ID] [cores] [max_memory] [strandedness] [output_dir]`
 
 ### 1.2 _De novo_ assembly with `trinity`
 ```bash
@@ -178,8 +185,48 @@ python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/script
 ```
 To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements.
 
+The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
+
+### 1.3 Transcript filtering and translation
+#### 1.3.1 _de novo_ assembly quality analysis with [`transrate`](http://hibberdlab.com/transrate/)
+
+The `transrate_wrapper.py` script was modified so that the `sys` command that calls `transrate` can find the executable and, again, parens were added around `print` statements.
+
+```bash
+[isg4@c13n05 Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
+
+[ INFO] 2019-03-06 15:00:52 : Contig metrics:
+[ INFO] 2019-03-06 15:00:52 : -----------------------------------
+[ INFO] 2019-03-06 15:00:52 : n seqs                        37166
+[ INFO] 2019-03-06 15:00:52 : smallest                        201
+[ INFO] 2019-03-06 15:00:52 : largest                        9434
+[ INFO] 2019-03-06 15:00:52 : n bases                    30355555
+[ INFO] 2019-03-06 15:00:52 : mean len                     816.76
+[ INFO] 2019-03-06 15:00:52 : n under 200                       0
+[ INFO] 2019-03-06 15:00:52 : n over 1k                     10373
+[ INFO] 2019-03-06 15:00:52 : n over 10k                        0
+[ INFO] 2019-03-06 15:00:52 : n with orf                    14903
+[ INFO] 2019-03-06 15:00:52 : mean orf percent              67.49
+[ INFO] 2019-03-06 15:00:52 : n90                             346
+[ INFO] 2019-03-06 15:00:52 : n70                             751
+[ INFO] 2019-03-06 15:00:52 : n50                            1222
+[ INFO] 2019-03-06 15:00:52 : n30                            1774
+[ INFO] 2019-03-06 15:00:52 : n10                            2720
+[ INFO] 2019-03-06 15:00:52 : gc                             0.44
+[ INFO] 2019-03-06 15:00:52 : bases n                           0
+[ INFO] 2019-03-06 15:45:23 : proportion n                    0.0
+[ INFO] 2019-03-06 15:45:23 : Contig metrics done in 4 seconds
+[ INFO] 2019-03-06 15:45:23 : Calculating read diagnostics...
+[ERROR] 2019-03-06 15:45:30 : Failed to build Snap index
+Welcome to SNAP version 1.0dev.96.
+```
+
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c15n06 Transcriptomics]$ python ~/project/apps/phylogenomic_dataset_construction/scripts/transrate_wrapper.py ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq 20 ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
+```
 
 ### 2.0 Software prerequisites
 * [MAKER](http://www.yandell-lab.org/software/maker.html)
@@ -285,10 +332,84 @@ curated library using the RepeatModeler "util/dfamConsensusTool.pl" script
 posting your raw (uncurated) RepeatModeler results to the TE Raw Dataset
 Repository ( http://www.repeatmasker.org/Dfam_consensus/#/public/repository ).
 ```
-**Make sure to add data to above libraries when done**
+The main outputs from this run of `RepeatModeler` are in the directory `/home/isg4/scratch60/P_amilis_genome/RepeatModeler/RM_28676.MonMar41925222019`, which contains the following files of interest:
+- `1.6M Mar  5 11:36 consensi.fa`
+- `1.6M Mar  5 13:25 consensi.fa.classified`
+- `1.6M Mar  5 12:12 consensi.fa.masked`
+- `123M Mar  5 13:25 families-classified.stk`
+- `123M Mar  5 11:36 families.stk`
+
+###### To do list
+- Make sure to add data to above libraries when done
 
 ### 2.2 Classify unknown TEs with `TEclass`
-`TEclass` was run via the [online tool](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?lang=en).
+After identification and classification of repeats with `RepeatModeler`, 1464/2130 (68.7%) repeats were still unclassified. [`TEclass`](http://www.compgen.uni-muenster.de/tools/teclass/index.hbi?lang=en) classifies unknown transpsosable elements into DNA transposons, LTRs, LINEs, and SINEs, and identified ORFs.
+
+The `consensi.fa.classified` file from `RepeatModeler` was input into the `TEclass` [online tool](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?lang=en). [Here](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?id=155188653124595) is a link to the output.
+
+**Repeat statistics:**
+Total  |  2118
+--|--
+DNA transposons  |  686
+LTRs  |  610
+LINEs |  292
+SINEs |  67
+Unclear |  463
+
+The output file `P_amilis.consensi.fa.classified-lib.txt` was reformatted for consistency with `RepeatModeler` output using regex:
+1. find: `^>(\w*.*)#(Unknown)(.*)\|TEclass result: (\w+)\|.*`; replace: `>$1#$4 $3`
+2. find: `unclear`; replace: `Unknown`
+
+It was saved as `P_amilis.consensi.classified.fa`.
+
+### 2.3 Mask repeats with `RepeatMasker`
+From the Boa constrictor tutorial, it seems like `RepeatMasker` runs outputs are split into different directories based on the repeat library used.
+
+#### 2.3.1
+For this first run I'll use the _P. amilis_ custom library and output to directory `P_amilis_mask`.
+
+Command format:
+`RepeatMasker -a -gff -x -pa [N cores] -e [search engine] -lib [repeat library] [genome fasta]`
+- `-a` : Writes alignments in .align output file
+- `-gff` : Creates an additional Gene Feature Finding format output
+- `-x` : Returns repetitive regions masked with Xs rather than Ns
+
+`RepeatMasker -a -gff -x -pa 20 -e ncbi -lib /home/isg4/scratch60/P_amilis_genome/TEclass/P_amilis.consensi.classified.fa ../Data/portulaca_26Nov2018_oK3Ko.fasta`
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_masker
+#SBATCH --time=72:00:00
+#SBATCH -c 16
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmasker-%A-%a.out
+#SBATCH --error=repeatmasker-%A-%a.err
+#SBATCH --ntasks-per-node=1
+
+/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -lib /home/isg4/scratch60/P_amilis_genome/TEclass/P_amilis.consensi.classified.fa ../Data/portulaca_26Nov2018_oK3Ko.fasta
+```
+
+#### 2.3.2 Viridiplantae library
+For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Viridiplantae_mask`. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_masker
+#SBATCH --time=72:00:00
+#SBATCH -c 16
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmasker-%A-%a.out
+#SBATCH --error=repeatmasker-%A-%a.err
+#SBATCH --ntasks-per-node=1
+
+/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae ../../Data/portulaca_26Nov2018_oK3Ko.fasta
+```
 
 
 ## Supplementary information
