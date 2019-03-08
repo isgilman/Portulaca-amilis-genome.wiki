@@ -241,6 +241,42 @@ source activate genome
 
 Trinity --genome_guided_bam /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261.coordSorted.bam --genome_guided_max_intron 10000 --max_memory 110G --CPU 20
 ```
+Finished. See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta` for reconstructed transcripts. In Yang's pipeline the output transcripts from `trinity` are put through three filtering steps:
+- `transrate`, which filters reads based on internal quality metrics
+- `run_chimera_detection.py`, which Yang and Smith (2013) describe
+- `corest`, extracts a representative sequence from clusters of transcripts.
+But I'm going to skip these for now because we guided our assembly with the genome.
+
+## 1.3 Translation with `transdecoder`
+Note from the authors :
+>Ya benchmarked blastp vs. PfamAB vs. both and found that since we have closely related, high quality proteomes available for the Caryophyllales, blastp using a custom blast database is much faster (hours vs. days) and more sensitive than Pfam. You should try both options and see the difference for your data sets. Here we use the blastp-only option.
+ First we'll use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database.
+
+This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales. 
+```bash
+[isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
+[isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
+```
+Now we can run the `transdecoder` wrapper (which had to be modified to add parens around print statements).
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=transdecoder_wrapper
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH -t 72:00:00
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH -o transdecoder_wrapper.%A-%a.out
+#SBATCH -e transdecoder_wrapper.%A-%a.err
+
+source activate genome
+
+python /home/isg4/project/apps/phylogenomic_dataset_construction/scripts/transdecoder_wrapper.py ../Trinity-guided/trinity_out_dir/Trinity-GG.fasta 20 non-stranded .
+```
+
+### 1.4 Clustering
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
@@ -551,7 +587,7 @@ Low complexity:      34190      1709695 bp    0.42 %
 So using the Viridiplantae library picked up about 1/5 the number of repeats (although I haven;'t quantifiedthe actual overlap between the libraries) as the custom _P. amilis_ library. This perhaps isn't so surprising considering that the plants currently on RepBase consist of only grasses and _Arabidopsis thaliana_. Interestingly, the classifications are different between the two runs.
 
 ##### 2.3.2.2 Using masked output from _P. amilis_ custom library (section 2.3.1)
-After going back over the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three. 
+After going back over the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three.
 ```bash
 #!/bin/bash
 #SBATCH --job-name=repeat_masker
