@@ -252,13 +252,53 @@ Note from the authors :
 >Ya benchmarked blastp vs. PfamAB vs. both and found that since we have closely related, high quality proteomes available for the Caryophyllales, blastp using a custom blast database is much faster (hours vs. days) and more sensitive than Pfam. You should try both options and see the difference for your data sets. Here we use the blastp-only option.
  First we'll use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database.
 
-This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales. 
+This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
 ```bash
 [isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
 [isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
 ```
-Now we can run the `transdecoder` wrapper (which had to be modified to add parens around print statements). I also had to comment out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore not a real file, 
+Now we can run the `transdecoder` wrapper.
+### 1.3.1 Editting `transdecoder_wrapped.py`
+I hit a number of issues using this wrapper script.
+1. I added parens around print statements
+2. I commented out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore not a real file.
+3. Files aren't being opened and closed correctly in lines 170-192. I substituted a `file.open()` and `file.close()` method for a `with file.open()` method. Here are my rewritten lines 170-192:
+```python
+    ##ISGinfile = gzip.open(cds,"rb")
+    ##ISGfor line in lines:
+    ##ISG    if line[0] == ">":
+    ##ISG        cdsids.append((line.split(" ")[0][1:]))
+    ##ISGfor line in infile:
+    ##ISG    if line[0] == ">": cdsids.append((line.split(" ")[0])[1:])
+    ##ISGinfile.close()
+    with gzip.open(cds, "rb") as f:##ISG
+        cds_lines = f.readlines()##ISG
+        for line in cds_lines:##ISG
+            if line[0]==">":##ISG
+                cdsids.append(line.split()[0][1:])##ISG
 
+    assert len(cdsids) > 0, cds+"is not in correct fasta format"
+    ##ISGinfile = gzip.open(blastpout,"rb")
+    with gzip.open(blastpout, "rb") as b:##ISG
+        query_list = [] # list of all query ids
+        hitcov_dict = {} # key is hit seqid, value is the max hit coverage
+        for line in b.readlines():
+            spls = line.strip().split("\t")
+            query,hit,piden = spls[0],spls[1],float(spls[2])
+            if query not in cdsids:
+                continue # only the ones get translated matters
+                # Turns out that the cds file contains all seqs that has blastp hits
+                # Filtering for ids in cds file doesn't really matter
+            query_list.append(query)
+            if piden < min_pident or not hit.startswith(hitID):
+                continue # only look at highly similar hits to the closest proteome
+            hitcov = int(spls[9])-int(spls[8])
+            if hit not in hitcov_dict:
+                hitcov_dict[hit] = hitcov
+            else: hitcov_dict[hit] = max(hitcov_dict[hit],hitcov)
+    ##ISGinfile.close()
+```
+And the command to run it.
 ```bash
 #!/bin/bash
 #SBATCH --job-name=transdecoder_wrapper
@@ -275,8 +315,9 @@ source activate genome
 
 python /home/isg4/project/apps/phylogenomic_dataset_construction/scripts/transdecoder_wrapper.py ../Trinity-guided/trinity_out_dir/Trinity-GG.fasta 20 non-stranded .
 ```
+The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinity-GG.cds.fa`. Yang goes on to do some phylogenetically-aware clustering and paralog pruning but since we mapped everything to the reference genome we shouldn't have to worry about these problems with _de novo_ assembly.
 
-### 1.4 Clustering
+At this point I'll copy the transcriptomics directory with all of these analyses to `project` space for long term storage and use.
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
