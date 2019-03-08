@@ -257,7 +257,7 @@ This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the C
 [isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
 [isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
 ```
-Now we can run the `transdecoder` wrapper (which had to be modified to add parens around print statements).
+Now we can run the `transdecoder` wrapper (which had to be modified to add parens around print statements). I also had to comment out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore not a real file, 
 
 ```bash
 #!/bin/bash
