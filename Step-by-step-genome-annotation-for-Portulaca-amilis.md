@@ -40,13 +40,11 @@ $ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
 ```
 The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them.
 
-I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), which can be accessed with `git`.
+I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `trinity`.
 ```bash
 [isg4@c14n07 apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
 
 ```
-###### To do list
-- compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
 
 ### 1.0 Software prerequisites
 - [Rcorrector](https://github.com/mourisl/Rcorrector)
@@ -93,10 +91,10 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
 - RAxML
   - Install: `conda install -c bioconda raxml`
   - Version: 8.2.12
-- **Phyx**
-  - Install:
+- Phyx
+  - Install: `git clone https://github.com/FePhyFoFum/phyx.git`
   - Version:
-  - Notes: Currently `phyx` uses dependencies that are installed with `apt-get`. I need to figure out a work around for this on Red Hat systems, probably will have to manually install them.
+  - Notes: **Not currently functional. Having some troubles with dependencies.** This isn't critical for guided assemblies.
 - mafft Version
   - Install:`conda install -c bioconda mafft`
   - Version: 7.407
@@ -188,7 +186,7 @@ hisat2 -p [cores] --rg-id [read_group_ID] --rg [read_group_info] --summary-file 
 - `--new-summary`: Print output in a machine-friendly format.
 - `-x`: Note that the index prefix should be in the format of a path, for example `/home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis` for a prefix of `P_amilis`.
 
-My command:
+Actual command:
 ```bash
 #!/bin/bash
 #SBATCH --job-name=hisat2bam
@@ -215,10 +213,10 @@ Aligned 1 time | 16261258 (94.10%)
 Aligned >1 times |  267639 (1.55%)
 Overall alignment rate |  95.65%
 
-I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote how it is sorted.
+I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote that it is sorted.
 
 #### 1.2.2 Genome guided `trinity` transcriptome assembly
-Because I have an assembled genome I'll deviate from Ya Yang's pipeline a bit. We'll use the genome for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
+Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
 
 **Command format:**
 ```bash
@@ -241,27 +239,28 @@ source activate genome
 
 Trinity --genome_guided_bam /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261.coordSorted.bam --genome_guided_max_intron 10000 --max_memory 110G --CPU 20
 ```
-Finished. See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta` for reconstructed transcripts. In Yang's pipeline the output transcripts from `trinity` are put through three filtering steps:
+See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta` for reconstructed transcripts. In Yang's pipeline the output transcripts from `trinity` are put through three filtering steps:
 - `transrate`, which filters reads based on internal quality metrics
 - `run_chimera_detection.py`, which Yang and Smith (2013) describe
 - `corest`, extracts a representative sequence from clusters of transcripts.
-But I'm going to skip these for now because we guided our assembly with the genome.
+But I'm going to skip these for now because we guided our assembly with the genome, which should hopefully increase its quality.
 
 ## 1.3 Translation with `transdecoder`
-Note from the authors :
+Note from the authors:
 >Ya benchmarked blastp vs. PfamAB vs. both and found that since we have closely related, high quality proteomes available for the Caryophyllales, blastp using a custom blast database is much faster (hours vs. days) and more sensitive than Pfam. You should try both options and see the difference for your data sets. Here we use the blastp-only option.
- First we'll use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database.
 
-This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
+I'll follow suit and use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database. This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
+
 ```bash
 [isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
 [isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
 ```
 Now we can run the `transdecoder` wrapper.
-### 1.3.1 Editting `transdecoder_wrapped.py`
+
+### 1.3.1 Editting `transdecoder_wrapper.py`
 I hit a number of issues using this wrapper script.
-1. I added parens around print statements
-2. I commented out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore not a real file.
+1. I added parens around print statements using a quick search-and-replace Vim statement: `%s/print \(.*\)/print(\1)/c`
+2. I commented out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore is not a real file.
 3. Files aren't being opened and closed correctly in lines 170-192. I substituted a `file.open()` and `file.close()` method for a `with file.open()` method. Here are my rewritten lines 170-192:
 ```python
     ##ISGinfile = gzip.open(cds,"rb")
@@ -298,7 +297,7 @@ I hit a number of issues using this wrapper script.
             else: hitcov_dict[hit] = max(hitcov_dict[hit],hitcov)
     ##ISGinfile.close()
 ```
-And the command to run it.
+And here's the final command:
 ```bash
 #!/bin/bash
 #SBATCH --job-name=transdecoder_wrapper
@@ -315,9 +314,10 @@ source activate genome
 
 python /home/isg4/project/apps/phylogenomic_dataset_construction/scripts/transdecoder_wrapper.py ../Trinity-guided/trinity_out_dir/Trinity-GG.fasta 20 non-stranded .
 ```
-The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinity-GG.cds.fa`. Yang goes on to do some phylogenetically-aware clustering and paralog pruning but since we mapped everything to the reference genome we shouldn't have to worry about these problems with _de novo_ assembly.
+The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinity-GG.cds.fa`. Yang goes on to do some phylogenetically-aware clustering and paralog pruning but since we mapped everything to the reference genome we shouldn't have to worry as much about these problems. At this point I'll copy the transcriptomics directory with all of these analyses to `project` space for long term storage and use.
 
-At this point I'll copy the transcriptomics directory with all of these analyses to `project` space for long term storage and use.
+###### To do list
+- Not critical: compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
@@ -337,9 +337,10 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
         * [RepBase](http://www.girinst.org/repbase/)
           * Download:`RepBaseRepeatMaskerEdition-20181026.tar.gz`
           * Version: `RepBaseRepeatMaskerEdition-20181026.tar.gz`
-        * [Dfam](http://www.dfam.org) **Unfortunately the Dfam database only contains data from human, mouse, zebrafish, fruit fly, and nematode.**
+        * [Dfam](http://www.dfam.org)
           * Download: `Dfam.hmm.gz`
           * Version: 23-Sep-2015 05:23
+          * Notes: **Unfortunately, the Dfam database only contains data from human, mouse, zebrafish, fruit fly, and nematode.**
         * [Tandem Repeats Finder](http://tandem.bu.edu/trf/trf.html)
           * Install: `conda install -c bioconda trf`
           * Version: 4.09
@@ -347,9 +348,10 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
       * RepeatMasker was installed with a the following repeat libraries:
         * Dfam database version: Dfam_2.0
         * RepeatMasker Combined Database: Dfam_Consensus-20181026, RepBase-20181026
-      * RepeatMasker default search engine: RMBlast
+        - RepeatMasker default search engine: RMBlast
       * Bash alias was created so that `RepeatMasker` can be called with `repeatmasker`
     * RECON (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
+      - Install:
       * Version: 1.08-4 (The Cosmic Cuttlefish)
     * RepeatScout (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
       * Version: 1.0.5
@@ -374,10 +376,6 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
 - `BioPerl`
   - Install: `cpanm Bio::Perl`
   - Version: 1.007002
-- [ReUPRed](http://protein.bio.unipd.it/reupred/)
-  - Install: Download source code from above link
-  - Version:
-  - Notes: All of their python scripts lack `print` statements with parens. Here is a quick search-and-replace Vim statement to correct this: `%s/print \(.*\)/print(\1)/c`
 
 ### 2.1 Repeat library construction with RepeatModeler
 The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler.
@@ -706,7 +704,72 @@ I submitted a ticket about this to the YCRC. In the meantime I'll start setting 
 **WORK AROUND**
 For some reason I'm not running into this issue when running `ProcessRepeats` in my `base` `conda` environment. Although it would be elegant to have a complete `conda` environment where everything works together, I'm just going to execute the command in the `base` environment to move on to MAKER.
 
+The final, combined, processed repeat library stats are as follows:
+```bash
+==================================================
+file name: portulaca_26Nov2018_oK3Ko.full_mask
+sequences:          4053
+total length:  403885173 bp  (218727942 bp excl N/X-runs)
+GC level:        Unknown %
+bases masked:  190195790 bp ( 47.09 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+Retroelements       305777    106783617 bp   26.44 %
+   SINEs:            32675      4913584 bp    1.22 %
+   Penelope            610        67079 bp    0.02 %
+   LINEs:            92758     25120119 bp    6.22 %
+    CRE/SLACS            2           77 bp    0.00 %
+     L2/CR1/Rex        154        44815 bp    0.01 %
+     R1/LOA/Jockey       0            0 bp    0.00 %
+     R2/R4/NeSL       1361       199934 bp    0.05 %
+     RTE/Bov-B       22907      4438791 bp    1.10 %
+     L1/CIN4         25289     10787434 bp    2.67 %
+   LTR elements:    180344     76749914 bp   19.00 %
+     BEL/Pao           887       227343 bp    0.06 %
+     Ty1/Copia       34581     15478925 bp    3.83 %
+     Gypsy/DIRS1     46749     33227704 bp    8.23 %
+       Retroviral        0            0 bp    0.00 %
+
+DNA transposons     262562     53752744 bp   13.31 %
+   hobo-Activator    37465      8597777 bp    2.13 %
+   Tc1-IS630-Pogo    35361      6202845 bp    1.54 %
+   En-Spm                0            0 bp    0.00 %
+   MuDR-IS905            0            0 bp    0.00 %
+   PiggyBac              0            0 bp    0.00 %
+   Tourist/Harbinger 10210      2510657 bp    0.62 %
+   Other (Mirage,        3          147 bp    0.00 %
+    P-element, Transib)
+
+Rolling-circles          0            0 bp    0.00 %
+
+Unclassified:       104842     21888128 bp    5.42 %
+
+Total interspersed repeats:   182424489 bp   45.17 %
+
+
+Small RNA:            3871       691903 bp    0.17 %
+
+Satellites:            679       419983 bp    0.10 %
+Simple repeats:     133456      6343506 bp    1.57 %
+Low complexity:      18042       870498 bp    0.22 %
+==================================================
+```
+
+These repeats now need to be converted to `.gff3` format and simple repeats need to be removed. The reason that simple repeats need to be removed is that simple repeats can be part of valid gene models, therefore we do not want to hard mask them before we train our gene models later. Complex repeats, however, usually derive from transposable elements that can be inserted into intronic regions. These confuse gene prediction software downstream and lead to many missed or mis-annotated gene models.
+
+```bash
+# convert to .gff3
+[isg4@c14n01 Full_mask]$ ~/project/apps/RepeatMasker/util/rmOutToGFF3.pl portulaca_26Nov2018_oK3Ko.full_mask.out > portulaca_26Nov2018_oK3Ko.full_mask.out.gff3
+# isolate complex repeats
+[isg4@c14n01 Full_mask]$ grep -v -e "Satellite" -e ")n" -e "-rich" portulaca_26Nov2018_oK3Ko.full_mask.out.gff3 > portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3
+# reformat complex reads for MAKER
+[isg4@c14n01 Full_mask]$ cat portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3 | perl -ane '$id; if(!/^\#/){@F = split(/\t/, $_); chomp $F[-1];$id++; $F[-1] .= "\;ID=$id"; $_ = join("\t", @F)."\n"} print $_' > portulaca_26Nov2018_oK3Ko.full_mask.complex.reformat.gff3
+```
+
 ###### To do
+- Generate final repeat landscape plot
 - Figure out `ProcessRepeats` issue
 
 ### 2.4 Initial MAKER analysis
@@ -721,8 +784,9 @@ Here are the sources of evidence we'll give to MAKER:
 - `portulaca_26Nov2018_oK3Ko.fasta`: the scaffolds of the _P. amilis_ genome
 - `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `trinity`
 - `AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline
-- `te_proteins.fasta`: Not sure what this is. This file does not exists for me at the path specified below
--
+
+**Note:** The file `/gpfs/ysm/home/isg4/anaconda2/data/te_proteins.fasta` was written into the `repeat_protein` line of the control file when it was initiated. I'm not sure what this is, and this file does not exists for me at the path specified below, so I removed it because MAKER was throwing an error.
+
 
 ```bash
 #-----Genome (these are always required)
@@ -750,10 +814,10 @@ protein=/home/isg4/scratch60/P_amilis_genome/Transcriptomics/Transdecoder/AthaBe
 protein_gff=  #aligned protein homology evidence from an external GFF3 file
 
 #-----Repeat Masking (leave values blank to skip repeat masking)
-model_org=all #select a model organism for RepBase masking in RepeatMasker
+model_org=viridiplantae #select a model organism for RepBase masking in RepeatMasker
 rmlib= #provide an organism specific repeat library in fasta format for RepeatMasker
-repeat_protein=/gpfs/ysm/home/isg4/anaconda2/data/te_proteins.fasta #provide a fasta file of transposable element proteins for RepeatRunner
-rm_gff= #pre-identified repeat elements from an external GFF3 file
+repeat_protein= #provide a fasta file of transposable element proteins for RepeatRunner
+rm_gff=/home/isg4/scratch60/P_amilis_genome/RepeatMasker/Full_mask/portulaca_26Nov2018_oK3Ko.full_mask.complex.reformat.gff3 #pre-identified repeat elements from an external GFF3 file
 prok_rm=0 #forces MAKER to repeatmask prokaryotes (no reason to change this), 1 = yes, 0 = no
 softmask=1 #use soft-masking rather than hard-masking in BLAST (i.e. seg and dust filtering)
 
@@ -801,6 +865,8 @@ clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0
 TMP= #specify a directory other than the system default temporary directory for temporary files
 ```
 
+**Currently there is an issue with running this with MPI**. Running without MPI seems to work.
+`mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl`
 
 ###### To do
 -
@@ -1085,7 +1151,7 @@ source activate genome
 python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
 ```
 
-To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements.
+To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements. Here is a quick search-and-replace Vim statement to correct this: `%s/print \(.*\)/print(\1)/c`.
 
 The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
 
