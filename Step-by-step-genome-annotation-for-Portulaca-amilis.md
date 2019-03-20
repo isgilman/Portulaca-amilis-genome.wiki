@@ -374,6 +374,10 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
 - `BioPerl`
   - Install: `cpanm Bio::Perl`
   - Version: 1.007002
+- [ReUPRed](http://protein.bio.unipd.it/reupred/)
+  - Install: Download source code from above link
+  - Version:
+  - Notes: All of their python scripts lack `print` statements with parens. Here is a quick search-and-replace Vim statement to correct this: `%s/print \(.*\)/print(\1)/c`
 
 ### 2.1 Repeat library construction with RepeatModeler
 The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler.
@@ -460,7 +464,7 @@ The output file `P_amilis.consensi.fa.classified-lib.txt` was reformatted for co
 It was saved as `P_amilis.consensi.classified.fa`.
 
 ### 2.3 Mask repeats with `RepeatMasker`
-From the Boa constrictor tutorial, it seems like `RepeatMasker` runs outputs are split into different directories based on the repeat library used.
+For an indepth overview of `RepeatMasker`, see [this chapter](http://sebastien.tempel.free.fr/Boulot/UsingRepeatMasker.pdf) from Sebastian Tempel. As in the _Boa_ annotation, we'll do multiple rounds of repeat masking, with the output of a given run then fed into the next round of masking as input.
 
 #### 2.3.1 _P. amilis_ custom library
 For this first run I'll use the _P. amilis_ custom library and output to directory `P_amilis_mask`.
@@ -552,12 +556,28 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov20
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align --land 50,1 -v
 ```
 
+To keep repeat libraries clearly labeled I've renamed most output files by removing `.fasta.` or `.fasta.align.` to `Pamilis` or `Pamilis_`.
+
+```bash
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rclass.tab
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rfam.tab
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rname.tab
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.all-repeats.tab
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.summary.tab
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.fasta
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_masked.align
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_masked.cat.gz
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.masked
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_masked.out
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_masked.out.gff
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_masked.tbl
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.out portulaca_26Nov2018_oK3Ko.Pamilis.out
+[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align portulaca_26Nov2018_oK3Ko.Pamilis.align
+```
 
 
 #### 2.3.2 Viridiplantae library
-##### 2.3.2.1 Using original genome scaffolds
-For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Viridiplantae_mask`. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
-
+For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Pamilis_Viridiplantae_mask`. The repeat libraries for Viridiplantae come from grasses and _Arabidopsis thaliana_, so I don't expect too much to be added to our _ab initio_ library. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library. Following the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three.
 ```bash
 #!/bin/bash
 #SBATCH --job-name=repeat_masker
@@ -571,80 +591,219 @@ For this first run I'll use a Viridiplantae library assembled from plants on Rep
 #SBATCH --error=repeatmasker-%A-%a.err
 #SBATCH --ntasks-per-node=1
 
-/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae ../../Data/portulaca_26Nov2018_oK3Ko.fasta
+/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae /home/isg4/scratch60/P_amilis_genome/RepeatMasker/P_amilis_mask/portulaca_26Nov2018_oK3Ko.Pamilis_masked.fasta
 ```
 
-Here's the output again
+The results show that almost all of the repeats masked in the Viridiplantae only mask were already detected in the _de novo_ library.
+
 ```bash
-file name: portulaca_26Nov2018_oK3Ko.fasta
+==================================================
+file name: portulaca_26Nov2018_oK3Ko.fasta.masked
 sequences:          4053
-total length:  403885173 bp  (400444544 bp excl N/X-runs)
-GC level:         37.05 %
-bases masked:   35782280 bp ( 8.86 %)
+total length:  403885173 bp  (214147364 bp excl N/X-runs)
+GC level:         37.24 %
+bases masked:    2402689 bp ( 0.59 %)
 ==================================================
                number of      length   percentage
                elements*    occupied  of sequence
 --------------------------------------------------
-Retroelements        54632     21618998 bp    5.35 %
-   SINEs:             3093       356743 bp    0.09 %
-   Penelope             56         4158 bp    0.00 %
-   LINEs:            14110      4345285 bp    1.08 %
-    CRE/SLACS           10          271 bp    0.00 %
+Retroelements         7149      1413325 bp    0.35 %
+   SINEs:               42         3347 bp    0.00 %
+   Penelope              0            0 bp    0.00 %
+   LINEs:             1777       258286 bp    0.06 %
+    CRE/SLACS            2           77 bp    0.00 %
      L2/CR1/Rex          0            0 bp    0.00 %
      R1/LOA/Jockey       0            0 bp    0.00 %
      R2/R4/NeSL          0            0 bp    0.00 %
-     RTE/Bov-B        2587      1153801 bp    0.29 %
-     L1/CIN4         11515      3196623 bp    0.79 %
-   LTR elements:     37429     16916970 bp    4.19 %
+     RTE/Bov-B          84        12027 bp    0.00 %
+     L1/CIN4          1689       246220 bp    0.06 %
+   LTR elements:      5330      1151692 bp    0.29 %
      BEL/Pao             0            0 bp    0.00 %
-     Ty1/Copia       13419      8372142 bp    2.07 %
-     Gypsy/DIRS1     19809      7784327 bp    1.93 %
+     Ty1/Copia        2902       740890 bp    0.18 %
+     Gypsy/DIRS1      2202       350576 bp    0.09 %
        Retroviral        0            0 bp    0.00 %
 
-DNA transposons      21350      3140871 bp    0.78 %
-   hobo-Activator     6244       982682 bp    0.24 %
-   Tc1-IS630-Pogo     3481       577111 bp    0.14 %
+DNA transposons       3308       707766 bp    0.18 %
+   hobo-Activator      741       232569 bp    0.06 %
+   Tc1-IS630-Pogo       66        23441 bp    0.01 %
    En-Spm                0            0 bp    0.00 %
    MuDR-IS905            0            0 bp    0.00 %
    PiggyBac              0            0 bp    0.00 %
-   Tourist/Harbinger  2864       451274 bp    0.11 %
-   Other (Mirage,        3          185 bp    0.00 %
+   Tourist/Harbinger   368        68250 bp    0.02 %
+   Other (Mirage,        3          147 bp    0.00 %
     P-element, Transib)
 
 Rolling-circles          0            0 bp    0.00 %
 
-Unclassified:         2139       313848 bp    0.08 %
+Unclassified:          711       132855 bp    0.03 %
 
-Total interspersed repeats:    25073717 bp    6.21 %
+Total interspersed repeats:     2253946 bp    0.56 %
 
 
-Small RNA:            2468       265995 bp    0.07 %
+Small RNA:             706        93632 bp    0.02 %
 
-Satellites:           1539       191482 bp    0.05 %
-Simple repeats:     196946      8663129 bp    2.14 %
-Low complexity:      34190      1709695 bp    0.42 %
+Satellites:            127        14073 bp    0.00 %
+Simple repeats:        558        35176 bp    0.01 %
+Low complexity:        119         6682 bp    0.00 %
 ==================================================
 ```
-So using the Viridiplantae library picked up about 1/5 the number of repeats (although I haven;'t quantifiedthe actual overlap between the libraries) as the custom _P. amilis_ library. This perhaps isn't so surprising considering that the plants currently on RepBase consist of only grasses and _Arabidopsis thaliana_. Interestingly, the classifications are different between the two runs.
 
-##### 2.3.2.2 Using masked output from _P. amilis_ custom library (section 2.3.1)
-After going back over the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three.
+The outputs were again renamed to reflect both masks.
+```bash
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.align
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rclass.tab
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rfam.tab
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rname.tab
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.all-repeats.tab
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.summary.tab
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.cat.gz
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out.gff
+[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.tbl
+```
+
+#### 2.3.3 Processing repeats for MAKER input
+Now we'll combine the results from the two repeat libraries and polish them with `ProcessRepeats`. From [Sebastian Tempel](http://sebastien.tempel.free.fr/Boulot/UsingRepeatMasker.pdf)
+>ProcessRepeats follows the RepeatMasker application. It organizes and processes the results by assembling and sorting the fragmented repeats. Many repeat subfamilies are similar to each other and could be close in the sequence, thus the main difficulty of ProcessRepeats algorithm is to merge fragmented repeats and to assign appropriate subfamily names to the search engine output.
+
+This process involves copying the final `repeatmasker` output (`Pamilis_Viridiplantae`) `.fasta` and `.out` files to a new directory that I called `Full_mask`, unzipping the `.cat` mask files, and combining the unzipped `.cat` files, which `ProcessRepeats` takes as an input.
+```bash
+[isg4@c13n01 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta ./portulaca_26Nov2018_oK3Ko.full_mask.fasta
+[isg4@c13n01 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out ./portulaca_26Nov2018_oK3Ko.full_mask.out
+[isg4@c20n06 Full_mask]$ gunzip ../Pamilis_Viridiplantae_mask/*.cat.gz ../P_amilis_mask/*.cat.gz
+[isg4@c20n06 Full_mask]$ cat ../P_amilis_mask/*.cat ../Pamilis_Viridiplantae_mask/*.cat > portulaca_26Nov2018_oK3Ko.full_mask.cat
+```
+
+Here is the final `ProcessRepeats` command which
 ```bash
 #!/bin/bash
-#SBATCH --job-name=repeat_masker
-#SBATCH --time=72:00:00
+#SBATCH --job-name=process_repeats
+#SBATCH --time=48:00:00
 #SBATCH -c 16
 #SBATCH -p general
 #SBATCH --mem=48G
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=repeatmasker-%A-%a.out
-#SBATCH --error=repeatmasker-%A-%a.err
+#SBATCH --output=processrepeats-%A-%a.out
+#SBATCH --error=processrepeats-%A-%a.err
 #SBATCH --ntasks-per-node=1
 
-/home/isg4/project/apps/RepeatMasker/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae /home/isg4/scratch60/P_amilis_genome/RepeatMasker/P_amilis_mask/portulaca_26Nov2018_oK3Ko.fasta.masked
+source activate genome
+ProcessRepeats -species viridiplantae ./portulaca_26Nov2018_oK3Ko.full_mask.cat
 ```
 
+I'm receiving an error that `Text::Soundex` can't be found. Install with `cpanm` is failing with message `x86_64-conda_cos6-linux-gnu-gcc: No such file or directory`. [This issue](https://github.com/ContinuumIO/anaconda-issues/issues/6232) recommends `conda install gxx_linux-64` as a fix, but this didn't do it for me. Now trying the suggestion of [this thread](https://stackoverflow.com/questions/46450912/unable-to-execute-x86-64-conda-cos6-linux-gnu-gcc-no-such-file-or-directory/47763117), which is to update `conda` with `conda update conda`. Checking the location of relevant packages shows nothing out of order:
+
+```Bash
+[isg4@c14n01 Full_mask]$ which perl cpanm x86_64-conda_cos6-linux-gnu-gcc
+/gpfs/ysm/project/isg4/conda_envs/genome/bin/perl
+/gpfs/ysm/project/isg4/conda_envs/genome/bin/cpanm
+/gpfs/ysm/project/isg4/conda_envs/genome/bin/x86_64-conda_cos6-linux-gnu-gcc
+```
+I submitted a ticket about this to the YCRC. In the meantime I'll start setting up the first `MAKER` analysis.
+
+**WORK AROUND**
+For some reason I'm not running into this issue when running `ProcessRepeats` in my `base` `conda` environment. Although it would be elegant to have a complete `conda` environment where everything works together, I'm just going to execute the command in the `base` environment to move on to MAKER.
+
+###### To do
+- Figure out `ProcessRepeats` issue
+
+### 2.4 Initial MAKER analysis
+We first need ot set up the `maker` control file. A template can be created with `maker -CTL`. This creates
+- `maker_exe.ctl`: contains the path information for the underlying executables.
+- `maker_bopt.ctl`: contains filtering statistics for BLAST and Exonerate
+- `maker_opt.ctl`: contains all other information for MAKER, including the location of the input genome file.
+
+We'll only be editting `maker_opts.ctl`. I received the following warning: `Possible precedence issue with control flow operator at /gpfs/ysm/home/isg4/anaconda2/lib/site_perl/5.26.2/Bio/DB/IndexedBase.pm line 845.`
+
+Here are the sources of evidence we'll give to MAKER:
+- `portulaca_26Nov2018_oK3Ko.fasta`: the scaffolds of the _P. amilis_ genome
+- `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `trinity`
+- `AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline
+- `te_proteins.fasta`: Not sure what this is. This file does not exists for me at the path specified below
+-
+
+```bash
+#-----Genome (these are always required)
+genome=/home/isg4/scratch60/P_amilis_genome/Data/portulaca_26Nov2018_oK3Ko.fasta #genome sequence (fasta file or fasta embeded in GFF3 file)
+organism_type=eukaryotic #eukaryotic or prokaryotic. Default is eukaryotic
+
+#-----Re-annotation Using MAKER Derived GFF3
+maker_gff= #MAKER derived GFF3 file
+est_pass=0 #use ESTs in maker_gff: 1 = yes, 0 = no
+altest_pass=0 #use alternate organism ESTs in maker_gff: 1 = yes, 0 = no
+protein_pass=0 #use protein alignments in maker_gff: 1 = yes, 0 = no
+rm_pass=0 #use repeats in maker_gff: 1 = yes, 0 = no
+model_pass=0 #use gene models in maker_gff: 1 = yes, 0 = no
+pred_pass=0 #use ab-initio predictions in maker_gff: 1 = yes, 0 = no
+other_pass=0 #passthrough anyything else in maker_gff: 1 = yes, 0 = no
+
+#-----EST Evidence (for best results provide a file for at least one)
+est=/home/isg4/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta #set of ESTs or assembled mRNA-seq in fasta format
+altest=/home/isg4/scratch60/P_amilis_genome/Transcriptomics/Transdecoder/Trinity-GG.cds.fa #EST/cDNA sequence file in fasta format from an alternate organism
+est_gff= #aligned ESTs or mRNA-seq from an external GFF3 file
+altest_gff= #aligned ESTs from a closly relate species in GFF3 format
+
+#-----Protein Homology Evidence (for best results provide a file for at least one)
+protein=/home/isg4/scratch60/P_amilis_genome/Transcriptomics/Transdecoder/AthaBeta.fa  #protein sequence file in fasta format (i.e. from mutiple oransisms)
+protein_gff=  #aligned protein homology evidence from an external GFF3 file
+
+#-----Repeat Masking (leave values blank to skip repeat masking)
+model_org=all #select a model organism for RepBase masking in RepeatMasker
+rmlib= #provide an organism specific repeat library in fasta format for RepeatMasker
+repeat_protein=/gpfs/ysm/home/isg4/anaconda2/data/te_proteins.fasta #provide a fasta file of transposable element proteins for RepeatRunner
+rm_gff= #pre-identified repeat elements from an external GFF3 file
+prok_rm=0 #forces MAKER to repeatmask prokaryotes (no reason to change this), 1 = yes, 0 = no
+softmask=1 #use soft-masking rather than hard-masking in BLAST (i.e. seg and dust filtering)
+
+#-----Gene Prediction
+snaphmm= #SNAP HMM file
+gmhmm= #GeneMark HMM file
+augustus_species= #Augustus gene prediction species model
+fgenesh_par_file= #FGENESH parameter file
+pred_gff= #ab-initio predictions from an external GFF3 file
+model_gff= #annotated gene models from an external GFF3 file (annotation pass-through)
+est2genome=1 #infer gene predictions directly from ESTs, 1 = yes, 0 = no
+protein2genome=1 #infer predictions from protein homology, 1 = yes, 0 = no
+trna=0 #find tRNAs with tRNAscan, 1 = yes, 0 = no
+snoscan_rrna= #rRNA file to have Snoscan find snoRNAs
+unmask=0 #also run ab-initio prediction programs on unmasked sequence, 1 = yes, 0 = no
+
+#-----Other Annotation Feature Types (features MAKER doesn't recognize)
+other_gff= #extra features to pass-through to final MAKER generated GFF3 file
+
+#-----External Application Behavior Options
+alt_peptide=C #amino acid used to replace non-standard amino acids in BLAST databases
+cpus=1 #max number of cpus to use in BLAST and RepeatMasker (not for MPI, leave 1 when using MPI)
+
+#-----MAKER Behavior Options
+max_dna_len=100000 #length for dividing up contigs into chunks (increases/decreases memory usage)
+min_contig=1 #skip genome contigs below this length (under 10kb are often useless)
+
+pred_flank=200 #flank for extending evidence clusters sent to gene predictors
+pred_stats=1 #report AED and QI statistics for all predictions as well as models
+AED_threshold=1 #Maximum Annotation Edit Distance allowed (bound by 0 and 1)
+min_protein=0 #require at least this many amino acids in predicted proteins
+alt_splice=1 #Take extra steps to try and find alternative splicing, 1 = yes, 0 = no
+always_complete=0 #extra steps to force start and stop codons, 1 = yes, 0 = no
+map_forward=0 #map names and attributes forward from old GFF3 genes, 1 = yes, 0 = no
+keep_preds=0 #Concordance threshold to add unsupported gene prediction (bound by 0 and 1)
+
+split_hit=10000 #length for the splitting of hits (expected max intron size for evidence alignments)
+single_exon=0 #consider single exon EST evidence when generating annotations, 1 = yes, 0 = no
+single_length=250 #min length required for single exon ESTs if 'single_exon is enabled'
+correct_est_fusion=0 #limits use of ESTs in annotation to avoid fusion genes
+
+tries=2 #number of times to try a contig if there is a failure for some reason
+clean_try=0 #remove all data from previous run before retrying, 1 = yes, 0 = no
+clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0 = no
+TMP= #specify a directory other than the system default temporary directory for temporary files
+```
+
+
+###### To do
+-
 ## Supplementary information
 
 ```bash
