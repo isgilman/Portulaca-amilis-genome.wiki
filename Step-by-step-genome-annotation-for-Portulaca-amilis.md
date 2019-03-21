@@ -865,8 +865,17 @@ clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0
 TMP= #specify a directory other than the system default temporary directory for temporary files
 ```
 
-**Currently there is an issue with running this with MPI**. Running without MPI seems to work.
-`mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl`
+**Currently there is an issue with running this with MPI**. Running without MPI seems to work, so I executed the following job on a `tmux` session in separate directory to see how slow MAKER runs.
+
+```bash
+[isg4@c13n02 MAKER_single_core]$ maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl 2>&1 | tee MAKER_single_core.log
+```
+For reference, here is the MPI command that keeps failing:
+```bash
+[isg4@c13n02 MAKER]$ mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl
+```
+### Major bug
+**Apparently the issue I'm hitting concerning BioPerl, compiler location, etc. has been identified before by the MAKER developers (see [here](http://gmod.827538.n3.nabble.com/Does-Conda-Maker-actually-work-td4060214.html#a4060222), although the writer of the `conda` package claims that this bug should be patched. I'm going to go back, uninstall the `conda` `maker` package and try again with a clean install.**
 
 ###### To do
 -
