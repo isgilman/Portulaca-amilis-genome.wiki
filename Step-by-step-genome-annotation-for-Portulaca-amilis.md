@@ -324,10 +324,10 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
 
 ### 2.0 Software prerequisites
 * [MAKER](http://www.yandell-lab.org/software/maker.html)
-  * Install: `conda install -c bioconda maker`
-  * Version: 2.31.10
-  * Build: pl526_11
-  * **Note**: `maker -h` behaves as expected but throws the following message "Possible precedence issue with control flow operator at `/gpfs/ysm/home/isg4/anaconda2/lib/site_perl/5.26.2/Bio/DB/IndexedBase.pm` line 845."
+  * Install: ~~`conda install -c bioconda maker`~~
+  * Version: ~~2.31.10~~
+  * Build: ~~pl526_11~~
+  * **Note: `conda` build has bugs! Need to reinstall from source!** To install with MPI I added this line to my `.bash_profile` BEFORE running `perl Build.PL`: `LD_PRELOAD="/anaconda2/pkgs/openmpi-3.1.2-h26a2512_2/lib/libmpi.so"`, which tells MAKER to use `OpenMPI` instead of `MPICH`. It is also necessary to add the a path variable to `RepeatMasker` if it has already been installed, otherwise you can install it during the build process.
 * [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/) | [GitHub](https://github.com/rmhubley/RepeatModeler)
   * Cloned from GitHub
   * Version: 1.0.11
@@ -340,7 +340,7 @@ I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.c
         * [Dfam](http://www.dfam.org)
           * Download: `Dfam.hmm.gz`
           * Version: 23-Sep-2015 05:23
-          * Notes: **Unfortunately, the Dfam database only contains data from human, mouse, zebrafish, fruit fly, and nematode.**
+          * Notes: **Unfortunately, the Dfam database only contains data from human, mouse, zebrafish, fruit fly, and nematode.** Although Dfamm v3 was released on 6 March 2019, it appears the major updates have been to the structure of Dfam itself, rather than an expansion of the database.
         * [Tandem Repeats Finder](http://tandem.bu.edu/trf/trf.html)
           * Install: `conda install -c bioconda trf`
           * Version: 4.09
@@ -876,6 +876,44 @@ For reference, here is the MPI command that keeps failing:
 ```
 ### Major bug
 **Apparently the issue I'm hitting concerning BioPerl, compiler location, etc. has been identified before by the MAKER developers (see [here](http://gmod.827538.n3.nabble.com/Does-Conda-Maker-actually-work-td4060214.html#a4060222), although the writer of the `conda` package claims that this bug should be patched. I'm going to go back, uninstall the `conda` `maker` package and try again with a clean install.**
+
+### UPDATE
+After
+1. Tear down anaconda completely and install Miniconda for a fresh build
+2. Install RMBLAST, BLAST, tRNAscan-se, and snocsan with conda in a new environment
+3. Use the YCRC versions of number of packages, instead of conda install versions, including OpenMPI/1.10.3-GCC-5.4.0-2.26, Exonerate/2.4.0-foss-2016b, SNAP/1.0beta.23-foss-2016b, and Augustus/3.2.3-foss-2016b
+4. Install RepeatMasker from source
+5. Run maker with Jason's (from YCRC) install
+
+It looks like MAKER is working but not the MPI version
+
+Here is my current environment:
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ module list
+
+Currently Loaded Modules:
+  1) StdEnv                      (S)   5) GCC/5.4.0-2.26                  9) OpenBLAS/0.2.18-GCC-5.4.0-2.26-LAPACK-3.6.1               13) foss/2016b                17) ncurses/6.0-foss-2016b     21) Exonerate/2.4.0-foss-2016b  25) SNAP/1.0beta.23-foss-2016b
+  2) dSQ/0.92                          6) numactl/2.0.11-GCC-5.4.0-2.26  10) gompi/2016b                                               14) libffi/3.2.1-foss-2016b   18) gettext/0.19.8-foss-2016b  22) SAMtools/0.1.17-foss-2016b  26) Augustus/3.2.3-foss-2016b
+  3) GCCcore/5.4.0                     7) hwloc/1.11.3-GCC-5.4.0-2.26    11) FFTW/3.3.4-gompi-2016b                                    15) XZ/5.2.2-foss-2016b       19) PCRE/8.39-foss-2016b       23) LAPACK/3.7.1-foss-2016b
+  4) binutils/2.26-GCCcore-5.4.0       8) OpenMPI/1.10.3-GCC-5.4.0-2.26  12) ScaLAPACK/2.0.2-gompi-2016b-OpenBLAS-0.2.18-LAPACK-3.6.1  16) libxml2/2.9.4-foss-2016b  20) GLib/2.49.5-foss-2016b     24) zlib/1.2.11-GCCcore-5.4.0
+
+  (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ conda list
+  # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
+  #
+  # Name                    Version                   Build  Channel
+  blast                     2.5.0                hc0b0e79_3    bioconda
+  boost                     1.57.0                        4
+  bzip2                     1.0.6                h14c3975_5
+  icu                       58.2                 h9c2bf20_1
+  infernal                  1.1.2                h14c3975_2    bioconda
+  libgcc-ng                 8.2.0                hdf63c60_1
+  libstdcxx-ng              8.2.0                hdf63c60_1
+  perl                      5.26.2               h14c3975_0
+  rmblast                   2.2.28               h21aa3a5_4    bioconda
+  snoscan                   0.9b            pl526ha92aebf_2    bioconda
+  trnascan-se               2.0             pl526h470a237_1    bioconda
+  zlib                      1.2.11               h7b6447c_3
+```
 
 ###### To do
 -
