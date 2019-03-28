@@ -1,33 +1,39 @@
 # _Portulaca amilis_ genome project
-
-I've found that patching together all of the genomics tools can mess with my standard conda environment. To separate my genome analysis tools from my general conda packages I created a new environment called `genome`. See [Supplementary materials] for a full conda environment description.
+Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnham Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories.
 
 ```bash
 [isg4@farnam2 ~]$ conda create --name genome
-[isg4@farnam2 ~]$ source activate genome
+[isg4@farnam2 ~]$ conda activate genome
 ```
 ## 0. Quality control
-### 0.0 Software prerequisites
-- QUAST
-  - Install: `conda install -c bioconda quast`
-  - Version:
-  - Notes: The license is expired for genemarker-es. Here are the current quast_lib locations. From the developers:
+### 0.1 [QUAST](https://github.com/ablab/quast)
+QUAST computes various genome quality metrics about
+- Contig sizes
+- Misassemblies and structural variations
+- Genome representation and its functional elements
+- Variations of N50 based on aligned blocks
 
-  >Note 2: the fail of gene prediction module is not a critical error, so it is reported as a "non-fatal error" in the log and does not cause a crash of the entire pipeline. I suppose that the local GeneMark license file provided in the Quast package may be out of date already and that caused the crash of the MetaGeneMark prediction tool. You can update either solely the license file (~/.gm_key -- you can obtain the new file at http://exon.gatech.edu/GeneMark/license_download.cgi after filling the license form; download the gzipped archive, unpack it and move to your ~/.gm_key file) or by updating Quast to the latest version (includes a new license file)."
+and generates plots for some of these. It can be used with and without a reference genome so that initial quality can be assessed and reassessed after subsequent rounds of curation.
 
-- GRIDSS
-  - Install: `conda install -c bioconda gridss`
-  - Version: 2.1.0
-- BUSCO
-  - Install: `conda install -c bioconda busco`
-  - Version: 3.0.2
+**Installation** `Version: 5.0.2`
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$ wget https://downloads.sourceforge.net/project/quast/quast-5.0.2.tar.gz
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$ tar -xzf quast-5.0.2.tar.gz
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ cd quast-5.0.2
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ ./setup.py
+ install_full
+ (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ ./setup.py test
+```
 
-### 0.1 QUAST
-QUAST is useful for comparing new assemblies to old assemblies and looking for improvements. For v0 of the genome we will run without a comparison.
+[isg4@c18n01 apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
+[isg4@c18n01 apps]$ tar -xvf circos-tools-0.23.tgz
+[isg4@c18n01 apps]$ tar -xvzf circos-0.69-6.tgz
 
 ```bash
-/ysm-gpfs/home/isg4/anaconda2/bin/quast ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$  ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
 ```
+~/project/apps/quast-5.0.2/quast.py -t 20 --split-scaffolds --eukaryote --large --k-mer-stats --circos --gene-finding --rna-finding --conserved-genes-finding
+
 The gene finding and `circos` plot didn't work because of the issues above.
 
 ### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
@@ -772,7 +778,8 @@ These repeats now need to be converted to `.gff3` format and simple repeats need
 - Generate final repeat landscape plot
 - Figure out `ProcessRepeats` issue
 
-### 2.4 Initial MAKER analysis
+### 2.4 Genome annotation with MAKER
+#### 2.4.1 Initial MAKER analysis
 We first need ot set up the `maker` control file. A template can be created with `maker -CTL`. This creates
 - `maker_exe.ctl`: contains the path information for the underlying executables.
 - `maker_bopt.ctl`: contains filtering statistics for BLAST and Exonerate
@@ -879,15 +886,13 @@ For reference, here is the MPI command that keeps failing:
 
 ### UPDATE
 After
-1. Tear down anaconda completely and install Miniconda for a fresh build
-2. Install RMBLAST, BLAST, tRNAscan-se, and snocsan with conda in a new environment
-3. Use the YCRC versions of number of packages, instead of conda install versions, including OpenMPI/1.10.3-GCC-5.4.0-2.26, Exonerate/2.4.0-foss-2016b, SNAP/1.0beta.23-foss-2016b, and Augustus/3.2.3-foss-2016b
-4. Install RepeatMasker from source
-5. Run maker with Jason's (from YCRC) install
+1. Tearing down Anaconda completely and installing Miniconda for a fresh, light build
+2. Installing `rmblast`, `tRNAscan-se`, and `snocsan` with `conda` in a new environment (called `genome`, again)
+3. Loading many module from the YCRC instead of `conda`, see environment details below
+4. Installing `RepeatMasker` from source, and
+5. Running `maker` with Jason's (from YCRC) install
 
-It looks like MAKER is working but not the MPI version
-
-Here is my current environment:
+it looks like MAKER is working but not the MPI version. Here is the relevant environment info and command:
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ module list
 
@@ -913,10 +918,100 @@ Currently Loaded Modules:
   snoscan                   0.9b            pl526ha92aebf_2    bioconda
   trnascan-se               2.0             pl526h470a237_1    bioconda
   zlib                      1.2.11               h7b6447c_3
+
+  (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ cat maker_exe.ycrc.ctl
+  #-----Location of Executables Used by MAKER/EVALUATOR
+  makeblastdb=/gpfs/ysm/project/isg4/conda_envs/genome/bin/makeblastdb #location of NCBI+ makeblastdb executable
+  blastn=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastn #location of NCBI+ blastn executable
+  blastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastx #location of NCBI+ blastx executable
+  tblastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/tblastx #location of NCBI+ tblastx executable
+  formatdb= #location of NCBI formatdb executable
+  blastall= #location of NCBI blastall executable
+  xdformat= #location of WUBLAST xdformat executable
+  blasta= #location of WUBLAST blasta executable
+  RepeatMasker=/home/isg4/project/apps/RepeatMasker/RepeatMasker #location of RepeatMasker executable
+  exonerate=/ysm-gpfs/apps/software/Exonerate/2.4.0-foss-2016b/bin/exonerate #location of exonerate executable
+
+  #-----Ab-initio Gene Prediction Algorithms
+  snap= #location of snap executable
+  gmhmme3= #location of eukaryotic genemark executable
+  gmhmmp= #location of prokaryotic genemark executable
+  augustus=/ysm-gpfs/apps/software/Augustus/3.2.3-foss-2016b/bin/augustus #location of augustus executable
+  fgenesh= #location of fgenesh executable
+  tRNAscan-SE=/gpfs/ysm/project/isg4/conda_envs/genome/bin/trnascan-1.4 #location of trnascan executable
+  snoscan=/gpfs/ysm/project/isg4/conda_envs/genome/bin/snoscan #location of snoscan executable
+
+  #-----Other Algorithms
+  probuild= #location of probuild executable (required for genemark)
+
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
 ```
 
+**MAKER outputs**
+MAKER has finished and now we can look at the outputs. For each scaffold, MAKER should output
+- `run.log`: a log of the `maker` run for this scaffold
+- `<Scaffold>.maker.proteins.fasta`: protein sequences for MAKER annotations
+- `<Scaffold>.maker.transcripts.fasta`: transcript sequences for MAKER annotations
+- `<Scaffold>.gff`: scaffold annotations in `.gff` format
+- `theVoid.<Scaffold>/`: a directory containing raw output files from all the programs MAKER ran
+
+Not all scaffolds will have annotations, so to check out some that do, navigate to your `<project>.maker.output` directory and do `find . -type f -name *.proteins.fasta` to list some places where protein files exist.
+
+Now we need to combine all of the MAKER annotations together using the accessory scripts `gff3_merge` and `fasta_merge`.
+```bash
+[isg4@farnam1 P_amilis_R1.maker.output]$ gff3_merge -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.gff
+[isg4@farnam1 P_amilis_R1.maker.output]$ fasta_merge -d P_amilis_R1_master_datastore_index.log
+# This last one creates a .gff without the sequences
+[isg4@farnam1 P_amilis_R1.maker.output]$ gff3_merge -n -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.noseq.gff
+```
+I checked how many proteins were found in the initial annotation using
+```bash
+[isg4@c15n06 P_amilis_R1.maker.output]$ grep ">" P_amilis_R1.all.maker.proteins.fasta | wc -l
+```
+and found 42,231 sequences.
+
+#### 2.4.2 MAKER with _ab initio_ gene prediction
+As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run (maps of empirical data to our scaffolds) is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER output directory, for me this is `P_amilis_R1.maker.output`.
+
+##### 2.4.2.1 Installing and training SNAP
+**Installation**
+```bash
+[isg4@farnam1 P_amilis_R1.maker.output]$ cd ~/project/apps
+[isg4@farnam1 apps]$ git clone https://github.com/KorfLab/SNAP.git
+[isg4@farnam1 SNAP]$ cd SNAP
+[isg4@farnam1 SNAP]$ make
+```
+
+I'll train SNAP using only those annotations with Annotation Edit Distance (AED) less than 0.25 and who's length is 50+ amino acids. First we'll get some initial statistics from SNAP.
+```bash
+[isg4@farnam1 SNAP]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output
+[isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap
+[isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap/round1
+[isg4@farnam1 P_amilis_R1.maker.output]$ cd snap/round1
+[isg4@farnam1 round1]$ maker2zff -x 0.25 -l 50 -d ../../P_amilis_R1_master_datastore_index.log
+[isg4@farnam1 round1]$ mv genome.ann P_amilis_R1.zff.length50_aed0.25.ann
+[isg4@farnam1 round1]$ mv genome.dna P_amilis_R1.zff.length50_aed0.25.dna
+[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -gene-stats > gene-stats.log 2>&1
+[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -validate > validate.log 2>&1
+```
+ Now we'll collect the training sequences with a 1kb buffer on either side.
+```bash
+[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -categorize 1000 > categorize.log 2>&1
+```
+This will results in
+- `alt.ann`, `alt.dna` (genes with alternative splicing)
+- `err.ann`, `err.dna` (genes that have errors)
+- `olp.ann`, `olp.dna` (genes that overlap other genes)
+- `wrn.ann`, `wrn.dna` (genes with warnings)
+- `uni.ann`, `uni.dna` (single gene per sequence)
+
+**CURRENTLY all of my *.ann and *.dna files are empty**
 ###### To do
--
+- Run BUSCO on the predicted protein files
+
+## Big to dos
+- Syntenty stuff
+  - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
 ## Supplementary information
 
 ```bash
