@@ -964,7 +964,11 @@ Now we need to combine all of the MAKER annotations together using the accessory
 # This last one creates a .gff without the sequences
 [isg4@farnam1 P_amilis_R1.maker.output]$ gff3_merge -n -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.noseq.gff
 ```
-I checked how many proteins were found in the initial annotation using
+I noticed while trying to use SNAP (below) that my `.gff` files refer to scaffolds like `Scaffold_27%3BHRSCAF%3D30`, but my actual scaffolds are identified like this `Scaffold_27;HRSCAF=30`. To fix this I wrote a short Python script that converts them all to the latter format called [gff_fixer](https://github.com/isgilman/finalproject/blob/master/Scripts/gff_fixer.py).
+```bash
+[isg4@c13n05 P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
+```
+This script automatically writes output to files with an extension `.fixed.gff` unless otherwise instructed. I checked how many proteins were found in the initial annotation using
 ```bash
 [isg4@c15n06 P_amilis_R1.maker.output]$ grep ">" P_amilis_R1.all.maker.proteins.fasta | wc -l
 ```
@@ -984,15 +988,30 @@ As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER ru
 
 I'll train SNAP using only those annotations with Annotation Edit Distance (AED) less than 0.25 and who's length is 50+ amino acids. First we'll get some initial statistics from SNAP.
 ```bash
+[isg4@c13n05 round1]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
 [isg4@farnam1 SNAP]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output
 [isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap
 [isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap/round1
 [isg4@farnam1 P_amilis_R1.maker.output]$ cd snap/round1
-[isg4@farnam1 round1]$ maker2zff -x 0.25 -l 50 -d ../../P_amilis_R1_master_datastore_index.log
-[isg4@farnam1 round1]$ mv genome.ann P_amilis_R1.zff.length50_aed0.25.ann
-[isg4@farnam1 round1]$ mv genome.dna P_amilis_R1.zff.length50_aed0.25.dna
-[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -gene-stats > gene-stats.log 2>&1
-[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -validate > validate.log 2>&1
+[isg4@c13n05 round1]$ $MAKERBIN/maker2zff -x 0.25 -l 50 ../../P_amilis_R1.all.maker.fixed.gff
+```
+I'm having some trouble getting the `fathom` commands in SNAP to run--they're throwing bus errors after running for a minute or two even on interactive nodes. Instead I threw the commands up on `bigmem` with this batch file.
+```bash
+#!/bin/bash
+#SBATCH --job-name=fathom
+#SBATCH --time=48:00:00
+#SBATCH -p bigmem
+#SBATCH -N 1
+#SBATCH -c 16
+#SBATCH --mem 200G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=fathom-%A-%a.out
+#SBATCH --error=fathom-%A-%a.err
+
+~/project/apps/SNAP/fathom genome.ann genome.dna -gene-stats > gene-stats.log 2>&1
+~/project/apps/SNAP/fathom genome.ann genome.dna -validate > validate.log 2>&1
+~/project/apps/SNAP/fathom genome.ann genome.dna -categorize 1000 > categorize.log 2>&1
 ```
  Now we'll collect the training sequences with a 1kb buffer on either side.
 ```bash
@@ -1005,10 +1024,21 @@ This will results in
 - `wrn.ann`, `wrn.dna` (genes with warnings)
 - `uni.ann`, `uni.dna` (single gene per sequence)
 
-**CURRENTLY all of my *.ann and *.dna files are empty**
+**CURRENTLY all of my \*.ann and \*.dna files are empty**
 ###### To do
-- Run BUSCO on the predicted protein files
+-
 
+##### 2.4.2.1 Training Augustus
+From Daren Card:
+> First, we must put together training sequences using the gene models we created in our first run of MAKER. We do this by issuing the following command to excise the regions that contain mRNA annotations based on our initial MAKER run (with 1000bp on each side).
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 round1]$ module load BEDTools
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ mkdir -p Augustus/round1
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ cd Augustus/round1/
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ awk -v OFS="\t" '{ if ($3 == "mRNA") print $1, $4, $5 }' ../../P_amilis_R1.all.maker.noseq.gff | awk -v OFS="\t" '{ if ($2 < 1000) print $1, "0", $3+1000; else print $1, $2-1000, $3+1000 }' | bedtools getfasta -fi ../../../../Data/portulaca_26Nov2018_oK3Ko.fasta -bed - -fo P_amilis_round1.all.maker.transcripts1000.fasta
+```
+**TRY FIXING THE SCAFFOLD NAMES**
 ## Big to dos
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
