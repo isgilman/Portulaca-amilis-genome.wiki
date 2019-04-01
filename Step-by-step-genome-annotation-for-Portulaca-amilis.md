@@ -1,5 +1,7 @@
-# _Portulaca amilis_ genome project
-Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnham Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories.
+misinterpret# _Portulaca amilis_ genome project
+In this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
+
+Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`.
 
 ```bash
 [isg4@farnam2 ~]$ conda create --name genome
@@ -13,21 +15,21 @@ QUAST computes various genome quality metrics about
 - Genome representation and its functional elements
 - Variations of N50 based on aligned blocks
 
-and generates plots for some of these. It can be used with and without a reference genome so that initial quality can be assessed and reassessed after subsequent rounds of curation.
+and generates plots for some of these. It can be used with and without a reference genome so that initial quality can be assessed and reassessed after subsequent rounds of curation. One of the most interesting features of QUAST is the [Circos](http://www.circos.ca) output for mapping and visualizing multiple genomic features to a circular representation of the genome. It has to be installed separately, but QUAST will run without it.
 
-**Installation** `Version: 5.0.2`
+**QUAST Installation** `Version: 5.0.2`
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$ wget https://downloads.sourceforge.net/project/quast/quast-5.0.2.tar.gz
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$ tar -xzf quast-5.0.2.tar.gz
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ cd quast-5.0.2
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ ./setup.py
- install_full
- (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 quast-5.0.2]$ ./setup.py test
+[isg4@farnam1 apps]$ wget https://downloads.sourceforge.net/project/quast/quast-5.0.2.tar.gz
+[isg4@farnam1 apps]$ tar -xzf quast-5.0.2.tar.gz
+[isg4@farnam1 quast-5.0.2]$ cd quast-5.0.2
+[isg4@farnam1 quast-5.0.2]$ ./setup.py install_full
+[isg4@farnam1 quast-5.0.2]$ ./setup.py test
 ```
-
+**Circos Installation** `Version: 0.69-6`
+```bash
 [isg4@c18n01 apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
-[isg4@c18n01 apps]$ tar -xvf circos-tools-0.23.tgz
 [isg4@c18n01 apps]$ tar -xvzf circos-0.69-6.tgz
+```
 
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$  ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
@@ -35,7 +37,9 @@ and generates plots for some of these. It can be used with and without a referen
 ~/project/apps/quast-5.0.2/quast.py -t 20 --split-scaffolds --eukaryote --large --k-mer-stats --circos --gene-finding --rna-finding --conserved-genes-finding
 
 The gene finding and `circos` plot didn't work because of the issues above.
-
+**To do**
+- Finish Circos installation
+- Rerun QUAST with working `circos`
 ### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
 This also has a webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is the link to our analysis using BUSCO v2/v3 (JOB ID: 201812080128-U9FRY4TQPVFK2FAK).
 
@@ -964,20 +968,11 @@ Now we need to combine all of the MAKER annotations together using the accessory
 # This last one creates a .gff without the sequences
 [isg4@farnam1 P_amilis_R1.maker.output]$ gff3_merge -n -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.noseq.gff
 ```
-I noticed while trying to use SNAP (below) that my `.gff` files refer to scaffolds like `Scaffold_27%3BHRSCAF%3D30`, but my actual scaffolds are identified like this `Scaffold_27;HRSCAF=30`. To fix this I wrote a short Python script that converts them all to the latter format called [gff_fixer](https://github.com/isgilman/finalproject/blob/master/Scripts/gff_fixer.py).
-```bash
-[isg4@c13n05 P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
-```
-This script automatically writes output to files with an extension `.fixed.gff` unless otherwise instructed. I checked how many proteins were found in the initial annotation using
-```bash
-[isg4@c15n06 P_amilis_R1.maker.output]$ grep ">" P_amilis_R1.all.maker.proteins.fasta | wc -l
-```
-and found 42,231 sequences.
-
 #### 2.4.2 MAKER with _ab initio_ gene prediction
 As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run (maps of empirical data to our scaffolds) is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER output directory, for me this is `P_amilis_R1.maker.output`.
 
 ##### 2.4.2.1 Installing and training SNAP
+Before going forward I should note that I hit a roadblock for a few days trying to get SNAP to work. The initial weird behavior was the `genome.ann` and `genome.dna` files were missing the sequence data, and only contained metadata (headers, etc.). If you end up with a similar problem, take a look at a [possible bug with a possible fix]().
 **Installation**
 ```bash
 [isg4@farnam1 P_amilis_R1.maker.output]$ cd ~/project/apps
@@ -986,45 +981,86 @@ As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER ru
 [isg4@farnam1 SNAP]$ make
 ```
 
-I'll train SNAP using only those annotations with Annotation Edit Distance (AED) less than 0.25 and who's length is 50+ amino acids. First we'll get some initial statistics from SNAP.
+I'll train SNAP using only those annotations with Annotation Edit Distance (AED) less than 0.25 (`-x 0.25`) and who's length is 50+ amino acids (`-l 50`). As noted in [Yandell and Ence (2012)](https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=3&ved=2ahUKEwjD1r7Rkq_hAhVxUN8KHZrcAecQFjACegQIBRAC&url=http%3A%2F%2Fwww.yandell-lab.org%2Fpublications%2Fpdf%2Feuk_genome_annotation_review.pdf&usg=AOvVaw1xt8A6PyLxBtBGCcghZxsR)
+> An AED of 0 indicates that the annotation is in perfect agreement with its evidence, whereas an AED of 1 indicates a complete lack of evidence support for the annotation.
+
+So we're being a bit more strict than the standard `maker2zff` settings (no minimum length and AED $\leq$ 0.50).
 ```bash
-[isg4@c13n05 round1]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
 [isg4@farnam1 SNAP]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output
-[isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap
-[isg4@farnam1 P_amilis_R1.maker.output]$ mkdir snap/round1
+[isg4@c13n05 P_amilis_R1.maker.output]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
+[isg4@farnam1 P_amilis_R1.maker.output]$ mkdir -p snap/round1
 [isg4@farnam1 P_amilis_R1.maker.output]$ cd snap/round1
 [isg4@c13n05 round1]$ $MAKERBIN/maker2zff -x 0.25 -l 50 ../../P_amilis_R1.all.maker.fixed.gff
 ```
+
 I'm having some trouble getting the `fathom` commands in SNAP to run--they're throwing bus errors after running for a minute or two even on interactive nodes. Instead I threw the commands up on `bigmem` with this batch file.
 ```bash
-#!/bin/bash
-#SBATCH --job-name=fathom
-#SBATCH --time=48:00:00
-#SBATCH -p bigmem
-#SBATCH -N 1
-#SBATCH -c 16
-#SBATCH --mem 200G
-#SBATCH --mail-type=END,FAIL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=fathom-%A-%a.out
-#SBATCH --error=fathom-%A-%a.err
-
-~/project/apps/SNAP/fathom genome.ann genome.dna -gene-stats > gene-stats.log 2>&1
-~/project/apps/SNAP/fathom genome.ann genome.dna -validate > validate.log 2>&1
-~/project/apps/SNAP/fathom genome.ann genome.dna -categorize 1000 > categorize.log 2>&1
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -gene-stats > gene-stats.log 2>&1
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -validate > validate.log 2>&1
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -categorize 1000 > categorize.log 2>&1
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom uni.ann uni.dna -export 1000 -plus > uni-plus.log 2>&1
 ```
- Now we'll collect the training sequences with a 1kb buffer on either side.
-```bash
-[isg4@c15n06 round1]$ ~/project/apps/SNAP/fathom P_amilis_R1.zff.length50_aed0.25.ann P_amilis_R1.zff.length50_aed0.25.dna -categorize 1000 > categorize.log 2>&1
-```
-This will results in
+This will result in
 - `alt.ann`, `alt.dna` (genes with alternative splicing)
 - `err.ann`, `err.dna` (genes that have errors)
 - `olp.ann`, `olp.dna` (genes that overlap other genes)
 - `wrn.ann`, `wrn.dna` (genes with warnings)
 - `uni.ann`, `uni.dna` (single gene per sequence)
 
-**CURRENTLY all of my \*.ann and \*.dna files are empty**
+Now we'll assemble the training paramers.
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ mkdir params
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ cd params
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 params]$ ~/project/apps/SNAP/forge ../export.ann ../export.dna > ../forge.log 2>&1
+```
+This will result in files that looks like `Acceptor*`, `Coding*`, `Donor*`, etc.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 params]$ cd ..
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/hmm-assembler.pl genome params > P_amilis.length50.aed0.25.hmm
+```
+
+**Possible bug with possible solution**
+Original problem: `genome.ann` and `genome.dna` files were missing the sequence data. This can occur if your `gff` from MAKER doesn't contain any information about genes. I checked this by using a few `grep`s.
+```bash
+(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "CDS" P_amilis_R1.all.maker.gff | wc -l
+163117
+(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "mRNA" P_amilis_R1.all.maker.gff | wc -l
+365503
+(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "gene" P_amilis_R1.all.maker.gff | wc -l
+389396
+(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "exon" P_amilis_R1.all.maker.gff | wc -l
+389396
+```
+So that wasn't the issue. Empty files can also result from a lack of features that pass filtering thresholds, so I tried using the `-n` flag that tells `maker2zff` to grab everything, regardless of quality,
+```bash
+$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker2zff -n ../../P_amilis_R1.all.maker.gff
+Use of uninitialized value in print at /ysm-gpfs/project/jsi3/maker2/maker/bin/maker2zff line 171, <GFF> line 10251786.
+```
+but this did not fix the issue either. This is when I realized that my "empty" files are not "empty" as other users have described--mine actually contain `.fasta` headers with an empty line each, not a completely empty file. This suggested that there is a bug in `maker2zff` that was preventing sequences from being appended after headers, which, in light of the warning made sense because the "uninitialized value" in line 171 prints the header and sequence to the output file. So, after checking that everything in `maker2zff` looked okay, I thought that there must be something about how sequences are referenced that prevented them from being associated with headers (or IDs). The most common way to handle sequence IDs and sequences is with some dictionary-like object that uses the IDs as keys and sequences as values. And, in fact, when I took a look as my `.gff` from `gff3_merge`, I noticed it refers to scaffolds like `Scaffold_27%3BHRSCAF%3D30`, but my actual scaffolds are identified like this `Scaffold_27;HRSCAF=30`. However, after reading [documentation](https://github.com/The-Sequence-Ontology/Specifications/blob/master/gff3.md) on proper `GFF3` format, this list of escaped characters suggests that the original file may have been valid.
+>In addition, the following characters have reserved meanings in column 9 and must be escaped when used in other contexts:
+>
+>- ; semicolon (%3B)
+>- = equals (%3D)
+>- & ampersand (%26)
+>- , comma (%2C)
+
+Because I wasn't sure if everything was internally valid (`Scaffold_27%3BHRSCAF%3D30` in the `##gff-version 3` portion, but `Scaffold_27;HRSCAF=30` in the `##FASTA` portion of `P_amilis_R1.all.maker.gff`) I wrote a short Python script that converts them all to the latter format called [gff_fixer](https://github.com/isgilman/finalproject/blob/master/Scripts/gff_fixer.py).
+```bash
+[isg4@c13n05 P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
+```
+This script automatically writes output to files with an extension `.fixed.gff` unless otherwise instructed. I then used `gff3validator` from [`genometools`](https://github.com/genometools/genometools) to check if the resulting file was properly formatted.
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam2 P_amilis_R1.maker.output]$ conda install -c bioconda genometools-genometools
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam2 P_amilis_R1.maker.output]$ gt gff3validator P_amilis_R1.all.maker.fixed.gff
+gt gff3validator: error: illegal uppercase attribute "HRSCAF" on line 2 in file "P_amilis_R1.all.maker.fixed.gff" (uppercase attributes are reserved)
+```
+Finally, after looking back at the `GFF3` format guide, I thought that the `;` in the sequence IDs may be screwing the delimitation of various fields.
+>**Column 1: "seqid"**
+The ID of the landmark used to establish the coordinate system for the current feature. IDs may contain any characters, but must escape any characters not in the set [a-zA-Z0-9.:^\*$@!+\_?-|]. In particular, IDs may not contain unescaped whitespace and must not begin with an unescaped ">".
+
+I also checked the original `.fasta` headers from the genome scaffolds and they have they two _unique_ identifiers: `>Scaffold_865;HRSCAF=1003`, so I dropped the second (search: `;HRSCAF=[\d]+`, replace: nothing), which made all my sequence IDs look like `>Scaffold_865`--perfectly kosher IDs. So, finally, all of my SNAP commands appear to be in working order.
+
 ###### To do
 -
 
