@@ -41,99 +41,69 @@ The gene finding and `circos` plot didn't work because of the issues above.
 - Finish Circos installation
 - Rerun QUAST with working `circos`
 ### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
-This also has a webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is the link to our analysis using BUSCO v2/v3 (JOB ID: 201812080128-U9FRY4TQPVFK2FAK).
+[gVolante](https://gvolante.riken.jp) let's users assess the completeness of their genomes using contig metrics and their hits to Basic Universal Single Copy Orthologs (BUSCO). It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK)is a link to my results, and below is a summary of the BUSCO results.
+
+Total number of core genes queried |	1440
+--|--
+Complete core genes detected | 1291 (89.65%)
+Complete + Partial core genes detected	| 1320 (91.67%)
+Number of missing core genes	| 120 (8.33%)
+Average number of orthologs per core genes	| 1.06
+% of detected core genes that have more than 1 ortholog	| 4.88
 
 ## 1. Transcriptome analysis
 For functional annotation of a genome requires a transcriptome, which I snagged from 1kp (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)) with
 ```bash
-$ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 Data]$ cd /home/isg4/scratch60/P_amilis_genome/Data
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 Data]$ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
 ```
 The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them.
 
 I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `trinity`.
 ```bash
 [isg4@c14n07 apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
-
 ```
 
 ### 1.0 Software prerequisites
 - [Rcorrector](https://github.com/mourisl/Rcorrector)
   - Install: `git clone https://github.com/mourisl/Rcorrector.git`
-  - Version:
+  - Last commit: `1e9c7f3`
 - [Trimmomatic](http://www.usadellab.org/cms/?page=trimmomatic)
   - Install: installed with `trinity` install, see below
   - Version: 0.038
-- Bowtie2 Version
-  - Install:`conda install -c bioconda bowtie2`
-  - Version: 2.3.4.3
-- FastQC Version
-  - Install: `conda install -c bioconda fastqc`
-  - Version: 0.11.8
-- Trinity
-  - Install: `conda install -c bioconda trinity`
-  -Version:
-  - Notes
-    - From Ya Yang: "newer versions [than 2.5.1] may have a conflict with version of Salmon"
+- [Trinity](https://github.com/trinityrnaseq/trinityrnaseq/wiki)
+  - Install: `module load Trinity/2.6.5-foss-2016b`
+  - Version: 2.6.5-foss-2016b from Yale HPC
+- [Bowtie2](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml)
+  - Install:`module load Bowtie2/2.3.4.1-foss-2016b`
+  - Version: 2.3.4.1-foss-2016b from Yale HPC
+- [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
+  - Install: `module load FastQC/0.11.5-Java-1.8.0_121`
+  - Version: 0.11.5-Java-1.8.0_121 from Yale HPC
 - [Transrate](http://hibberdlab.com/transrate/)
   - Install: Download from link
-  - Version 1.0.3
-  - Notes
-    - From Ya Yang: "Problems have been reported with some libraries of Salmon 0.6.2, please check that Salmon works properly. If you have problems with Salmon 0.6.0 you can install - Transrate from here, this will work with Salmon 0.8.2, which needs to be in the path as salmon"
-- Corset
-  - Install: `conda install -c bioconda corset`
-  - Version: 1.07
-- Salmon
-  - Install: Was installed as a dependency for another `conda` install, but can't remember which one.
-  - Version: 0.12.0
-  - Notes: From Ya Yang: "This is used for Corset and have not been tested with newer versions). You need to name this version salmon-0.9.1."
-- TransDecoder Version 5.3.0 (older or newer versions probably will affect when shortening the names of translated transcripts)
-- BLAST
+  - Version: 1.0.3
+- [TransDecoder](https://github.com/TransDecoder/TransDecoder/wiki)
+  - Install: `git clone https://github.com/TransDecoder/TransDecoder.git`
+  - Version: 5.5.0
+- [BLAST](https://blast.ncbi.nlm.nih.gov/Blast.cgi)
   - Install: `conda install -c bioconda blast`
-- cd-hit
-  - Install: `conda install -c bioconda cd-hit`
-  - Version: 4.8.1
-- MCL
-  - Install: `conda install -c bioconda mcl`
-  - Version: 14.137
-- TreeShrink
-  - Install: `conda install -c smirarab treeshrink`
-  - Version: 1.3.1
-- RAxML
-  - Install: `conda install -c bioconda raxml`
-  - Version: 8.2.12
-- Phyx
-  - Install: `git clone https://github.com/FePhyFoFum/phyx.git`
-  - Version:
-  - Notes: **Not currently functional. Having some troubles with dependencies.** This isn't critical for guided assemblies.
-- mafft Version
-  - Install:`conda install -c bioconda mafft`
-  - Version: 7.407
-- Gblocks
-  - Install: `conda install -c bioconda gblocks`
-  - Version: 0.91b
-- FastTree
-  - Install: `conda install -c bioconda fasttree`
-  - Version: 2.1.10
-- Pasta
-  - Install: `conda install -c genomedk pasta`
-  - Version: 1.8.2
-- Prank
-  - Install: `conda install -c bioconda prank`
-  - Version: 170427
-- samtools
-  - Install: `conda install -c bioconda samtools openssl=1.0`
-  - Version: 1.9
-  - Notes: See [issue 12100](https://github.com/bioconda/bioconda-recipes/issues/12100) about why `samtools` was installed this way.
+  - Version: 2.5.0+
+- [SAMtools](https://www.htslib.org)
+  - Install: `module load SAMtools/1.9-foss-2016b`
+  - Version: 1.9-foss-2016b from Yale HPC
 - [HISAT2](https://ccb.jhu.edu/software/hisat2/manual.shtml)
-  - Install: `conda install -c bioconda hisat2`
-  - Version: 2.1.0
+  - Install: `module load HISAT2/2.1.0-foss-2016b`
+  - Version: 2.1.0-foss-2016b from Yale HPC
 
 ### 1.1 Read processing
-The Yang pipeline specifies that read files needs to be in the format "taxonID_1.fq" and "taxonID_2.fq". I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
+The Yang pipeline specifies that read files needs to be in the format `taxonID_1.fq` and `taxonID_2.fq`. I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
 
 **Command format:**
-`python filter_fq.py [forward_reads] [reverse_reads] [order_name] [organelle] [cores] [output_dir]`
-- `clean` : removes intermediate files
+```bash
+python filter_fq.py [forward_reads] [reverse_reads] [order_name] [organelle] [cores] [output_dir]
+```
+- `clean`: removes intermediate files.
 
 ```bash
 #!/bin/bash
@@ -146,7 +116,7 @@ The Yang pipeline specifies that read files needs to be in the format "taxonID_1
 #SBATCH -o filter_fq.%A-%a.out
 #SBATCH -e filter_fq.%A-%a.err
 
-source activate genome
+conda activate genome
 
 python ~/project/apps/phylogenomic_dataset_construction/scripts/filter_fq.py ../Data/1kp_transcriptome/ERR2040261_1.fq ../Data/1kp_transcriptome/ERR2040261_2.fq Caryophyllales both 20 /home/isg4/scratch60/P_amilis_genome/Transcriptomics clean > filter_fq.log
 ```
@@ -154,49 +124,31 @@ The above command will
 1. Correct random sequencing error with `Rcorrector`
 2. Remove read pairs that cannot be corrected
 3. Remove sequencing adapters and low quality sequences with `Trimmomatic`
-4. Filter organelle reads (cpDNA, mtDNA or both) with Bowtie2. Files containing only organelle reads will be produced which can be use to assemble for example the plastomes with [Fast-Plast](https://github.com/mrmckain/Fast-Plast)
-5. Run FastQC to check read quality and detect over-represented reads
+4. Filter organelle reads (cpDNA, mtDNA or both) with `Bowtie2`. Files containing only organelle reads will be produced which can be use to assemble for example the plastomes with [Fast-Plast](https://github.com/mrmckain/Fast-Plast)
+5. Run `FastQC` to check read quality and detect over-represented reads
 6. Remove Over-represented sequences
 
-Checking the file sizes
-```bash
-5.9M Mar  4 19:19 Caryophyllales_cp.fa
-1.7M Mar  4 19:19 Caryophyllales_mt.fa
-162M Mar  4 19:23 ERR2040261_1.org_reads.fq
-1.8G Mar  4 19:25 ERR2040261_1.overep_filtered.fq
-156M Mar  4 19:23 ERR2040261_2.org_reads.fq
-1.7G Mar  4 19:25 ERR2040261_2.overep_filtered.fq
-7.8K Mar  4 19:24 filter_fq.30263881-4294967294.err
-   0 Mar  4 19:11 filter_fq.30263881-4294967294.out
-6.6K Mar  4 19:25 filter_fq.log
- 508 Mar  4 16:44 filter_fq.slurm
-```
-shows that the majority of our raw reads passed filtering for organellar origin (`*.org_reads.fq`).
-
-**Command format:**
-`python trinity_wrapper.py [forward_reads] [reverse_reads] [taxon_ID] [cores] [max_memory] [strandedness] [output_dir]`
-
-### 1.2 Guided transcriptome assembly with `trinity`
+### 1.2 Guided transcriptome assembly with Trinity
 #### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads to indices
 First, created the `hisat2` index for the genome.
 **Command format:**
 ```bash
 hisat2-build [genome_fasta] [index_prefix]
 ```
-Actual command:
+
+
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 ```
-This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable the `hisat2` recognizes (`HISAT2_INDEXES`), then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
+This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable (`HISAT2_INDEXES`) that `hisat2` recognizes, then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
 **Command format:**
 ```bash
 hisat2 -p [cores] --rg-id [read_group_ID] --rg [read_group_info] --summary-file [summary_output] --new-summary -x [index_prefix] -U [forward_reads,reverse_reads] | samtools view -bhuS - | samtools sort - -m [max_memory] -o [output_bam]
 ```
 - `--rg`: This flag lets users to associate metadata with read groups. For example, the sequencing platform can be specified as Illumina with `PU:ILLUMINA`. See [tags in the `samtools` manual](https://samtools.github.io/hts-specs/SAMv1.pdf) for help
 - `--new-summary`: Print output in a machine-friendly format.
-- `-x`: Note that the index prefix should be in the format of a path, for example `/home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis` for a prefix of `P_amilis`.
+- `-x`: Note that the index prefix is in the format of a path, for example `/home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis` for a prefix of `P_amilis`
 
-Actual command:
 ```bash
 #!/bin/bash
 #SBATCH --job-name=hisat2bam
@@ -211,6 +163,7 @@ Actual command:
 HISAT2_INDEXES=/home/isg4/scratch60/P_amilis_genome/HISAT2/indices
 
 hisat2 -p 20 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/hisat2 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/HISAT2/indices/P_amilis -U /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq,/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
+
 samtools index ERR2040261.bam
 ```
 
@@ -225,14 +178,14 @@ Overall alignment rate |  95.65%
 
 I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote that it is sorted.
 
-#### 1.2.2 Genome guided `trinity` transcriptome assembly
+#### 1.2.2 Genome guided transcriptome assembly
 Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
 
 **Command format:**
 ```bash
 Trinity --genome_guided_bam [coordinate_sorted_bam] --genome_guided_max_intron [max_intron_size] --max_memory [max_memory] --CPU [cores]
 ```
-My commend:
+
 ```bash
 #!/bin/bash
 #SBATCH --job-name=trinity_guided
@@ -245,29 +198,31 @@ My commend:
 #SBATCH -o trinity_guided.%A-%a.out
 #SBATCH -e trinity_guided.%A-%a.err
 
-source activate genome
+conda activate genome
 
 Trinity --genome_guided_bam /home/isg4/scratch60/P_amilis_genome/HISAT2/ERR2040261.coordSorted.bam --genome_guided_max_intron 10000 --max_memory 110G --CPU 20
 ```
 See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta` for reconstructed transcripts. In Yang's pipeline the output transcripts from `trinity` are put through three filtering steps:
 - `transrate`, which filters reads based on internal quality metrics
 - `run_chimera_detection.py`, which Yang and Smith (2013) describe
-- `corest`, extracts a representative sequence from clusters of transcripts.
+- `corset`, extracts a representative sequence from clusters of transcripts.
 But I'm going to skip these for now because we guided our assembly with the genome, which should hopefully increase its quality.
 
-## 1.3 Translation with `transdecoder`
+## 1.3 Transcript translation
 Note from the authors:
 >Ya benchmarked blastp vs. PfamAB vs. both and found that since we have closely related, high quality proteomes available for the Caryophyllales, blastp using a custom blast database is much faster (hours vs. days) and more sensitive than Pfam. You should try both options and see the difference for your data sets. Here we use the blastp-only option.
 
 I'll follow suit and use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database. This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
 
 ```bash
+[isg4@c21n07 Transcriptomics]$ mkdir Transdecoder
+[isg4@c21n07 Transcriptomics]$ cd Transdecoder
 [isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
 [isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
 ```
 Now we can run the `transdecoder` wrapper.
 
-### 1.3.1 Editting `transdecoder_wrapper.py`
+**Editting `transdecoder_wrapper.py`**
 I hit a number of issues using this wrapper script.
 1. I added parens around print statements using a quick search-and-replace Vim statement: `%s/print \(.*\)/print(\1)/c`
 2. I commented out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore is not a real file.
@@ -307,7 +262,11 @@ I hit a number of issues using this wrapper script.
             else: hitcov_dict[hit] = max(hitcov_dict[hit],hitcov)
     ##ISGinfile.close()
 ```
-And here's the final command:
+**Command format**
+```bash
+python transdecoder_wrapper.py [transcripts] [cores] [strandedness] [output_directory]
+```
+
 ```bash
 #!/bin/bash
 #SBATCH --job-name=transdecoder_wrapper
@@ -320,11 +279,11 @@ And here's the final command:
 #SBATCH -o transdecoder_wrapper.%A-%a.out
 #SBATCH -e transdecoder_wrapper.%A-%a.err
 
-source activate genome
+conda activate genome
 
 python /home/isg4/project/apps/phylogenomic_dataset_construction/scripts/transdecoder_wrapper.py ../Trinity-guided/trinity_out_dir/Trinity-GG.fasta 20 non-stranded .
 ```
-The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinity-GG.cds.fa`. Yang goes on to do some phylogenetically-aware clustering and paralog pruning but since we mapped everything to the reference genome we shouldn't have to worry as much about these problems. At this point I'll copy the transcriptomics directory with all of these analyses to `project` space for long term storage and use.
+The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinity-GG.cds.fa`. Dr. Yang goes on to do some phylogenetically-aware clustering and paralog pruning but since we mapped everything to the reference genome we shouldn't have to worry as much about these problems. At this point I'll copy the transcriptomics directory with all of these analyses to `project` space for long term storage and use.
 
 ###### To do list
 - Not critical: compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
@@ -558,7 +517,7 @@ No we can take the ouputs and generate a [repeat landscape](http://repeatmasker.
 #SBATCH --output=parseRM-%A-%a.out
 #SBATCH --error=parseRM-%A-%a.err
 
-source activate genome
+conda activate genome
 
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align -g 403885173 --parse
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align --land 50,1 -v
@@ -697,7 +656,7 @@ Here is the final `ProcessRepeats` command which
 #SBATCH --error=processrepeats-%A-%a.err
 #SBATCH --ntasks-per-node=1
 
-source activate genome
+conda activate genome
 ProcessRepeats -species viridiplantae ./portulaca_26Nov2018_oK3Ko.full_mask.cat
 ```
 
@@ -1354,7 +1313,7 @@ samtools index ERR2040261.bam
 #SBATCH -o trinity_wrapper.%A-%a.out
 #SBATCH -e trinity_wrapper.%A-%a.err
 
-source activate genome
+conda activate genome
 
 python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
 ```
