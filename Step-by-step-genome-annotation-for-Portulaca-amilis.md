@@ -26,20 +26,53 @@ and generates plots for some of these. It can be used with and without a referen
 [isg4@farnam1 quast-5.0.2]$ ./setup.py test
 ```
 **Circos Installation** `Version: 0.69-6`
+`Circos` requires `libgd`
 ```bash
-[isg4@c18n01 apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
-[isg4@c18n01 apps]$ tar -xvzf circos-0.69-6.tgz
+[isg4@farnam2 apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
+[isg4@farnam2 apps]$ tar -xvzf circos-0.69-6.tgz
+[isg4@farnam2 apps]$ module load libgd/2.2.3-foss-2016b
+[isg4@farnam2 apps]$ cd /home/isg4/project/apps/circos-0.69-6/bin
+[isg4@c12n09 bin]$ circos -modules
+```
+The final command should list the `perl` dependencies and their status. I installed everything that was missing with `cpanm`. Some modules (`Clone`, `GD`, `GD::Polyline`, and `List::MoreUtils`) are throwing the `/bin/sh: /tmp/build/80754af9/perl_1527832170752/_build_env/bin/x86_64-conda_cos6-linux-gnu-gcc: No such file or directory` error. After so much digging around different forums I finally found a [solution](https://github.com/ContinuumIO/anaconda-issues/issues/10690). As I had discussed with various Yale HPC people, the paths to the compilers seemed to be hardcoded, so they were being searched for places that didn't exist. Switching to a different `perl` build fixed this issue.
+
+```bash
+[isg4@c12n09 bin]$ conda install -c conda-forge perl=5.26.2=h470a237_0
+```
+After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` authors also state are troublesome. Here was the route I took to install it.
+
+```bash
+# Install libjpeg
+[isg4@c12n09 bin]$ cd ~/project/apps
+[isg4@c12n09 apps]$ curl -O http://www.ijg.org/files/jpegsrc.v8d.tar.gz
+[isg4@c12n09 apps]$ tar -xzvf jpegsrc.v8d.tar.gz
+[isg4@c12n09 apps]$ cd jpeg-8d/
+[isg4@c12n09 apps]$ export HOME=/home/isg4
+[isg4@c12n09 apps]$ export PATH=$HOME/bin/:$PATH
+[isg4@c12n09 apps]$ export LD_LIBRARY_PATH=$HOME/lib/:$LD_LIBRARY_PATH
+[isg4@c12n09 apps]$ ./configure --prefix=$HOME
+[isg4@c12n09 apps]$ make
+[isg4@c12n09 apps]$ make install
+# Install libpng
+[isg4@c12n09 apps]$ curl -O https://sourceforge.net/projects/libpng/files/libpng16/1.6.36/libpng-1.6.36.tar.gz
+[isg4@c12n09 apps]$ tar -xzvf libpng-1.6.36.tar.gz
+[isg4@c12n09 apps]$ cd libpng-1.6.36/
+[isg4@c12n09 libpng-1.6.36]$ ./configure --prefix=$HOME
+[isg4@c12n09 libpng-1.6.36]$ make
+[isg4@c12n09 libpng-1.6.36]$ make install
 ```
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 apps]$  ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
+[isg4@farnam1 apps]$  ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
 ```
 ~/project/apps/quast-5.0.2/quast.py -t 20 --split-scaffolds --eukaryote --large --k-mer-stats --circos --gene-finding --rna-finding --conserved-genes-finding
 
 The gene finding and `circos` plot didn't work because of the issues above.
-**To do**
+
+###### To do list
 - Finish Circos installation
 - Rerun QUAST with working `circos`
+
 ### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
 [gVolante](https://gvolante.riken.jp) let's users assess the completeness of their genomes using contig metrics and their hits to Basic Universal Single Copy Orthologs (BUSCO). It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK)is a link to my results, and below is a summary of the BUSCO results.
 
@@ -54,14 +87,14 @@ Average number of orthologs per core genes	| 1.06
 ## 1. Transcriptome analysis
 For functional annotation of a genome requires a transcriptome, which I snagged from 1kp (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)) with
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 Data]$ cd /home/isg4/scratch60/P_amilis_genome/Data
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 Data]$ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
+[isg4@farnam2 Data]$ cd /home/isg4/scratch60/P_amilis_genome/Data
+[isg4@farnam2 Data]$ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
 ```
 The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them.
 
 I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `trinity`.
 ```bash
-[isg4@c14n07 apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
+[isg4@farnam2 apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
 ```
 
 ### 1.0 Software prerequisites
@@ -138,7 +171,7 @@ hisat2-build [genome_fasta] [index_prefix]
 
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
+[isg4@farnam2 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 ```
 This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable (`HISAT2_INDEXES`) that `hisat2` recognizes, then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
 **Command format:**
@@ -215,10 +248,10 @@ Note from the authors:
 I'll follow suit and use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database. This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
 
 ```bash
-[isg4@c21n07 Transcriptomics]$ mkdir Transdecoder
-[isg4@c21n07 Transcriptomics]$ cd Transdecoder
-[isg4@c21n07 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
-[isg4@c21n07 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
+[isg4@farnam2 Transcriptomics]$ mkdir Transdecoder
+[isg4@farnam2 Transcriptomics]$ cd Transdecoder
+[isg4@farnam2 Transdecoder]$ cat ~/project/apps/phylogenomic_dataset_construction/databases/Atha.fa ~/project/apps/phylogenomic_dataset_construction/databases/Beta.fa  > AthaBeta.fa
+[isg4@farnam2 Transdecoder]$ makeblastdb -in ./AthaBeta.fa -parse_seqids -dbtype prot -out AthaBeta.db
 ```
 Now we can run the `transdecoder` wrapper.
 
@@ -351,7 +384,7 @@ The first step in _de novo_ genome annotation is building a species specific rep
 
 First a repeat database using the _P. amilis_ genome
 ```bash
-[isg4@c14n07 RepeatModeler]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../Data/portulaca_26Nov2018_oK3Ko.fasta
+[isg4@farnam2 RepeatModeler]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../Data/portulaca_26Nov2018_oK3Ko.fasta
 
 >>> Building database Portulaca_amilis:
 >>>  Adding ../Data/portulaca_26Nov2018_oK3Ko.fasta to database
@@ -526,20 +559,20 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov20
 To keep repeat libraries clearly labeled I've renamed most output files by removing `.fasta.` or `.fasta.align.` to `Pamilis` or `Pamilis_`.
 
 ```bash
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rclass.tab
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rfam.tab
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rname.tab
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.all-repeats.tab
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.summary.tab
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.fasta
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_masked.align
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_masked.cat.gz
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.masked
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_masked.out
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_masked.out.gff
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_masked.tbl
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.out portulaca_26Nov2018_oK3Ko.Pamilis.out
-[isg4@c13n01 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align portulaca_26Nov2018_oK3Ko.Pamilis.align
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rclass.tab
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rfam.tab
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_landscape.Div.Rname.tab
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.all-repeats.tab
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_parseRM.summary.tab
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.fasta
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_masked.align
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_masked.cat.gz
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_masked.masked
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_masked.out
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_masked.out.gff
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_masked.tbl
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.out portulaca_26Nov2018_oK3Ko.Pamilis.out
+[isg4@farnam2 P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align portulaca_26Nov2018_oK3Ko.Pamilis.align
 ```
 
 
@@ -617,17 +650,17 @@ Low complexity:        119         6682 bp    0.00 %
 
 The outputs were again renamed to reflect both masks.
 ```bash
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.align
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rclass.tab
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rfam.tab
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rname.tab
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.all-repeats.tab
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.summary.tab
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.cat.gz
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out.gff
-[isg4@c13n01 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.tbl
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.align
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rclass.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rclass.tab
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rfam.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rfam.tab
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.landscape.Div.Rname.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_landscape.Div.Rname.tab
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.all-repeats.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.all-repeats.tab
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.align.parseRM.summary.tab portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_parseRM.summary.tab
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.cat.gz portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.cat.gz
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.masked portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.out.gff portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out.gff
+[isg4@farnam2 Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.tbl
 ```
 
 #### 2.3.3 Processing repeats for MAKER input
@@ -636,10 +669,10 @@ Now we'll combine the results from the two repeat libraries and polish them with
 
 This process involves copying the final `repeatmasker` output (`Pamilis_Viridiplantae`) `.fasta` and `.out` files to a new directory that I called `Full_mask`, unzipping the `.cat` mask files, and combining the unzipped `.cat` files, which `ProcessRepeats` takes as an input.
 ```bash
-[isg4@c13n01 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta ./portulaca_26Nov2018_oK3Ko.full_mask.fasta
-[isg4@c13n01 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out ./portulaca_26Nov2018_oK3Ko.full_mask.out
-[isg4@c20n06 Full_mask]$ gunzip ../Pamilis_Viridiplantae_mask/*.cat.gz ../P_amilis_mask/*.cat.gz
-[isg4@c20n06 Full_mask]$ cat ../P_amilis_mask/*.cat ../Pamilis_Viridiplantae_mask/*.cat > portulaca_26Nov2018_oK3Ko.full_mask.cat
+[isg4@farnam2 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.fasta ./portulaca_26Nov2018_oK3Ko.full_mask.fasta
+[isg4@farnam2 Full_mask]$ cp ../Pamilis_Viridiplantae_mask/portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.out ./portulaca_26Nov2018_oK3Ko.full_mask.out
+[isg4@farnam2 Full_mask]$ gunzip ../Pamilis_Viridiplantae_mask/*.cat.gz ../P_amilis_mask/*.cat.gz
+[isg4@farnam2 Full_mask]$ cat ../P_amilis_mask/*.cat ../Pamilis_Viridiplantae_mask/*.cat > portulaca_26Nov2018_oK3Ko.full_mask.cat
 ```
 
 Here is the final `ProcessRepeats` command which
@@ -663,7 +696,7 @@ ProcessRepeats -species viridiplantae ./portulaca_26Nov2018_oK3Ko.full_mask.cat
 I'm receiving an error that `Text::Soundex` can't be found. Install with `cpanm` is failing with message `x86_64-conda_cos6-linux-gnu-gcc: No such file or directory`. [This issue](https://github.com/ContinuumIO/anaconda-issues/issues/6232) recommends `conda install gxx_linux-64` as a fix, but this didn't do it for me. Now trying the suggestion of [this thread](https://stackoverflow.com/questions/46450912/unable-to-execute-x86-64-conda-cos6-linux-gnu-gcc-no-such-file-or-directory/47763117), which is to update `conda` with `conda update conda`. Checking the location of relevant packages shows nothing out of order:
 
 ```Bash
-[isg4@c14n01 Full_mask]$ which perl cpanm x86_64-conda_cos6-linux-gnu-gcc
+[isg4@farnam2 Full_mask]$ which perl cpanm x86_64-conda_cos6-linux-gnu-gcc
 /gpfs/ysm/project/isg4/conda_envs/genome/bin/perl
 /gpfs/ysm/project/isg4/conda_envs/genome/bin/cpanm
 /gpfs/ysm/project/isg4/conda_envs/genome/bin/x86_64-conda_cos6-linux-gnu-gcc
@@ -730,11 +763,11 @@ These repeats now need to be converted to `.gff3` format and simple repeats need
 
 ```bash
 # convert to .gff3
-[isg4@c14n01 Full_mask]$ ~/project/apps/RepeatMasker/util/rmOutToGFF3.pl portulaca_26Nov2018_oK3Ko.full_mask.out > portulaca_26Nov2018_oK3Ko.full_mask.out.gff3
+[isg4@farnam2 Full_mask]$ ~/project/apps/RepeatMasker/util/rmOutToGFF3.pl portulaca_26Nov2018_oK3Ko.full_mask.out > portulaca_26Nov2018_oK3Ko.full_mask.out.gff3
 # isolate complex repeats
-[isg4@c14n01 Full_mask]$ grep -v -e "Satellite" -e ")n" -e "-rich" portulaca_26Nov2018_oK3Ko.full_mask.out.gff3 > portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3
+[isg4@farnam2 Full_mask]$ grep -v -e "Satellite" -e ")n" -e "-rich" portulaca_26Nov2018_oK3Ko.full_mask.out.gff3 > portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3
 # reformat complex reads for MAKER
-[isg4@c14n01 Full_mask]$ cat portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3 | perl -ane '$id; if(!/^\#/){@F = split(/\t/, $_); chomp $F[-1];$id++; $F[-1] .= "\;ID=$id"; $_ = join("\t", @F)."\n"} print $_' > portulaca_26Nov2018_oK3Ko.full_mask.complex.reformat.gff3
+[isg4@farnam2 Full_mask]$ cat portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3 | perl -ane '$id; if(!/^\#/){@F = split(/\t/, $_); chomp $F[-1];$id++; $F[-1] .= "\;ID=$id"; $_ = join("\t", @F)."\n"} print $_' > portulaca_26Nov2018_oK3Ko.full_mask.complex.reformat.gff3
 ```
 
 ###### To do
@@ -838,11 +871,11 @@ TMP= #specify a directory other than the system default temporary directory for 
 **Currently there is an issue with running this with MPI**. Running without MPI seems to work, so I executed the following job on a `tmux` session in separate directory to see how slow MAKER runs.
 
 ```bash
-[isg4@c13n02 MAKER_single_core]$ maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl 2>&1 | tee MAKER_single_core.log
+[isg4@farnam2 MAKER_single_core]$ maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl 2>&1 | tee MAKER_single_core.log
 ```
 For reference, here is the MPI command that keeps failing:
 ```bash
-[isg4@c13n02 MAKER]$ mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl
+[isg4@farnam2 MAKER]$ mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl
 ```
 ### Major bug
 **Apparently the issue I'm hitting concerning BioPerl, compiler location, etc. has been identified before by the MAKER developers (see [here](http://gmod.827538.n3.nabble.com/Does-Conda-Maker-actually-work-td4060214.html#a4060222), although the writer of the `conda` package claims that this bug should be patched. I'm going to go back, uninstall the `conda` `maker` package and try again with a clean install.**
@@ -857,7 +890,7 @@ After
 
 it looks like MAKER is working but not the MPI version. Here is the relevant environment info and command:
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ module list
+[isg4@farnam2 MAKER_single_core]$ module list
 
 Currently Loaded Modules:
   1) StdEnv                      (S)   5) GCC/5.4.0-2.26                  9) OpenBLAS/0.2.18-GCC-5.4.0-2.26-LAPACK-3.6.1               13) foss/2016b                17) ncurses/6.0-foss-2016b     21) Exonerate/2.4.0-foss-2016b  25) SNAP/1.0beta.23-foss-2016b
@@ -865,7 +898,7 @@ Currently Loaded Modules:
   3) GCCcore/5.4.0                     7) hwloc/1.11.3-GCC-5.4.0-2.26    11) FFTW/3.3.4-gompi-2016b                                    15) XZ/5.2.2-foss-2016b       19) PCRE/8.39-foss-2016b       23) LAPACK/3.7.1-foss-2016b
   4) binutils/2.26-GCCcore-5.4.0       8) OpenMPI/1.10.3-GCC-5.4.0-2.26  12) ScaLAPACK/2.0.2-gompi-2016b-OpenBLAS-0.2.18-LAPACK-3.6.1  16) libxml2/2.9.4-foss-2016b  20) GLib/2.49.5-foss-2016b     24) zlib/1.2.11-GCCcore-5.4.0
 
-  (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ conda list
+  [isg4@farnam2 MAKER_single_core]$ conda list
   # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
   #
   # Name                    Version                   Build  Channel
@@ -882,7 +915,7 @@ Currently Loaded Modules:
   trnascan-se               2.0             pl526h470a237_1    bioconda
   zlib                      1.2.11               h7b6447c_3
 
-  (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ cat maker_exe.ycrc.ctl
+  [isg4@farnam2 MAKER_single_core]$ cat maker_exe.ycrc.ctl
   #-----Location of Executables Used by MAKER/EVALUATOR
   makeblastdb=/gpfs/ysm/project/isg4/conda_envs/genome/bin/makeblastdb #location of NCBI+ makeblastdb executable
   blastn=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastn #location of NCBI+ blastn executable
@@ -907,11 +940,23 @@ Currently Loaded Modules:
   #-----Other Algorithms
   probuild= #location of probuild executable (required for genemark)
 
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c13n07 MAKER_single_core]$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
+[isg4@farnam2 MAKER_single_core]$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
 ```
 
 **MAKER outputs**
-MAKER has finished and now we can look at the outputs. For each scaffold, MAKER should output
+`MAKER` took about 5 days too finish, see below.
+Job metric  |   Usage
+--|--
+Cores | 1
+CPU Utilized | 4-05:48:06
+CPU Efficiency | 91.44% of 4-15:20:10 core-walltime
+Job Wall-clock time | 4-15:20:10
+Memory Utilized | 2.24 GB
+Memory Efficiency | 3.74% of 60.00 GB
+
+So it took up most of the time I allotted but didn't strain the memory limits I set. This is in line with previous results that show `MAKER`'s speed increasing proportionally to the number of cores given. Sorry for wasting space Farnam users...
+
+ The `MAKER` outputs consists of the following for each scaffold:
 - `run.log`: a log of the `maker` run for this scaffold
 - `<Scaffold>.maker.proteins.fasta`: protein sequences for MAKER annotations
 - `<Scaffold>.maker.transcripts.fasta`: transcript sequences for MAKER annotations
@@ -927,6 +972,9 @@ Now we need to combine all of the MAKER annotations together using the accessory
 # This last one creates a .gff without the sequences
 [isg4@farnam1 P_amilis_R1.maker.output]$ gff3_merge -n -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.noseq.gff
 ```
+
+###### To do list
+* Fix the scaffold names in all `.gffs` in the output directory
 #### 2.4.2 MAKER with _ab initio_ gene prediction
 As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run (maps of empirical data to our scaffolds) is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER output directory, for me this is `P_amilis_R1.maker.output`.
 
@@ -946,18 +994,14 @@ I'll train SNAP using only those annotations with Annotation Edit Distance (AED)
 So we're being a bit more strict than the standard `maker2zff` settings (no minimum length and AED $\leq$ 0.50).
 ```bash
 [isg4@farnam1 SNAP]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output
-[isg4@c13n05 P_amilis_R1.maker.output]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
+[isg4@farnam2 P_amilis_R1.maker.output]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
 [isg4@farnam1 P_amilis_R1.maker.output]$ mkdir -p snap/round1
 [isg4@farnam1 P_amilis_R1.maker.output]$ cd snap/round1
-[isg4@c13n05 round1]$ $MAKERBIN/maker2zff -x 0.25 -l 50 ../../P_amilis_R1.all.maker.fixed.gff
-```
-
-I'm having some trouble getting the `fathom` commands in SNAP to run--they're throwing bus errors after running for a minute or two even on interactive nodes. Instead I threw the commands up on `bigmem` with this batch file.
-```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -gene-stats > gene-stats.log 2>&1
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -validate > validate.log 2>&1
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -categorize 1000 > categorize.log 2>&1
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/fathom uni.ann uni.dna -export 1000 -plus > uni-plus.log 2>&1
+[isg4@farnam2 round1]$ $MAKERBIN/maker2zff -x 0.25 -l 50 ../../P_amilis_R1.all.maker.fixed.gff
+[isg4@farnam2 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -gene-stats > gene-stats.log 2>&1
+[isg4@farnam2 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -validate > validate.log 2>&1
+[isg4@farnam2 round1]$ ~/project/apps/SNAP/fathom genome.ann genome.dna -categorize 1000 > categorize.log 2>&1
+[isg4@farnam2 round1]$ ~/project/apps/SNAP/fathom uni.ann uni.dna -export 1000 -plus > uni-plus.log 2>&1
 ```
 This will result in
 - `alt.ann`, `alt.dna` (genes with alternative splicing)
@@ -968,27 +1012,27 @@ This will result in
 
 Now we'll assemble the training paramers.
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ mkdir params
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ cd params
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 params]$ ~/project/apps/SNAP/forge ../export.ann ../export.dna > ../forge.log 2>&1
+[isg4@farnam2 round1]$ mkdir params
+[isg4@farnam2 round1]$ cd params
+[isg4@farnam2 params]$ ~/project/apps/SNAP/forge ../export.ann ../export.dna > ../forge.log 2>&1
 ```
 This will result in files that looks like `Acceptor*`, `Coding*`, `Donor*`, etc.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 params]$ cd ..
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n11 round1]$ ~/project/apps/SNAP/hmm-assembler.pl genome params > P_amilis.length50.aed0.25.hmm
+[isg4@farnam2 params]$ cd ..
+[isg4@farnam2 round1]$ ~/project/apps/SNAP/hmm-assembler.pl genome params > P_amilis.length50.aed0.25.hmm
 ```
 
 **Possible bug with possible solution**
 Original problem: `genome.ann` and `genome.dna` files were missing the sequence data. This can occur if your `gff` from MAKER doesn't contain any information about genes. I checked this by using a few `grep`s.
 ```bash
-(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "CDS" P_amilis_R1.all.maker.gff | wc -l
+[isg4@farnam2 P_amilis_R1.maker.output]$ grep "CDS" P_amilis_R1.all.maker.gff | wc -l
 163117
-(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "mRNA" P_amilis_R1.all.maker.gff | wc -l
+[isg4@farnam2 P_amilis_R1.maker.output]$ grep "mRNA" P_amilis_R1.all.maker.gff | wc -l
 365503
-(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "gene" P_amilis_R1.all.maker.gff | wc -l
+[isg4@farnam2 P_amilis_R1.maker.output]$ grep "gene" P_amilis_R1.all.maker.gff | wc -l
 389396
-(base) [isg4@farnam2 P_amilis_R1.maker.output]$ grep "exon" P_amilis_R1.all.maker.gff | wc -l
+[isg4@farnam2 P_amilis_R1.maker.output]$ grep "exon" P_amilis_R1.all.maker.gff | wc -l
 389396
 ```
 So that wasn't the issue. Empty files can also result from a lack of features that pass filtering thresholds, so I tried using the `-n` flag that tells `maker2zff` to grab everything, regardless of quality,
@@ -1006,12 +1050,12 @@ but this did not fix the issue either. This is when I realized that my "empty" f
 
 Because I wasn't sure if everything was internally valid (`Scaffold_27%3BHRSCAF%3D30` in the `##gff-version 3` portion, but `Scaffold_27;HRSCAF=30` in the `##FASTA` portion of `P_amilis_R1.all.maker.gff`) I wrote a short Python script that converts them all to the latter format called [gff_fixer](https://github.com/isgilman/finalproject/blob/master/Scripts/gff_fixer.py).
 ```bash
-[isg4@c13n05 P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
+[isg4@farnam2 P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
 ```
 This script automatically writes output to files with an extension `.fixed.gff` unless otherwise instructed. I then used `gff3validator` from [`genometools`](https://github.com/genometools/genometools) to check if the resulting file was properly formatted.
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam2 P_amilis_R1.maker.output]$ conda install -c bioconda genometools-genometools
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam2 P_amilis_R1.maker.output]$ gt gff3validator P_amilis_R1.all.maker.fixed.gff
+[isg4@farnam2 P_amilis_R1.maker.output]$ conda install -c bioconda genometools-genometools
+[isg4@farnam2 P_amilis_R1.maker.output]$ gt gff3validator P_amilis_R1.all.maker.fixed.gff
 gt gff3validator: error: illegal uppercase attribute "HRSCAF" on line 2 in file "P_amilis_R1.all.maker.fixed.gff" (uppercase attributes are reserved)
 ```
 Finally, after looking back at the `GFF3` format guide, I thought that the `;` in the sequence IDs may be screwing the delimitation of various fields.
@@ -1020,27 +1064,143 @@ The ID of the landmark used to establish the coordinate system for the current f
 
 I also checked the original `.fasta` headers from the genome scaffolds and they have they two _unique_ identifiers: `>Scaffold_865;HRSCAF=1003`, so I dropped the second (search: `;HRSCAF=[\d]+`, replace: nothing), which made all my sequence IDs look like `>Scaffold_865`--perfectly kosher IDs. So, finally, all of my SNAP commands appear to be in working order.
 
-###### To do
+###### To do list
 -
 
 ##### 2.4.2.1 Training Augustus
 From Daren Card:
 > First, we must put together training sequences using the gene models we created in our first run of MAKER. We do this by issuing the following command to excise the regions that contain mRNA annotations based on our initial MAKER run (with 1000bp on each side).
 
+Daren uses a series of `awk` commands to parse his `.gff` before passing it to `bedtools`, which extracts a `.fasta` file from the coordinates given. I'm splitting this command up for readability and debugging.
+
+**`bedtools` command format**
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 round1]$ module load BEDTools
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ mkdir -p Augustus/round1
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ cd Augustus/round1/
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n07 P_amilis_R1.maker.output]$ awk -v OFS="\t" '{ if ($3 == "mRNA") print $1, $4, $5 }' ../../P_amilis_R1.all.maker.noseq.gff | awk -v OFS="\t" '{ if ($2 < 1000) print $1, "0", $3+1000; else print $1, $2-1000, $3+1000 }' | bedtools getfasta -fi ../../../../Data/portulaca_26Nov2018_oK3Ko.fasta -bed - -fo P_amilis_round1.all.maker.transcripts1000.fasta
+bedtools getfasta -fi [input_fasta] -bed [output_bedfile] -fo [output_fasta]
 ```
-**TRY FIXING THE SCAFFOLD NAMES**
+
+```bash
+[isg4@farnam2 P_amilis_R1.maker.output]$ mkdir -p Augustus/round1
+[isg4@farnam2 P_amilis_R1.maker.output]$ cd Augustus/round1
+[isg4@farnam2 round1]$ module load BEDTools
+[isg4@farnam2 round1]$ awk -v OFS="\t" '{ if ($3 == "mRNA") print $1, $4, $5 }' ../P_amilis_R1.all.maker.noseq.gff | awk -v OFS="\t" '{ if ($2 < 1000) print $1, "0", $3+1000; else print $1, $2-1000, $3+1000 }' > P_amilis.mRNA1000.txt
+[isg4@farnam2 round1]$ head P_amilis.mRNA1000.txt
+Scaffold_2854	0	1667
+Scaffold_2993	69460	73795
+Scaffold_2993	71785	76503
+Scaffold_2993	5439	8586
+Scaffold_2993	37880	44766
+Scaffold_2993	76460	80062
+Scaffold_2993	108811	114899
+Scaffold_2993	90342	99079
+Scaffold_2993	114848	118034
+Scaffold_2993	121951	132264
+[isg4@farnam2 round1]$ module load BEDTools/2.27.1-foss-2016b
+[isg4@farnam2 round1]$ bedtools getfasta -fi ../../../../Data/portulaca_26Nov2018_oK3Ko.fixed.fasta -bed P_amilis.mRNA1000.txt -fo P_amilis.mRNA1000.fasta
+```
+There will likely be some warnings like
+```bash
+Feature (Scaffold_3845:0-1981) beyond the length of Scaffold_3845 size (1032 bp).  Skipping.
+```
+that indicate that a certain feature couldn't be extracted because $\pm$1000bp on either end extends past the end of the scaffold. We could have more cleverly selected fragments to avoid this, but this is just for training `Augustus`, and as long as we end up with 100s of features we should be fine. Now, as Daren Card notes, we have a `.fasta` but no associated gene model information, which is what `Augustus` needs to train:
+>While we've only provided sequences from regions likely to contain genes, we've totally eliminated any existing annotation data about the starts/stops of gene elements. Augustus would normally use this as part of the training process. However, BUSCO will essentially do a reannotation of these regions using BLAST and built-in HMMs for a set of conserved genes (hundreds to thousands). This has the effect of recreating some version of our gene models for these conserved genes. We then leverage the internal training that BUSCO can perform (the `--long` argument) to optimize the HMM search model to train Augustus and produce a trained HMM for MAKER.
+
+Using BUSCO here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $\leq$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set. These next commands install and configure `Augustus` and BUSCO, which may look a little different for me because I'm using a combination of Yale HPC- and self-installed software.
+
+```bash
+[isg4@farnam2 round1]$ module load BUSCO/3.0.2-foss-2016b-Python-2.7.13
+[isg4@farnam2 round1]$ export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
+[isg4@farnam2 round1]$ cd ~/project/apps/
+[isg4@farnam2 apps]$ git clone https://github.com/Gaius-Augustus/Augustus.git
+```
+The `Augustus` documentation tells you to run a `make` command here, but as this [installation guide](https://iamphioxus.org/2017/05/08/installing-augustus-with-manual-bamtools-installation/) from Jia-Xing Yue points out, you'll often run into problems with how `Augustus` references `bamtools`. Here are all the edits I made to various `Makefile`s and the final installation.
+- `Augustus/auxprogs/bam2hintsq/Makefile`
+  - Old: `INCLUDES = /usr/include/bamtools`
+  - New: `INCLUDES = $(BAMTOOLS)/include/bamtools`
+  - Old: `LIBS = -lbamtools -lz`
+  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
+- `Augustus/auxprogs/filterBam/src/Makefile`
+  - Old: `BAMTOOLS = /usr/include/bamtools`
+  - Comment out: `# BAMTOOLS = /usr/include/bamtools`
+  - Old: `INCLUDES = -I$(BAMTOOLS) -Iheaders -I./bamtools`
+  - New: `INCLUDES = -I$(BAMTOOLS)/include/bamtools -Iheaders -I./bamtools`
+  - Old: `LIBS = -lbamtools -lz`
+  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
+- `Augustus/auxprogs/bam2wig/Makefile`
+  - Old: `SAMTOOLS=$(TOOLDIR)/samtools`
+  - Comment out: `# SAMTOOLS=$(TOOLDIR)/samtools`
+  - Old: `HTSLIB=$(TOOLDIR)/htslib`
+  - Comment out: `# HTSLIB=$(TOOLDIR)/htslib`
+  - Old: `BCFTOOLS=$(TOOLDIR)/bcftools`
+  - Comment out: `# BCFTOOLS=$(TOOLDIR)/bcftools`
+
+```bash
+[isg4@farnam2 apps]$ cd Augustus
+[isg4@farnam2 Augustus]$ module load SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b
+[isg4@farnam2 Augustus]$ make BAMTOOLS=/ysm-gpfs/apps/software/BamTools/2.5.1-foss-2016b SAMTOOLS=/ysm-gpfs/apps/software/SAMtools/1.9-foss-2016b/bin/ BCFTOOLS=/ysm-gpfs/apps/software/BCFtools/1.5-foss-2016b/bin/ HTSLIB=/ysm-gpfs/apps/software/HTSlib/1.5-foss-2016b/bin/
+```
+Even after all of this additional configuration I still had a warning that `bam2wig` could not be installed because `sam.h` couldn't be found. This is annoying, but I'm going to use the Yale HPC `Augustus` with the `config` directory of my custom install, and cross my fingers this all holds together.
+
+```bash
+[isg4@farnam2 Augustus]$ module load Augustus
+[isg4@farnam2 Augustus]$ cd config
+[isg4@farnam2 config]$ export AUGUSTUS_CONFIG_PATH=$PWD
+[isg4@farnam2 config]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/
+[isg4@farnam2 round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
+```
+Because I don't have permission to overwrite the BUSCO config file, which is referenced with `BUSCO_CONFIG_FILE`, I made a copy of it (`config.ini`) in the working directory and edited it there before exporting a new config path variable. After checking that the command worked in an interactive session, I submitted the job as a batch file.
+
+**Command format**
+```bash
+python run_BUSCO.py -i [input_fasta] -c [cores] -o [output_prefix] -m [analysis_mode] -l [taxon_database] --long -sp [starting_species_parameters] -z --augustus_parameters='--progress=true'
+```
+* `--long`: use the initial gene models it creates to optimize the HMM settings
+* `-z`: create tarball of output
+* `--augustus_parameters=='--progress=true'`: show a progressmeter
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=BUSCO
+#SBATCH --time=120:00:00
+#SBATCH --cpus-per-task=20
+#SBATCH --partition=general
+#SBATCH --mem=48G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=BUSCO-%A-%a.out
+#SBATCH --error=BUSCO-%A-%a.err
+
+
+module load BUSCO/3.0.2-foss-2016b-Python-2.7.13 SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b Augustus
+
+export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
+export AUGUSTUS_CONFIG_PATH=/home/isg4/project/apps/augustus/config
+export BUSCO_CONFIG_FILE=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/config.ini
+
+python $BUSCO/bin/run_BUSCO.py -i P_amilis.mRNA1000.fasta -c 20 -o P_amilis_round1 -m genome -l $BUSCO/datasets/embryophyta_odb9 --long -sp tomato -z --augustus_parameters='--progress=true'
+```
+This is giving me trouble as a batch file so I'll go the `tmux`+`srun` route. For some reason, which I haven't yet looked into, this order of operations works, but the batch file wouldn't.
+
+```bash
+[isg4@farnam1 round1]$ tmux new -s busco
+[isg4@farnam1 round1]$ srun --pty -p interactive bash
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load BUSCO/3.0.2-foss-2016b-Python-2.7.13
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load Augustus
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export AUGUSTUS_CONFIG_PATH=~/project/apps/Augustus/config/
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
+```
+I chose tomato (_Solanum lycopersicum_) as the species to use for tuning `August` in `run_BUSCO.py` because it is the closest relative to _P. amilis_ listed in the [`Augustus README`](http://augustus.gobics.de/binaries/README.TXT).
+###### To do list
+- Figure out the order of operations with `Augustus`--overall this whole section feels sloppy and hard to reproduce
+
 ## Big to dos
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
 ## Supplementary information
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c16n06 apps]$ conda list
+[isg4@farnam2 apps]$ conda list
 # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
 #
 # Name                    Version                   Build  Channel
@@ -1275,7 +1435,7 @@ First, I created the HISAT2 index for my genome and set the `HISAT2_INDEXES` pat
 
 ```bash
 $ hisat2-build ../portulaca_26Nov2018_oK3Ko.fasta P_amilis
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c19n03 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
+[isg4@farnam2 HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 $ HISAT2_INDEXES=/gpfs/ysm/scratch60/
 
 ```
@@ -1328,7 +1488,7 @@ The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomi
 The `transrate_wrapper.py` script was modified so that the `sys` command that calls `transrate` can find the executable and, again, parens were added around `print` statements.
 
 ```bash
-[isg4@c13n05 Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
+[isg4@farnam2 Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
 
 [ INFO] 2019-03-06 15:00:52 : Contig metrics:
 [ INFO] 2019-03-06 15:00:52 : -----------------------------------
