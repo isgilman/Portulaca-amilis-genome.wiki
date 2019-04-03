@@ -39,7 +39,7 @@ The final command should list the `perl` dependencies and their status. I instal
 ```bash
 [isg4@c12n09 bin]$ conda install -c conda-forge perl=5.26.2=h470a237_0
 ```
-After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` authors also state are troublesome. Here was the route I took to install it.
+After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` authors also state are troublesome. I've found that [this walkthrough](https://pachterlab.github.io/kallisto/local_build.html) on locally compiling is one of the more easy to follow if you're having trouble installing packages without `root` privledges.  
 
 ```bash
 # Install libjpeg
@@ -48,8 +48,8 @@ After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` 
 [isg4@c12n09 apps]$ tar -xzvf jpegsrc.v8d.tar.gz
 [isg4@c12n09 apps]$ cd jpeg-8d/
 [isg4@c12n09 apps]$ export HOME=/home/isg4
-[isg4@c12n09 apps]$ export PATH=$HOME/bin/:$PATH
-[isg4@c12n09 apps]$ export LD_LIBRARY_PATH=$HOME/lib/:$LD_LIBRARY_PATH
+[isg4@c12n09 apps]$ export PATH=$HOME/bin:$PATH
+[isg4@c12n09 apps]$ export LD_LIBRARY_PATH=$HOME/lib:$LD_LIBRARY_PATH
 [isg4@c12n09 apps]$ ./configure --prefix=$HOME
 [isg4@c12n09 apps]$ make
 [isg4@c12n09 apps]$ make install
@@ -60,7 +60,32 @@ After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` 
 [isg4@c12n09 libpng-1.6.36]$ ./configure --prefix=$HOME
 [isg4@c12n09 libpng-1.6.36]$ make
 [isg4@c12n09 libpng-1.6.36]$ make install
+# Install lidgd
+[isg4@farnam2 apps]$ curl -O https://github.com/libgd/libgd/releases/download/gd-2.2.5/libgd-2.2.5.tar.gz
+[isg4@c12n09 apps]$ tar -xzvf libgd-2.2.g.tar.gz
+[isg4@farnam2 apps]$ cd libgd-2.2.5/
+[isg4@farnam2 libgd-2.2.5]$ ./configure --prefix=$HOME
+** Configuration summary for libgd 2.2.5:
+
+   Support for Zlib:                 yes
+   Support for PNG library:          no
+   Support for JPEG library:         no
+   Support for WebP library:         no
+   Support for TIFF library:         no
+   Support for Freetype 2.x library: no
+   Support for Fontconfig library:   no
+   Support for Xpm library:          no
+   Support for liq library:          no
+   Support for pthreads:             yes
 ```
+The `circos` install guide says we'll need support for Freetype and Fontconfig. But running `circos -module` showed that everything looks fine. I'll try running the example dataset as a test.
+```bash
+(base) [isg4@farnam2 circos-0.69-6]$ cd ~/project/apps/circos-0.69-6/example/
+(base) [isg4@farnam2 example]$ ./run
+```
+This created two images: `circos.png` (below) and `circos.svg`, so everything looks good.
+![circos](finalproject/Figures/circos.png)
+
 
 ```bash
 [isg4@farnam1 apps]$  ../portulaca_26Nov2018_oK3Ko.fasta.gz -o . --split-scaffolds --eukaryote --k-mer-stats --circos --gene-finding
@@ -1147,50 +1172,40 @@ Even after all of this additional configuration I still had a warning that `bam2
 [isg4@farnam2 config]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/
 [isg4@farnam2 round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
 ```
-Because I don't have permission to overwrite the BUSCO config file, which is referenced with `BUSCO_CONFIG_FILE`, I made a copy of it (`config.ini`) in the working directory and edited it there before exporting a new config path variable. After checking that the command worked in an interactive session, I submitted the job as a batch file.
+Because I don't have permission to overwrite the BUSCO config file, which is referenced with `BUSCO_CONFIG_FILE`, I made a copy of it (`config.ini`) in the working directory and edited it there before exporting a new config path variable.
 
 **Command format**
 ```bash
 python run_BUSCO.py -i [input_fasta] -c [cores] -o [output_prefix] -m [analysis_mode] -l [taxon_database] --long -sp [starting_species_parameters] -z --augustus_parameters='--progress=true'
 ```
-* `--long`: use the initial gene models it creates to optimize the HMM settings
-* `-z`: create tarball of output
-* `--augustus_parameters=='--progress=true'`: show a progressmeter
+- `--long`: use the initial gene models it creates to optimize the HMM settings
+- `-sp`: species for initial `Augustus` parameterization. I used tomato (_Solanum lycopersicum_) because it is the closest relative to _P. amilis_ listed in the [`Augustus README`](http://augustus.gobics.de/binaries/README.TXT).
+- `-z`: create tarball of output
+- `--augustus_parameters=='--progress=true'`: show a progressmeter
 
-```bash
-#!/bin/bash
-#SBATCH --job-name=BUSCO
-#SBATCH --time=120:00:00
-#SBATCH --cpus-per-task=20
-#SBATCH --partition=general
-#SBATCH --mem=48G
-#SBATCH --mail-type=END,FAIL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=BUSCO-%A-%a.out
-#SBATCH --error=BUSCO-%A-%a.err
-
-
-module load BUSCO/3.0.2-foss-2016b-Python-2.7.13 SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b Augustus
-
-export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
-export AUGUSTUS_CONFIG_PATH=/home/isg4/project/apps/augustus/config
-export BUSCO_CONFIG_FILE=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/config.ini
-
-python $BUSCO/bin/run_BUSCO.py -i P_amilis.mRNA1000.fasta -c 20 -o P_amilis_round1 -m genome -l $BUSCO/datasets/embryophyta_odb9 --long -sp tomato -z --augustus_parameters='--progress=true'
-```
 This is giving me trouble as a batch file so I'll go the `tmux`+`srun` route. For some reason, which I haven't yet looked into, this order of operations works, but the batch file wouldn't.
-
 ```bash
 [isg4@farnam1 round1]$ tmux new -s busco
 [isg4@farnam1 round1]$ srun --pty -p interactive bash
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load BUSCO/3.0.2-foss-2016b-Python-2.7.13
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b
-(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load Augustus
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ module load SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b Augustus
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export AUGUSTUS_CONFIG_PATH=~/project/apps/Augustus/config/
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c22n03 round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
+[isg4@c20n06 round1]$ python $BUSCO/bin/run_BUSCO.py -i P_amilis.mRNA1000.fasta -c 20 -o P_amilis_round1 -m genome -l $BUSCO/datasets/embryophyta_odb9 --long -sp tomato -z --augustus_parameters='--progress=true' 2>&1 | tee BUSCO.log
 ```
-I chose tomato (_Solanum lycopersicum_) as the species to use for tuning `August` in `run_BUSCO.py` because it is the closest relative to _P. amilis_ listed in the [`Augustus README`](http://augustus.gobics.de/binaries/README.TXT).
+You'll see a `-r` flag in there that tells `run_BUSCO` to pick up from a run that did not complete. The way I typically work through pipelines like this is to build up to a working final command in an interactive `bash` session on our cluster and then submit the working command as a batch file. Including `-r` here is convenient because it allows the progress that `run_BUSCO` had already made to be utilized.
+
+BUSCO  | Initial `MAKER`| Input scaffolds
+--|--|--
+Complete BUSCOs | 998 (69.3%) | 1291 (89.7%)
+Complete and single-copy BUSCOs | 782 (54.3%) | 1228 (85.3%)
+Complete and duplicated BUSCOs | 216 (15.0%) | 63 (4.4%)
+Fragmented BUSCOs | 188 (13.1%) | 29 (2.0%)
+Missing BUSCOs | 254 (17.6%) | 120 (8.33%)
+Total BUSCO groups searched | 1440 | 1440
+
+It isn't surprising that our BUSCO scores were lower this time around. As I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO`+`Augustus`. What is unexpected is that we found almost four-fold as many duplicated BUSCOs than in our scaffolds.
 ###### To do list
 - Figure out the order of operations with `Augustus`--overall this whole section feels sloppy and hard to reproduce
 
