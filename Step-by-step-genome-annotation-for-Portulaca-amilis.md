@@ -84,7 +84,8 @@ The `circos` install guide says we'll need support for Freetype and Fontconfig. 
 (base) [isg4@farnam2 example]$ ./run
 ```
 This created two images: `circos.png` (below) and `circos.svg`, so everything looks good.
-![circos](finalproject/Figures/circos.png)
+
+<img src="https://github.com/isgilman/finalproject/blob/master/Figures/circos.png" align="middle" width="500"/>
 
 
 ```bash
