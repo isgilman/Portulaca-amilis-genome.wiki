@@ -1030,10 +1030,10 @@ Now we need to combine all of the MAKER annotations together using the accessory
 
 ###### To do list
 * Fix the scaffold names in all `.gffs` in the output directory
-#### 2.5 Training _ab initio_ gene predicters
+### 2.5 Training _ab initio_ gene predicters
 As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run (maps of empirical data to our scaffolds) is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER output directory, for me this is `P_amilis_R1.maker.output`.
 
-##### 2.5.1 Installing and training SNAP
+#### 2.5.1 Installing and training SNAP
 Before going forward I should note that I hit a roadblock for a few days trying to get SNAP to work. The initial weird behavior was the `genome.ann` and `genome.dna` files were missing the sequence data, and only contained metadata (headers, etc.). If you end up with a similar problem, take a look at a [possible bug with a possible fix]().
 **Installation**
 ```bash
@@ -1122,7 +1122,7 @@ I also checked the original `.fasta` headers from the genome scaffolds and they 
 ###### To do list
 -
 
-##### 2.5.2 Training Augustus
+#### 2.5.2 Training Augustus
 From Daren Card:
 > First, we must put together training sequences using the gene models we created in our first run of MAKER. We do this by issuing the following command to excise the regions that contain mRNA annotations based on our initial MAKER run (with 1000bp on each side).
 
@@ -1257,8 +1257,111 @@ Now we need to copy the retraining files into our `Augustus` `config` directory.
 ###### To do list
 - Figure out the order of operations with `Augustus`--overall this whole section feels sloppy and hard to reproduce
 
-#### 2.6 `MAKER` with _ab initio_ gene predition
+### 2.6 `MAKER` with _ab initio_ gene prediction
+With parameters for _ab initio_ gene prediction in hand, we're ready for another round of `MAKER`. This should consist of simply pointing `MAKER` towards our previously created `.gff` file from the initial run, our `SNAP` `.hmm` file, and the name of taxon for `Augustus` parameterization.
 
+```bash
+[isg4@farnam1 MAKER_single_core]$ mkdir Round2
+[isg4@farnam1 MAKER_single_core]$ cp *.ctl Round2/
+[isg4@farnam1 MAKER_single_core]$ cd Round2/
+[isg4@farnam1 MAKER_single_core]$ mv maker_opts.R1.ctl maker_opts.R2.ctl
+```
+Now to edit `maker_opts.R2.ctl` as stated above. Here is my new `opts` file. You'll notice a few things have changed for me that hopefully will stay the same for you; namely, I'm now pointing to a copy of my genome `.fasta` file with fixed scaffold names.
+
+```bash
+#-----Genome (these are always required)
+genome=/home/isg4/scratch60/P_amilis_genome/Data/portulaca_26Nov2018_oK3Ko.fixed.fasta #genome sequence (fasta file or fasta embeded in GFF3 file)
+organism_type=eukaryotic #eukaryotic or prokaryotic. Default is eukaryotic
+
+#-----Re-annotation Using MAKER Derived GFF3
+maker_gff=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.noseq.fixed.gff #MAKER derived GFF3 file
+est_pass=1 #use ESTs in maker_gff: 1 = yes, 0 = no
+altest_pass=0 #use alternate organism ESTs in maker_gff: 1 = yes, 0 = no
+protein_pass=1 #use protein alignments in maker_gff: 1 = yes, 0 = no
+rm_pass=1 #use repeats in maker_gff: 1 = yes, 0 = no
+model_pass=0 #use gene models in maker_gff: 1 = yes, 0 = no
+pred_pass=0 #use ab-initio predictions in maker_gff: 1 = yes, 0 = no
+other_pass=0 #passthrough anyything else in maker_gff: 1 = yes, 0 = no
+
+#-----EST Evidence (for best results provide a file for at least one)
+est= #set of ESTs or assembled mRNA-seq in fasta format
+altest= #EST/cDNA sequence file in fasta format from an alternate organism
+est_gff=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.est2genome.fixed.gff #aligned ESTs or mRNA-seq from an external GFF3 file
+altest_gff= #aligned ESTs from a closly relate species in GFF3 format
+
+#-----Protein Homology Evidence (for best results provide a file for at least one)
+protein=  #protein sequence file in fasta format (i.e. from mutiple oransisms)
+protein_gff= #/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.protein2genome.fixed.gff #aligned protein homology evidence from an external GFF3 file
+
+#-----Repeat Masking (leave values blank to skip repeat masking)
+model_org= #select a model organism for RepBase masking in RepeatMasker
+rmlib= #provide an organism specific repeat library in fasta format for RepeatMasker
+repeat_protein= #provide a fasta file of transposable element proteins for RepeatRunner
+rm_gff= #/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.repeats.fixed.gff #pre-identified repeat elements from an external GFF3 file
+prok_rm=0 #forces MAKER to repeatmask prokaryotes (no reason to change this), 1 = yes, 0 = no
+softmask=1 #use soft-masking rather than hard-masking in BLAST (i.e. seg and dust filtering)
+
+#-----Gene Prediction
+snaphmm=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/SNAP/round1/P_amilis.length50.aed0.25.hmm #SNAP HMM file
+gmhmm= #GeneMark HMM file
+augustus_species=Portulaca_amilis #Augustus gene prediction species model
+fgenesh_par_file= #FGENESH parameter file
+pred_gff= #ab-initio predictions from an external GFF3 file
+model_gff= #annotated gene models from an external GFF3 file (annotation pass-through)
+est2genome=0 #infer gene predictions directly from ESTs, 1 = yes, 0 = no
+protein2genome=0 #infer predictions from protein homology, 1 = yes, 0 = no
+trna=1 #find tRNAs with tRNAscan, 1 = yes, 0 = no
+snoscan_rrna= #rRNA file to have Snoscan find snoRNAs
+unmask=0 #also run ab-initio prediction programs on unmasked sequence, 1 = yes, 0 = no
+
+#-----Other Annotation Feature Types (features MAKER doesn't recognize)
+other_gff= #extra features to pass-through to final MAKER generated GFF3 file
+
+#-----External Application Behavior Options
+alt_peptide=C #amino acid used to replace non-standard amino acids in BLAST databases
+cpus=1 #max number of cpus to use in BLAST and RepeatMasker (not for MPI, leave 1 when using MPI)
+
+#-----MAKER Behavior Options
+max_dna_len=100000 #length for dividing up contigs into chunks (increases/decreases memory usage)
+min_contig=1 #skip genome contigs below this length (under 10kb are often useless)
+
+pred_flank=200 #flank for extending evidence clusters sent to gene predictors
+pred_stats=1 #report AED and QI statistics for all predictions as well as models
+AED_threshold=1 #Maximum Annotation Edit Distance allowed (bound by 0 and 1)
+min_protein=0 #require at least this many amino acids in predicted proteins
+alt_splice=1 #Take extra steps to try and find alternative splicing, 1 = yes, 0 = no
+always_complete=0 #extra steps to force start and stop codons, 1 = yes, 0 = no
+map_forward=0 #map names and attributes forward from old GFF3 genes, 1 = yes, 0 = no
+keep_preds=0 #Concordance threshold to add unsupported gene prediction (bound by 0 and 1)
+
+split_hit=10000 #length for the splitting of hits (expected max intron size for evidence alignments)
+single_exon=0 #consider single exon EST evidence when generating annotations, 1 = yes, 0 = no
+single_length=250 #min length required for single exon ESTs if 'single_exon is enabled'
+correct_est_fusion=0 #limits use of ESTs in annotation to avoid fusion genes
+
+tries=2 #number of times to try a contig if there is a failure for some reason
+clean_try=0 #remove all data from previous run before retrying, 1 = yes, 0 = no
+clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0 = no
+TMP= #specify a directory other than the system default temporary directory for temporary files
+```
+I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally.
+```bash
+[isg4@c18n12 Round2]$ module save MAKER
+[isg4@c18n12 Round2]$ env > env_MAKER.txt
+[isg4@c18n12 Round2]$ less env_MAKER.txt
+[isg4@c18n12 Round2]$ conda list > conda_MAKER.txt
+```
+
+In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file.
+
+```bash
+# transcript alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "est2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.est2genome.fixed.gff
+# protein alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "protein2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.protein2genome.fixed.gff
+# repeat alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 ~ "repeat") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.repeats.fixed.gff
+```
 
 ## Big to dos
 - Syntenty stuff
