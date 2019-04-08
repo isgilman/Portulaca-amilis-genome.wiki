@@ -1,7 +1,7 @@
 # _Portulaca amilis_ genome project
 In this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
 
-Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`.
+Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`. As always, _actually reading_ any `README` and/or `INSTALL` files goes a long, long way.
 
 ```bash
 [isg4@farnam ~]$ conda create --name genome
@@ -156,36 +156,57 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
 ```
 
 ### 1.0 Software prerequisites
+The pipeline has some prequisites that we need to install.
 - [Rcorrector](https://github.com/mourisl/Rcorrector)
-  - Install: `git clone https://github.com/mourisl/Rcorrector.git`
-  - Last commit: `1e9c7f3`
-- [Trimmomatic](http://www.usadellab.org/cms/?page=trimmomatic)
-  - Install: installed with `trinity` install, see below
-  - Version: 0.038
-- [Trinity](https://github.com/trinityrnaseq/trinityrnaseq/wiki)
-  - Install: `module load Trinity/2.6.5-foss-2016b`
-  - Version: 2.6.5-foss-2016b from Yale HPC
-- [Bowtie2](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml)
-  - Install:`module load Bowtie2/2.3.4.1-foss-2016b`
-  - Version: 2.3.4.1-foss-2016b from Yale HPC
-- [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
-  - Install: `module load FastQC/0.11.5-Java-1.8.0_121`
-  - Version: 0.11.5-Java-1.8.0_121 from Yale HPC
-- [Transrate](http://hibberdlab.com/transrate/)
-  - Install: Download from link
-  - Version: 1.0.3
-- [TransDecoder](https://github.com/TransDecoder/TransDecoder/wiki)
-  - Install: `git clone https://github.com/TransDecoder/TransDecoder.git`
-  - Version: 5.5.0
-- [BLAST](https://blast.ncbi.nlm.nih.gov/Blast.cgi)
-  - Install: `conda install -c bioconda blast`
-  - Version: 2.5.0+
+```bash
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam apps]$ `git clone https://github.com/mourisl/Rcorrector.git`
+[isg4@farnam apps]$ cd Rcorrector
+[isg4@farnam Rcorrector]$ make
+```
+`Version: 1.0.3.1`
+- [`Trimmomatic`](http://www.usadellab.org/cms/?page=trimmomatic)
+```bash
+[isg4@farnam ~]$ module load Trimmomatic
+```
+`Version: 0.036`
+- [`Trinity`](https://github.com/trinityrnaseq/trinityrnaseq/wiki)
+```bash
+[isg4@farnam ~]$ module load Trinity/2.6.5-foss-2016b
+```
+`Version: 2.6.5`
+- [`Bowtie2`](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml)
+```bash
+[isg4@farnam ~]$ module load Bowtie2/2.3.4.1-foss-2016b
+```
+`Version: 2.3.4.1`
+- [`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
+```bash
+[isg4@farnam ~]$ module load FastQC/0.11.5-Java-1.8.0_121
+```
+`Version: 0.11.5`
+- [`Transrate`](http://hibberdlab.com/transrate/)
+I had trouble using `curl` to get his to work so I downloaded from the [install page](http://hibberdlab.com/transrate/installation.html) and then copied to to my cluster account using `rsync`.
+`Version: 1.0.3`
+- [`TransDecoder`](https://github.com/TransDecoder/TransDecoder/wiki)
+```bash
+[isg4@farnam apps]$ git clone https://github.com/TransDecoder/TransDecoder.git
+```
+`Version: 5.5.0`
+- [`BLAST`](https://blast.ncbi.nlm.nih.gov/Blast.cgi)
+```bash
+[isg4@farnam ~]$ `conda install -c bioconda blast`
+```
+`Version: 2.5.0+`
 - [SAMtools](https://www.htslib.org)
-  - Install: `module load SAMtools/1.9-foss-2016b`
-  - Version: 1.9-foss-2016b from Yale HPC
+```bash
+[isg4@farnam ~]$ module load SAMtools/1.9-foss-2016b
+```
+`Version: 1.9`
 - [HISAT2](https://ccb.jhu.edu/software/hisat2/manual.shtml)
-  - Install: `module load HISAT2/2.1.0-foss-2016b`
-  - Version: 2.1.0-foss-2016b from Yale HPC
+```bash
+[isg4@farnam ~]$ module load HISAT2/2.1.0-foss-2016b
+`Version: 2.1.0`
 
 ### 1.1 Read processing
 The Yang pipeline specifies that read files needs to be in the format `taxonID_1.fq` and `taxonID_2.fq`. I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
@@ -382,62 +403,95 @@ The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinit
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
 
 ### 2.0 Software prerequisites
-- [`MAKER`](http://www.yandell-lab.org/software/maker.html)
-  - Install: After numerous attempts as installing from source and using `conda`, I settled on using the Yale HPC installed `MAKER`.
-  - Version: 2.31.10
-  - Notes: This install was not configured for MPI, so it's pretty slow.
-- [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/) | [GitHub](https://github.com/rmhubley/RepeatModeler)
-  - Cloned from GitHub
-  - Version: 1.0.11
-    - [RepeatMasker](http://www.repeatmasker.org/RMDownload.html) | [GitHub](https://github.com/rmhubley/RepeatMasker)
-      - Prerequisites
-        - [RepBase](http://www.girinst.org/repbase/)
-          - Download:`RepBaseRepeatMaskerEdition-20181026.tar.gz`
-          - Version: `RepBaseRepeatMaskerEdition-20181026.tar.gz`
-        - [Dfam](http://www.dfam.org)
-          - Download: `Dfam.hmm.gz`
-          - Version: 23-Sep-2015 05:23
-          - Notes: --Unfortunately, the Dfam database only contains data from human, mouse, zebrafish, fruit fly, and nematode.-- Although Dfamm v3 was released on 6 March 2019, it appears the major updates have been to the structure of Dfam itself, rather than an expansion of the database.
-        - [Tandem Repeats Finder](http://tandem.bu.edu/trf/trf.html)
-          - Install: `conda install -c bioconda trf`
-          - Version: 4.09
-          - Build: Linux 64-bit
-      - RepeatMasker was installed with a the following repeat libraries:
-        - Dfam database version: Dfam_2.0
-        - RepeatMasker Combined Database: Dfam_Consensus-20181026, RepBase-20181026
-        - RepeatMasker default search engine: RMBlast
-      - Bash alias was created so that `RepeatMasker` can be called with `repeatmasker`
-    - RECON (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
-      - Install:
-      - Version: 1.08-4 (The Cosmic Cuttlefish)
-    - RepeatScout (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
-      - Version: 1.0.5
-  - Bash alias was created so that `RepeatModeler` can be called with `repeatmodeler`
-  - RepeatModeler default search engine: RMBlast
-- [Augustus](http://bioinf.uni-greifswald.de/augustus/) Card version: 3.2.3)
-  - Install: `conda install -c bioconda augustus`
-  - Version: 3.3
-  - Build: pl526hcfae127_4
-- [BUSCO](http://busco.ezlab.org/) (Card version: 2.0.1)
-  - Install: `conda install -c bioconda busco`
-  - Version: 3.0.2        
-  - Build: py27_8
-- [SNAP](http://korflab.ucdavis.edu/software.html) (Card version: 2006-07-28)
-  - Install: `conda install -c bioconda snap`
-  - Version: 2013_11_29
-  - Build: h470a237_1
-- [BEDtools](https://bedtools.readthedocs.io/en/latest/) (Card version: 2.17.0)
-  - Install: `conda install -c bioconda bedtools`
-  - Version: 2013_11_29
-  - Build: h470a237_1
-- `BioPerl`
-  - Install: `cpanm Bio::Perl`
-  - Version: 1.007002
+**[`MAKER`](http://www.yandell-lab.org/software/maker.html)**
+After numerous attempts as installing from source and using `conda`, I settled on using the Yale HPC installed `MAKER`.
+Version: 2.31.10
+Notes: This install was not configured for MPI, so it's pretty slow.
+
+**[`tRNA-scan`](http://lowelab.ucsc.edu/tRNAscan-SE/)**
+First, `tRNA-scan` requires a package called `infernal` that contains `cmscan`. I installed that with `conda` before
+```bash
+[isg4@farnam ~]$ conda install -c bioconda infernal=1.1.2
+[isg4@farnam ~]$ export APPS=/home/isg4/apps
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam apps]$ curl -O http://trna.ucsc.edu/software/trnascan-se-2.0.2.tar.gz
+[isg4@farnam apps]$ gunzip trnascan-se-2.0.2.tar.gz
+[isg4@farnam apps]$ cd tRNAscan-SE-2.0
+```
+Then I had to edit the `infernal_dir: {bin_dir}` line of `tRNAscan-SE.conf` and `tRNAscan-SE.conf.src` to reflect the path to my `infernal` installation as in [this post](https://bioinformatics.stackexchange.com/questions/4637/trnascan-se-error-fatal-unable-to-find-usr-local-bin-cmsearch-executable).
+```bash
+[isg4@farnam apps]$ export HOME=/home/isg4
+[isg4@farnam apps]$ ./configure --prefix=$HOME
+[isg4@farnam apps]$ make
+[isg4@farnam apps]$ make install
+```
 
 ### 2.1 Repeat library construction with RepeatModeler
-The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler.
+The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler. First we need to install `RepeatMasker` and `RepeatModeler`.
 
-First a repeat database using the _P. amilis_ genome
+**Installing [RepeatMasker](http://www.repeatmasker.org/RMDownload.html)** | [GitHub](https://github.com/rmhubley/RepeatMasker)
+First, download `RepeatMasker` from Github.
+```bash
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam ~]$ git clone https://github.com/rmhubley/RepeatMasker.git
+```
+`Version: 1.332`
+Then install/download some dependencies.
+- [Tandem Repeats Finder](http://tandem.bu.edu/trf/trf.html)
+```bash
+`conda install -c bioconda trf`
+```
+`Version: 4.09`
+- [RepBase](http://www.girinst.org/repbase/)
+Download:`RepBaseRepeatMaskerEdition-20181026.tar.gz`, or whatever the latest version is, from the [Genetic Information Research Institute](http://www.girinst.org/) and move it to the `RepeatMasker` directory.
+```bash
+[isg4@farnam ~]$ cd $APPS/RepeatMasker
+[isg4@farnam RepeatMasker]$ gunzip RepBaseRepeatMaskerEdition-20181026.tar.gz
+[isg4@farnam RepeatMasker]$ tar -xvf RepBaseRepeatMaskerEdition-20181026.tar.gz
+```
+- [Dfam](http://www.dfam.org)
+Download `Dfam.hmm.gz` from [here](http://www.dfam.org/releases/Dfam_3.0/families/) and save it to `RepeatMasker/Libraries`
+`Version: 23-Sep-2015 05:23`
+Notes: Unfortunately, the Dfam 2.0 database only contains data from human, mouse, zebrafish, fruit fly, and nematode. Dfam 3.0 was released in March 2019 and contains "partial libraries for four additional species", although I can't find out what taxa these are. Since I had run `RepeatModeler` and `RepeatMasker` before Dfam 3.0 was released, I'll need to go back and update the repeating masking.
+
+- [Tandem Repeats Finder](http://tandem.bu.edu/trf/trf.html)
+```bash
+[isg4@farnam ~]$ conda install -c bioconda trf
+```
+`Version: 4.09`
+
+Lastly, we need to configure `RepeatMasker` once all the dependencies are installed.
+```bash
+[isg4@farnam apps]$ cd RepeatMasker
+[isg4@farnam apps]$ perl ./configure
+```
+
+**[RepeatModeler](http://www.repeatmasker.org/RepeatModeler/)** | [GitHub](https://github.com/rmhubley/RepeatModeler)
+`RepeatModeler` also has some dependencies we'll need to install but first we'll clone it from GitHub.
+```bash
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam ~]$ git clone https://github.com/rmhubley/RepeatModeler.git
+```
+`Version: 1.0.11`
+Now to the dependencies.
+- `RECON` (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
+```bash
+[isg4@farnam apps]$ curl -O http://www.repeatmasker.org/RepeatModeler/RECON-1.08.tar.gz
+[isg4@farnam apps]$ gunzip RECON-1.08.tar.gz
+[isg4@farnam apps]$ cd RECON-1.08
+[isg4@farnam RECON-1.08]$ make
+[isg4@farnam RECON-1.08]$ make install
+```
+`Version: 1.08`
+
+- `RepeatScout` (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
+[isg4@farnam apps]$ curl -O http://www.repeatmasker.org/RepeatScout-1.0.5.tar.gz
+[isg4@farnam apps]$ gunzip RepeatScout-1.0.5.tar.gz
+[isg4@farnam apps]$ cd RepeatScout-1
+[isg4@farnam RepeatScout-1]$ make
+`Version: 1.0.5`
+
+Now we're ready to build a repeat database using the _P. amilis_ genome.
 ```bash
 [isg4@farnam RepeatModeler]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../Data/portulaca_26Nov2018_oK3Ko.fasta
 
@@ -948,8 +1002,8 @@ it looks like MAKER is working but not the MPI version. Here is the relevant env
 [isg4@farnam MAKER_single_core]$ module list
 
 Currently Loaded Modules:
-  1) StdEnv                      (S)   5) GCC/5.4.0-2.26                  9) OpenBLAS/0.2.18-GCC-5.4.0-2.26-LAPACK-3.6.1               13) foss/2016b                17) ncurses/6.0-foss-2016b     21) Exonerate/2.4.0-foss-2016b  25) SNAP/1.0beta.23-foss-2016b
-  2) dSQ/0.92                          6) numactl/2.0.11-GCC-5.4.0-2.26  10) gompi/2016b                                               14) libffi/3.2.1-foss-2016b   18) gettext/0.19.8-foss-2016b  22) SAMtools/0.1.17-foss-2016b  26) Augustus/3.2.3-foss-2016b
+  1) StdEnv                      (S)   5) GCC/5.4.0-2.26                  9) OpenBLAS/0.2.18-GCC-5.4.0-2.26-LAPACK-3.6.1               13) foss/2016b                17) ncurses/6.0-foss-2016b     21) Exonerate/2.4.0-foss-2016b  
+  2) dSQ/0.92                          6) numactl/2.0.11-GCC-5.4.0-2.26  10) gompi/2016b                                               14) libffi/3.2.1-foss-2016b   18) gettext/0.19.8-foss-2016b  22) SAMtools/0.1.17-foss-2016b  25) Augustus/3.2.3-foss-2016b
   3) GCCcore/5.4.0                     7) hwloc/1.11.3-GCC-5.4.0-2.26    11) FFTW/3.3.4-gompi-2016b                                    15) XZ/5.2.2-foss-2016b       19) PCRE/8.39-foss-2016b       23) LAPACK/3.7.1-foss-2016b
   4) binutils/2.26-GCCcore-5.4.0       8) OpenMPI/1.10.3-GCC-5.4.0-2.26  12) ScaLAPACK/2.0.2-gompi-2016b-OpenBLAS-0.2.18-LAPACK-3.6.1  16) libxml2/2.9.4-foss-2016b  20) GLib/2.49.5-foss-2016b     24) zlib/1.2.11-GCCcore-5.4.0
 
@@ -998,7 +1052,7 @@ Currently Loaded Modules:
 [isg4@farnam MAKER_single_core]$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
 ```
 
-**MAKER outputs**
+#### 2.4.2 Initial `MAKER` output
 `MAKER` took about 5 days too finish, see below.
 Job metric  |   Usage
 --|--
@@ -1122,8 +1176,57 @@ I also checked the original `.fasta` headers from the genome scaffolds and they 
 ###### To do list
 -
 
-#### 2.5.2 Training Augustus
-From Daren Card:
+#### 2.5.2 Installing and training `Augustus`
+**Installing [`Augustus`](http://bioinf.uni-greifswald.de/augustus/)**
+These next commands install and configure `Augustus` and `BUSCO` (this module contains both the BUSCO libraries and the script `run_BUSCO.py`), which may look a little different for me because I'm using a combination of Yale HPC- and self-installed software. This requires `SAMtools`, `BamTools`, `BCFtools`, and `HTSlib`, which we'll have to configure `Augustus` to find when we run our `make` command.
+
+```bash
+[isg4@farnam ~]$ module load BUSCO/3.0.2-foss-2016b-Python-2.7.13 SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b
+[isg4@farnam ~]$ export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam apps]$ git clone https://github.com/Gaius-Augustus/Augustus.git
+[isg4@farnam apps]$ cd Augustus
+```
+The `Augustus` documentation tells you to run a `make` command here, but as this [installation guide](https://iamphioxus.org/2017/05/08/installing-augustus-with-manual-bamtools-installation/) from Jia-Xing Yue points out, you'll often run into problems with how `Augustus` references `bamtools`. Here are all the edits I made to various `Makefile`s and the final installation.
+- `Augustus/auxprogs/bam2hintsq/Makefile`
+  - Old: `INCLUDES = /usr/include/bamtools`
+  - New: `INCLUDES = $(BAMTOOLS)/include/bamtools`
+  - Old: `LIBS = -lbamtools -lz`
+  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
+- `Augustus/auxprogs/filterBam/src/Makefile`
+  - Old: `BAMTOOLS = /usr/include/bamtools`
+  - Comment out: `# BAMTOOLS = /usr/include/bamtools`
+  - Old: `INCLUDES = -I$(BAMTOOLS) -Iheaders -I./bamtools`
+  - New: `INCLUDES = -I$(BAMTOOLS)/include/bamtools -Iheaders -I./bamtools`
+  - Old: `LIBS = -lbamtools -lz`
+  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
+- `Augustus/auxprogs/bam2wig/Makefile`
+  - Old: `SAMTOOLS=$(TOOLDIR)/samtools`
+  - Comment out: `# SAMTOOLS=$(TOOLDIR)/samtools`
+  - Old: `HTSLIB=$(TOOLDIR)/htslib`
+  - Comment out: `# HTSLIB=$(TOOLDIR)/htslib`
+  - Old: `BCFTOOLS=$(TOOLDIR)/bcftools`
+  - Comment out: `# BCFTOOLS=$(TOOLDIR)/bcftools`
+
+Now when we run `make` we'll export the paths we just configured.
+```bash
+[isg4@farnam Augustus]$ make BAMTOOLS=/ysm-gpfs/apps/software/BamTools/2.5.1-foss-2016b SAMTOOLS=/ysm-gpfs/apps/software/SAMtools/1.9-foss-2016b/bin/ BCFTOOLS=/ysm-gpfs/apps/software/BCFtools/1.5-foss-2016b/bin/ HTSLIB=/ysm-gpfs/apps/software/HTSlib/1.5-foss-2016b/bin/
+```
+Even after all of this additional configuration I still had a warning that `bam2wig` could not be installed because `sam.h` couldn't be found. This is annoying, but it worked. When I load `Augustus` it resets my `AUGUSTUS_CONFIG_PATH`, so I have to set it after I load it.
+
+```bash
+[isg4@farnam Augustus]$ module load Augustus
+[isg4@farnam Augustus]$ cd config
+[isg4@farnam config]$ export AUGUSTUS_CONFIG_PATH=$PWD
+[isg4@farnam config]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/
+```
+Similar to `Augustus`, `run_BUSCO.py` requires modifiable configuration files (`config.ini`), but these do not require a particular directory hierarchy. I made a copy of it in the working directory and edited it there before exporting a new `BUSCO_CONFIG_FILE` path variable.
+```bash
+[isg4@farnam round1]$ cp $BUSCO/config.ini .
+[isg4@farnam round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
+```
+
+Finally, we're ready to train `Augustus`. From Daren Card:
 > First, we must put together training sequences using the gene models we created in our first run of MAKER. We do this by issuing the following command to excise the regions that contain mRNA annotations based on our initial MAKER run (with 1000bp on each side).
 
 Daren uses a series of `awk` commands to parse his `.gff` before passing it to `bedtools`, which extracts a `.fasta` file from the coordinates given. I'm splitting this command up for readability and debugging.
@@ -1159,50 +1262,7 @@ Feature (Scaffold_3845:0-1981) beyond the length of Scaffold_3845 size (1032 bp)
 that indicate that a certain feature couldn't be extracted because $\pm$1000bp on either end extends past the end of the scaffold. We could have more cleverly selected fragments to avoid this, but this is just for training `Augustus`, and as long as we end up with 100s of features we should be fine. Now, as Daren Card notes, we have a `.fasta` but no associated gene model information, which is what `Augustus` needs to train:
 >While we've only provided sequences from regions likely to contain genes, we've totally eliminated any existing annotation data about the starts/stops of gene elements. Augustus would normally use this as part of the training process. However, BUSCO will essentially do a reannotation of these regions using BLAST and built-in HMMs for a set of conserved genes (hundreds to thousands). This has the effect of recreating some version of our gene models for these conserved genes. We then leverage the internal training that BUSCO can perform (the `--long` argument) to optimize the HMM search model to train Augustus and produce a trained HMM for MAKER.
 
-Using BUSCO here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $\leq$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set. These next commands install and configure `Augustus` and BUSCO, which may look a little different for me because I'm using a combination of Yale HPC- and self-installed software.
-
-```bash
-[isg4@farnam round1]$ module load BUSCO/3.0.2-foss-2016b-Python-2.7.13
-[isg4@farnam round1]$ export BUSCO=/ysm-gpfs/apps/software/BUSCO/3.0.2-foss-2016b-Python-2.7.13/
-[isg4@farnam round1]$ cd ~/project/apps/
-[isg4@farnam apps]$ git clone https://github.com/Gaius-Augustus/Augustus.git
-```
-The `Augustus` documentation tells you to run a `make` command here, but as this [installation guide](https://iamphioxus.org/2017/05/08/installing-augustus-with-manual-bamtools-installation/) from Jia-Xing Yue points out, you'll often run into problems with how `Augustus` references `bamtools`. Here are all the edits I made to various `Makefile`s and the final installation.
-- `Augustus/auxprogs/bam2hintsq/Makefile`
-  - Old: `INCLUDES = /usr/include/bamtools`
-  - New: `INCLUDES = $(BAMTOOLS)/include/bamtools`
-  - Old: `LIBS = -lbamtools -lz`
-  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
-- `Augustus/auxprogs/filterBam/src/Makefile`
-  - Old: `BAMTOOLS = /usr/include/bamtools`
-  - Comment out: `# BAMTOOLS = /usr/include/bamtools`
-  - Old: `INCLUDES = -I$(BAMTOOLS) -Iheaders -I./bamtools`
-  - New: `INCLUDES = -I$(BAMTOOLS)/include/bamtools -Iheaders -I./bamtools`
-  - Old: `LIBS = -lbamtools -lz`
-  - New: `LIBS = $(BAMTOOLS)/lib64/libbamtools.a -lz`
-- `Augustus/auxprogs/bam2wig/Makefile`
-  - Old: `SAMTOOLS=$(TOOLDIR)/samtools`
-  - Comment out: `# SAMTOOLS=$(TOOLDIR)/samtools`
-  - Old: `HTSLIB=$(TOOLDIR)/htslib`
-  - Comment out: `# HTSLIB=$(TOOLDIR)/htslib`
-  - Old: `BCFTOOLS=$(TOOLDIR)/bcftools`
-  - Comment out: `# BCFTOOLS=$(TOOLDIR)/bcftools`
-
-```bash
-[isg4@farnam apps]$ cd Augustus
-[isg4@farnam Augustus]$ module load SAMtools/1.9-foss-2016b BamTools/2.5.1-foss-2016b HTSlib/1.5-foss-2016b BCFtools/1.5-foss-2016b
-[isg4@farnam Augustus]$ make BAMTOOLS=/ysm-gpfs/apps/software/BamTools/2.5.1-foss-2016b SAMTOOLS=/ysm-gpfs/apps/software/SAMtools/1.9-foss-2016b/bin/ BCFTOOLS=/ysm-gpfs/apps/software/BCFtools/1.5-foss-2016b/bin/ HTSLIB=/ysm-gpfs/apps/software/HTSlib/1.5-foss-2016b/bin/
-```
-Even after all of this additional configuration I still had a warning that `bam2wig` could not be installed because `sam.h` couldn't be found. This is annoying, but I'm going to use the Yale HPC `Augustus` with the `config` directory of my custom install, and cross my fingers this all holds together.
-
-```bash
-[isg4@farnam Augustus]$ module load Augustus
-[isg4@farnam Augustus]$ cd config
-[isg4@farnam config]$ export AUGUSTUS_CONFIG_PATH=$PWD
-[isg4@farnam config]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/
-[isg4@farnam round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
-```
-Because I don't have permission to overwrite the BUSCO config file, which is referenced with `BUSCO_CONFIG_FILE`, I made a copy of it (`config.ini`) in the working directory and edited it there before exporting a new config path variable.
+Using BUSCO here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $\leq$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set.
 
 **Command format**
 ```bash
@@ -1237,13 +1297,14 @@ Total BUSCO groups searched | 1440 | 1440
 
 It isn't surprising that our BUSCO scores were lower this time around; as I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO`+`Augustus`. These numbers are a bit on the low side though, and we'd ideally see the complete BUSCOs up around 80%. We also found almost four-fold as many duplicated BUSCOs than in our scaffolds. This is most likely due to isoforms that were annotated in `MAKER` but not filtered out before running `BUSCO`.
 
-All of my relevant output files are in `P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/sample_data/run_P_amilis_round1`; I'm not sure why they are in a directory called `sample_data`, which is empty except for `run_P_amilis_round1`, so I'll move it back a directory and get rid of `sample_data`. Then I'll rename some of the files in `run_P_amilis_round1/augustus_output/retraining_parameters/` for readability.
+All of my relevant output files are in `P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/sample_data/run_P_amilis_round1`; I'm not sure why they are in a directory called `sample_data`, which is empty except for `run_P_amilis_round1`, so I'll move it back a directory and get rid of `sample_data`. Then I'll rename the retraining parameters files (which look like `BUSCO_P_amilis_round1_4212217375_*`) in `run_P_amilis_round1/augustus_output/retraining_parameters/` for readability. Some of the retraining files reference other retraining files, so we need to change the file names within those parameter files using `sed`. If you don't do this last step you'll get error from `MAKER` saying that `Augustus` can't find things like rate matrices, etc.
 
 ```bash
 [isg4@farnam1 round1]$ mv sample_data/run_P_amilis_round1/ .
 [isg4@farnam1 round1]$ rm -r sample_data
 [isg4@farnam1 round1]$ cd run_P_amilis_round1/augustus_output/retraining_parameters/
-[isg4@farnam1 retraining_parameters]$ rename "BUSCO_P_amilis_round1_4212217375" "P_amilis" *
+[isg4@farnam1 retraining_parameters]$ rename "BUSCO_P_amilis_round1_4212217375" "Portulaca_amilis" *
+[isg4@farnam1 retraining_parameters]$ sed -i 's/BUSCO_P_amilis_round1_4212217375/Portulaca_amilis/g' *
 ```
 
 Now we need to copy the retraining files into our `Augustus` `config` directory. Specifically, we're going to create a directory for a new species, just as there are pre-loaded parameters for dozens of species that come with `Augustus`; these directories live in `Augustus/config/species`.
@@ -1266,6 +1327,25 @@ With parameters for _ab initio_ gene prediction in hand, we're ready for another
 [isg4@farnam1 MAKER_single_core]$ cd Round2/
 [isg4@farnam1 MAKER_single_core]$ mv maker_opts.R1.ctl maker_opts.R2.ctl
 ```
+I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally.
+```bash
+[isg4@c18n12 Round2]$ module save MAKER
+[isg4@c18n12 Round2]$ env > env_MAKER.txt
+[isg4@c18n12 Round2]$ less env_MAKER.txt
+[isg4@c18n12 Round2]$ conda list > conda_MAKER.txt
+```
+
+In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file. I hit the same problem with my run and my initial run of `MAKER` with _ab initio_ gene prediction found no proteins or ESTs, so I followed his lead.
+
+```bash
+# transcript alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "est2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.est2genome.fixed.gff
+# protein alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "protein2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.protein2genome.fixed.gff
+# repeat alignments
+[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 ~ "repeat") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.repeats.fixed.gff
+```
+
 Now to edit `maker_opts.R2.ctl` as stated above. Here is my new `opts` file. You'll notice a few things have changed for me that hopefully will stay the same for you; namely, I'm now pointing to a copy of my genome `.fasta` file with fixed scaffold names.
 
 ```bash
@@ -1274,11 +1354,11 @@ genome=/home/isg4/scratch60/P_amilis_genome/Data/portulaca_26Nov2018_oK3Ko.fixed
 organism_type=eukaryotic #eukaryotic or prokaryotic. Default is eukaryotic
 
 #-----Re-annotation Using MAKER Derived GFF3
-maker_gff=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.noseq.fixed.gff #MAKER derived GFF3 file
-est_pass=1 #use ESTs in maker_gff: 1 = yes, 0 = no
+maker_gff=#MAKER derived GFF3 file
+est_pass=0 #use ESTs in maker_gff: 1 = yes, 0 = no
 altest_pass=0 #use alternate organism ESTs in maker_gff: 1 = yes, 0 = no
-protein_pass=1 #use protein alignments in maker_gff: 1 = yes, 0 = no
-rm_pass=1 #use repeats in maker_gff: 1 = yes, 0 = no
+protein_pass=0 #use protein alignments in maker_gff: 1 = yes, 0 = no
+rm_pass=0 #use repeats in maker_gff: 1 = yes, 0 = no
 model_pass=0 #use gene models in maker_gff: 1 = yes, 0 = no
 pred_pass=0 #use ab-initio predictions in maker_gff: 1 = yes, 0 = no
 other_pass=0 #passthrough anyything else in maker_gff: 1 = yes, 0 = no
@@ -1297,7 +1377,7 @@ protein_gff= #/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1
 model_org= #select a model organism for RepBase masking in RepeatMasker
 rmlib= #provide an organism specific repeat library in fasta format for RepeatMasker
 repeat_protein= #provide a fasta file of transposable element proteins for RepeatRunner
-rm_gff= #/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.repeats.fixed.gff #pre-identified repeat elements from an external GFF3 file
+rm_gff=/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.repeats.fixed.gff #pre-identified repeat elements from an external GFF3 file
 prok_rm=0 #forces MAKER to repeatmask prokaryotes (no reason to change this), 1 = yes, 0 = no
 softmask=1 #use soft-masking rather than hard-masking in BLAST (i.e. seg and dust filtering)
 
@@ -1344,23 +1424,20 @@ clean_try=0 #remove all data from previous run before retrying, 1 = yes, 0 = no
 clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0 = no
 TMP= #specify a directory other than the system default temporary directory for temporary files
 ```
-I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally.
-```bash
-[isg4@c18n12 Round2]$ module save MAKER
-[isg4@c18n12 Round2]$ env > env_MAKER.txt
-[isg4@c18n12 Round2]$ less env_MAKER.txt
-[isg4@c18n12 Round2]$ conda list > conda_MAKER.txt
-```
 
-In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file.
+##### To do list
+-
+
+### 2.7 Iteratively running `MAKER` with _ab initio_ gene prediction
+As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multiple times to improve gene models. This involves combining the `MAKER` output from the last round (section [2.4.2]()) retraining `SNAP` and `Augustus` (section [2.5](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#25-training-ab-initio-gene-predicters)) to improve predictions, and then running `MAKER` again (section [2.6](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#26-maker-with-ab-initio-gene-prediction)). I also had a problem with an outdated install of `tRNA-scan` (I was using 1.4 but `MAKER` needs 2.x), so I needed to rerun `MAKER` to pick out tRNAs.
 
 ```bash
-# transcript alignments
-[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "est2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.est2genome.fixed.gff
-# protein alignments
-[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 == "protein2genome") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.protein2genome.fixed.gff
-# repeat alignments
-[isg4@farnam1 P_amilis_R1.maker.output]$ awk '{ if ($2 ~ "repeat") print $0 }' P_amilis_R1.all.maker.noseq.fixed.gff > P_amilis_R1.all.maker.repeats.fixed.gff
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c18n12 Round2]$ cd P_amilis_R2.maker.output
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c23n09 P_amilis_R2.maker.output]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam1 MAKER_single_core]$ mkdir Round3
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c23n09 MAKER_single_core]$ mkdir -p Round2/P_amilis_R2.maker.output/snap/round2
+(/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c23n09 MAKER_single_core]$ cd Round2/P_amilis_R2.maker.output/snap/round2
+
 ```
 
 ## Big to dos
