@@ -28,6 +28,7 @@ and generates plots for some of these. It can be used with and without a referen
 [isg4@farnam quast-5.0.2]$ ./setup.py test
 ```
 **Circos Installation** `Version: 0.69-6`
+
 `Circos` requires `libgd`
 ```bash
 [isg4@farnam apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
@@ -157,64 +158,65 @@ I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogeno
 
 ### 1.0 Software prerequisites
 The pipeline has some prequisites that we need to install.
-- [Rcorrector](https://github.com/mourisl/Rcorrector)
+- [Rcorrector](https://github.com/mourisl/Rcorrector) `Version: 1.0.3.1`
 ```bash
 [isg4@farnam ~]$ cd $APPS
 [isg4@farnam apps]$ `git clone https://github.com/mourisl/Rcorrector.git`
 [isg4@farnam apps]$ cd Rcorrector
 [isg4@farnam Rcorrector]$ make
 ```
-`Version: 1.0.3.1`
-- [`Trimmomatic`](http://www.usadellab.org/cms/?page=trimmomatic)
+
+- [`Trimmomatic`](http://www.usadellab.org/cms/?page=trimmomatic) `Version: 0.036`
 ```bash
 [isg4@farnam ~]$ module load Trimmomatic
 ```
-`Version: 0.036`
-- [`Trinity`](https://github.com/trinityrnaseq/trinityrnaseq/wiki)
+
+- [`Trinity`](https://github.com/trinityrnaseq/trinityrnaseq/wiki) `Version: 2.6.5`
 ```bash
 [isg4@farnam ~]$ module load Trinity/2.6.5-foss-2016b
 ```
-`Version: 2.6.5`
-- [`Bowtie2`](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml)
+
+- [`Bowtie2`](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml) `Version: 2.3.4.1`
 ```bash
 [isg4@farnam ~]$ module load Bowtie2/2.3.4.1-foss-2016b
 ```
-`Version: 2.3.4.1`
-- [`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
+
+- [`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) `Version: 0.11.5`
 ```bash
 [isg4@farnam ~]$ module load FastQC/0.11.5-Java-1.8.0_121
 ```
-`Version: 0.11.5`
-- [`Transrate`](http://hibberdlab.com/transrate/)
+
+- [`Transrate`](http://hibberdlab.com/transrate/) `Version: 1.0.3`
 I had trouble using `curl` to get his to work so I downloaded from the [install page](http://hibberdlab.com/transrate/installation.html) and then copied to to my cluster account using `rsync`.
-`Version: 1.0.3`
-- [`TransDecoder`](https://github.com/TransDecoder/TransDecoder/wiki)
+
+- [`TransDecoder`](https://github.com/TransDecoder/TransDecoder/wiki) `Version: 5.5.0`
 ```bash
 [isg4@farnam apps]$ git clone https://github.com/TransDecoder/TransDecoder.git
 ```
-`Version: 5.5.0`
-- [`BLAST`](https://blast.ncbi.nlm.nih.gov/Blast.cgi)
+
+- [`BLAST`](https://blast.ncbi.nlm.nih.gov/Blast.cgi) `Version: 2.5.0+`
 ```bash
 [isg4@farnam ~]$ `conda install -c bioconda blast`
 ```
-`Version: 2.5.0+`
-- [SAMtools](https://www.htslib.org)
+
+- [SAMtools](https://www.htslib.org) `Version: 1.9`
 ```bash
 [isg4@farnam ~]$ module load SAMtools/1.9-foss-2016b
 ```
-`Version: 1.9`
-- [HISAT2](https://ccb.jhu.edu/software/hisat2/manual.shtml)
+
+- [HISAT2](https://ccb.jhu.edu/software/hisat2/manual.shtml) `Version: 2.1.0`
 ```bash
 [isg4@farnam ~]$ module load HISAT2/2.1.0-foss-2016b
-`Version: 2.1.0`
+```
 
 ### 1.1 Read processing
 The Yang pipeline specifies that read files needs to be in the format `taxonID_1.fq` and `taxonID_2.fq`. I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
 
-**Command format:**
+**Command format**
 ```bash
 python filter_fq.py [forward_reads] [reverse_reads] [order_name] [organelle] [cores] [output_dir]
 ```
+
 - `clean`: removes intermediate files.
 
 ```bash
@@ -290,7 +292,7 @@ Overall alignment rate |  95.65%
 I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote that it is sorted.
 
 #### 1.2.2 Genome guided transcriptome assembly
-Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
+Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `Trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
 
 **Command format:**
 ```bash
@@ -317,6 +319,7 @@ See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.
 - `transrate`, which filters reads based on internal quality metrics
 - `run_chimera_detection.py`, which Yang and Smith (2013) describe
 - `corset`, extracts a representative sequence from clusters of transcripts.
+-
 But I'm going to skip these for now because we guided our assembly with the genome, which should hopefully increase its quality.
 
 ## 1.3 Transcript translation
@@ -373,7 +376,7 @@ I hit a number of issues using this wrapper script.
             else: hitcov_dict[hit] = max(hitcov_dict[hit],hitcov)
     ##ISGinfile.close()
 ```
-**`transdecoder_wrapper.py` command format**
+**Command format**
 ```bash
 python transdecoder_wrapper.py [transcripts] [cores] [strandedness] [output_directory]
 ```
@@ -401,30 +404,6 @@ The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinit
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
-
-### 2.0 Software prerequisites
-**[`MAKER`](http://www.yandell-lab.org/software/maker.html)**
-After numerous attempts as installing from source and using `conda`, I settled on using the Yale HPC installed `MAKER`.
-Version: 2.31.10
-Notes: This install was not configured for MPI, so it's pretty slow.
-
-**[`tRNA-scan`](http://lowelab.ucsc.edu/tRNAscan-SE/)**
-First, `tRNA-scan` requires a package called `infernal` that contains `cmscan`. I installed that with `conda` before
-```bash
-[isg4@farnam ~]$ conda install -c bioconda infernal=1.1.2
-[isg4@farnam ~]$ export APPS=/home/isg4/apps
-[isg4@farnam ~]$ cd $APPS
-[isg4@farnam apps]$ curl -O http://trna.ucsc.edu/software/trnascan-se-2.0.2.tar.gz
-[isg4@farnam apps]$ gunzip trnascan-se-2.0.2.tar.gz
-[isg4@farnam apps]$ cd tRNAscan-SE-2.0
-```
-Then I had to edit the `infernal_dir: {bin_dir}` line of `tRNAscan-SE.conf` and `tRNAscan-SE.conf.src` to reflect the path to my `infernal` installation as in [this post](https://bioinformatics.stackexchange.com/questions/4637/trnascan-se-error-fatal-unable-to-find-usr-local-bin-cmsearch-executable).
-```bash
-[isg4@farnam apps]$ export HOME=/home/isg4
-[isg4@farnam apps]$ ./configure --prefix=$HOME
-[isg4@farnam apps]$ make
-[isg4@farnam apps]$ make install
-```
 
 ### 2.1 Repeat library construction with RepeatModeler
 The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler. First we need to install `RepeatMasker` and `RepeatModeler`.
@@ -883,23 +862,41 @@ These repeats now need to be converted to `.gff3` format and simple repeats need
 - Generate final repeat landscape plot
 - Figure out `ProcessRepeats` issue
 
-### 2.4 Genome annotation with MAKER
+### 2.4 Genome annotation with `MAKER`
+I tried installing `MAKER` multiple times using `conda` builds and from source. The developers do not suggest using the `conda` build because there have been many issues posted, but the creator of the build claims it works when installed using the `bioconda/label/cf201901` channel versions of `MAKER` and its dependencies. In the end, I ended up using an installation of `MAKER` from the Yale HPC team (thanks Jason), although it wasn't configured for MPI use. Furthermore, I repeatedly had trouble with `symbol lookup error`s when running `MAKER` that stemmed from different packages used by `MAKER` trying to use different `perl`s. I worked around this by doing `unset PERL5LIB` before I'd call `MAKER`.
+
+`MAKER` can utilize a number of different programs for identifying different genomic features. We'll install some of these later, like `SNAP` and `Augustus` for _ab initio_ gene finding, but I'll install `tRNA-scan` now. There are others that you may want to use depending on the data available and the organisms you're annotating.
+
+**Installing [`tRNA-scan`](http://lowelab.ucsc.edu/tRNAscan-SE/)**
+First, `tRNA-scan` requires a package called `infernal` that contains `cmscan`. I installed that with `conda` before
+```bash
+[isg4@farnam ~]$ conda install -c bioconda infernal=1.1.2
+[isg4@farnam ~]$ export APPS=/home/isg4/apps
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam apps]$ curl -O http://trna.ucsc.edu/software/trnascan-se-2.0.2.tar.gz
+[isg4@farnam apps]$ gunzip trnascan-se-2.0.2.tar.gz
+[isg4@farnam apps]$ cd tRNAscan-SE-2.0
+```
+Then I had to edit the `infernal_dir: {bin_dir}` line of `tRNAscan-SE.conf` and `tRNAscan-SE.conf.src` to reflect the path to my `infernal` installation as in [this post](https://bioinformatics.stackexchange.com/questions/4637/trnascan-se-error-fatal-unable-to-find-usr-local-bin-cmsearch-executable).
+```bash
+[isg4@farnam apps]$ export HOME=/home/isg4
+[isg4@farnam apps]$ ./configure --prefix=$HOME
+[isg4@farnam apps]$ make
+[isg4@farnam apps]$ make install
+```
+
 #### 2.4.1 Initial MAKER analysis
 We first need ot set up the `maker` control file. A template can be created with `maker -CTL`. This creates
-- `maker_exe.ctl`: contains the path information for the underlying executables.
+- `maker_exe.ctl`: contains the path information for the underlying executables
 - `maker_bopt.ctl`: contains filtering statistics for BLAST and Exonerate
-- `maker_opt.ctl`: contains all other information for MAKER, including the location of the input genome file.
+- `maker_opt.ctl`: contains all other information for MAKER, including the location of the input genome file
 
-We'll only be editting `maker_opts.ctl`. I received the following warning: `Possible precedence issue with control flow operator at /gpfs/ysm/home/isg4/anaconda2/lib/site_perl/5.26.2/Bio/DB/IndexedBase.pm line 845.`
-
-Here are the sources of evidence we'll give to MAKER:
+Here are the sources of evidence we'll give to MAKER,
 - `portulaca_26Nov2018_oK3Ko.fasta`: the scaffolds of the _P. amilis_ genome
 - `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `trinity`
 - `AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline
 
-**Note:** The file `/gpfs/ysm/home/isg4/anaconda2/data/te_proteins.fasta` was written into the `repeat_protein` line of the control file when it was initiated. I'm not sure what this is, and this file does not exists for me at the path specified below, so I removed it because MAKER was throwing an error.
-
-
+and below is the final `maker_opt.ctl` file, which I renamed `maker_opts.R1.ctl`,
 ```bash
 #-----Genome (these are always required)
 genome=/home/isg4/scratch60/P_amilis_genome/Data/portulaca_26Nov2018_oK3Ko.fasta #genome sequence (fasta file or fasta embeded in GFF3 file)
@@ -977,83 +974,55 @@ clean_up=0 #removes theVoid directory with individual analysis files, 1 = yes, 0
 TMP= #specify a directory other than the system default temporary directory for temporary files
 ```
 
-**Currently there is an issue with running this with MPI**. Running without MPI seems to work, so I executed the following job on a `tmux` session in separate directory to see how slow MAKER runs.
+and the `maker_exe.ctl` file, which I renamed `maker_exe.ycrc.ctl`.
 
 ```bash
-[isg4@farnam MAKER_single_core]$ maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl 2>&1 | tee MAKER_single_core.log
+#-----Location of Executables Used by MAKER/EVALUATOR
+makeblastdb=/gpfs/ysm/project/isg4/conda_envs/genome/bin/makeblastdb #location of NCBI+ makeblastdb executable
+blastn=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastn #location of NCBI+ blastn executable
+blastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastx #location of NCBI+ blastx executable
+tblastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/tblastx #location of NCBI+ tblastx executable
+formatdb= #location of NCBI formatdb executable
+blastall= #location of NCBI blastall executable
+xdformat= #location of WUBLAST xdformat executable
+blasta= #location of WUBLAST blasta executable
+RepeatMasker=/home/isg4/project/apps/RepeatMasker/RepeatMasker #location of RepeatMasker executable
+exonerate=/ysm-gpfs/apps/software/Exonerate/2.4.0-foss-2016b/bin/exonerate #location of exonerate executable
+
+#-----Ab-initio Gene Prediction Algorithms
+snap=/home/isg4/project/apps/SNAP/snap #location of snap executable
+gmhmme3= #location of eukaryotic genemark executable
+gmhmmp= #location of prokaryotic genemark executable
+augustus=/ysm-gpfs/apps/software/Augustus/3.2.3-foss-2016b/bin/augustus #location of augustus executable
+fgenesh= #location of fgenesh executable
+tRNAscan-SE=/home/isg4/project/apps/tRNAscan-SE-2.0/tRNAscan-SE #location of trnascan executable
+snoscan=/gpfs/ysm/project/isg4/conda_envs/genome/bin/snoscan #location of snoscan executable
+
+#-----Other Algorithms
+probuild= #location of probuild executable (required for genemark)
 ```
-For reference, here is the MPI command that keeps failing:
+
+After testing `MAKER` in an interactive session, I ran `MAKER` as a batch file.
 ```bash
-[isg4@farnam MAKER]$ mpiexec -n 20 --oversubscribe maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ctl
-```
-### Major bug
-**Apparently the issue I'm hitting concerning BioPerl, compiler location, etc. has been identified before by the MAKER developers (see [here](http://gmod.827538.n3.nabble.com/Does-Conda-Maker-actually-work-td4060214.html#a4060222), although the writer of the `conda` package claims that this bug should be patched. I'm going to go back, uninstall the `conda` `maker` package and try again with a clean install.**
+#!/bin/bash
+#SBATCH --job-name=MAKER
+#SBATCH --time=120:00:00
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=1
+#SBATCH --ntasks=1
+#SBATCH --partition=general
+#SBATCH --mem=60G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=MAKER-%A-%a.out
+#SBATCH --error=MAKER-%A-%a.err
 
-### UPDATE
-After
-1. Tearing down Anaconda completely and installing Miniconda for a fresh, light build
-2. Installing `rmblast`, `tRNAscan-se`, and `snocsan` with `conda` in a new environment (called `genome`, again)
-3. Loading many module from the YCRC instead of `conda`, see environment details below
-4. Installing `RepeatMasker` from source, and
-5. Running `maker` with Jason's (from YCRC) install
-
-it looks like MAKER is working but not the MPI version. Here is the relevant environment info and command:
-```bash
-[isg4@farnam MAKER_single_core]$ module list
-
-Currently Loaded Modules:
-  1) StdEnv                      (S)   5) GCC/5.4.0-2.26                  9) OpenBLAS/0.2.18-GCC-5.4.0-2.26-LAPACK-3.6.1               13) foss/2016b                17) ncurses/6.0-foss-2016b     21) Exonerate/2.4.0-foss-2016b  
-  2) dSQ/0.92                          6) numactl/2.0.11-GCC-5.4.0-2.26  10) gompi/2016b                                               14) libffi/3.2.1-foss-2016b   18) gettext/0.19.8-foss-2016b  22) SAMtools/0.1.17-foss-2016b  25) Augustus/3.2.3-foss-2016b
-  3) GCCcore/5.4.0                     7) hwloc/1.11.3-GCC-5.4.0-2.26    11) FFTW/3.3.4-gompi-2016b                                    15) XZ/5.2.2-foss-2016b       19) PCRE/8.39-foss-2016b       23) LAPACK/3.7.1-foss-2016b
-  4) binutils/2.26-GCCcore-5.4.0       8) OpenMPI/1.10.3-GCC-5.4.0-2.26  12) ScaLAPACK/2.0.2-gompi-2016b-OpenBLAS-0.2.18-LAPACK-3.6.1  16) libxml2/2.9.4-foss-2016b  20) GLib/2.49.5-foss-2016b     24) zlib/1.2.11-GCCcore-5.4.0
-
-  [isg4@farnam MAKER_single_core]$ conda list
-  # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
-  #
-  # Name                    Version                   Build  Channel
-  blast                     2.5.0                hc0b0e79_3    bioconda
-  boost                     1.57.0                        4
-  bzip2                     1.0.6                h14c3975_5
-  icu                       58.2                 h9c2bf20_1
-  infernal                  1.1.2                h14c3975_2    bioconda
-  libgcc-ng                 8.2.0                hdf63c60_1
-  libstdcxx-ng              8.2.0                hdf63c60_1
-  perl                      5.26.2               h14c3975_0
-  rmblast                   2.2.28               h21aa3a5_4    bioconda
-  snoscan                   0.9b            pl526ha92aebf_2    bioconda
-  trnascan-se               2.0             pl526h470a237_1    bioconda
-  zlib                      1.2.11               h7b6447c_3
-
-  [isg4@farnam MAKER_single_core]$ cat maker_exe.ycrc.ctl
-  #-----Location of Executables Used by MAKER/EVALUATOR
-  makeblastdb=/gpfs/ysm/project/isg4/conda_envs/genome/bin/makeblastdb #location of NCBI+ makeblastdb executable
-  blastn=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastn #location of NCBI+ blastn executable
-  blastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/blastx #location of NCBI+ blastx executable
-  tblastx=/gpfs/ysm/project/isg4/conda_envs/genome/bin/tblastx #location of NCBI+ tblastx executable
-  formatdb= #location of NCBI formatdb executable
-  blastall= #location of NCBI blastall executable
-  xdformat= #location of WUBLAST xdformat executable
-  blasta= #location of WUBLAST blasta executable
-  RepeatMasker=/home/isg4/project/apps/RepeatMasker/RepeatMasker #location of RepeatMasker executable
-  exonerate=/ysm-gpfs/apps/software/Exonerate/2.4.0-foss-2016b/bin/exonerate #location of exonerate executable
-
-  #-----Ab-initio Gene Prediction Algorithms
-  snap= #location of snap executable
-  gmhmme3= #location of eukaryotic genemark executable
-  gmhmmp= #location of prokaryotic genemark executable
-  augustus=/ysm-gpfs/apps/software/Augustus/3.2.3-foss-2016b/bin/augustus #location of augustus executable
-  fgenesh= #location of fgenesh executable
-  tRNAscan-SE=/gpfs/ysm/project/isg4/conda_envs/genome/bin/trnascan-1.4 #location of trnascan executable
-  snoscan=/gpfs/ysm/project/isg4/conda_envs/genome/bin/snoscan #location of snoscan executable
-
-  #-----Other Algorithms
-  probuild= #location of probuild executable (required for genemark)
-
-[isg4@farnam MAKER_single_core]$ /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
+/ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
 ```
 
 #### 2.4.2 Initial `MAKER` output
 `MAKER` took about 5 days too finish, see below.
+
 Job metric  |   Usage
 --|--
 Cores | 1
@@ -1083,24 +1052,27 @@ Now we need to combine all of the MAKER annotations together using the accessory
 ```
 
 ###### To do list
-* Fix the scaffold names in all `.gffs` in the output directory
+-
+
 ### 2.5 Training _ab initio_ gene predicters
-As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run (maps of empirical data to our scaffolds) is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER output directory, for me this is `P_amilis_R1.maker.output`.
+As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run, which maps our empirical data to our scaffolds, is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the `MAKER` output directory, for me this is `P_amilis_R1.maker.output`.
 
 #### 2.5.1 Installing and training SNAP
-Before going forward I should note that I hit a roadblock for a few days trying to get SNAP to work. The initial weird behavior was the `genome.ann` and `genome.dna` files were missing the sequence data, and only contained metadata (headers, etc.). If you end up with a similar problem, take a look at a [possible bug with a possible fix]().
-**Installation**
+Before going forward I should note that I hit a roadblock for a few days trying to get SNAP to work. The initial weird behavior was the `genome.ann` and `genome.dna` files were missing the sequence data, and only contained metadata (headers, etc.). If you end up with a similar problem, take a look at a [possible bug with a possible solution]().
+
+**Installing [SNAP](https://github.com/KorfLab/SNAP)** `Version: 2006-07-28`
 ```bash
 [isg4@farnam P_amilis_R1.maker.output]$ cd ~/project/apps
 [isg4@farnam apps]$ git clone https://github.com/KorfLab/SNAP.git
 [isg4@farnam SNAP]$ cd SNAP
 [isg4@farnam SNAP]$ make
+[isg4@farnam SNAP]$ export ZOE=$PWD/Zoe
 ```
 
 I'll train SNAP using only those annotations with Annotation Edit Distance (AED) less than 0.25 (`-x 0.25`) and who's length is 50+ amino acids (`-l 50`). As noted in [Yandell and Ence (2012)](https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=3&ved=2ahUKEwjD1r7Rkq_hAhVxUN8KHZrcAecQFjACegQIBRAC&url=http%3A%2F%2Fwww.yandell-lab.org%2Fpublications%2Fpdf%2Feuk_genome_annotation_review.pdf&usg=AOvVaw1xt8A6PyLxBtBGCcghZxsR)
 > An AED of 0 indicates that the annotation is in perfect agreement with its evidence, whereas an AED of 1 indicates a complete lack of evidence support for the annotation.
 
-So we're being a bit more strict than the standard `maker2zff` settings (no minimum length and AED $\leq$ 0.50).
+So we're being a bit more strict than the standard `maker2zff` settings (no minimum length and AED $$\leq$$ 0.50).
 ```bash
 [isg4@farnam SNAP]$ cd ~/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output
 [isg4@farnam P_amilis_R1.maker.output]$ export MAKERBIN=/ysm-gpfs/project/jsi3/maker2/maker/bin/
@@ -1132,8 +1104,8 @@ This will result in files that looks like `Acceptor*`, `Coding*`, `Donor*`, etc.
 [isg4@farnam round1]$ ~/project/apps/SNAP/hmm-assembler.pl genome params > P_amilis.length50.aed0.25.hmm
 ```
 
-**Possible bug with possible solution**
-Original problem: `genome.ann` and `genome.dna` files were missing the sequence data. This can occur if your `gff` from MAKER doesn't contain any information about genes. I checked this by using a few `grep`s.
+#### 2.5.2 Possible bug with a possible solution
+If you're having the a problem where `genome.ann` and `genome.dna` files were missing the sequence data, this section may help resolve that issue. If not, continue to the [installing and training `Augustus`](). This problem can occur if your `gff` from MAKER doesn't contain any information about genes. I checked this by using a few `grep`s.
 ```bash
 [isg4@farnam P_amilis_R1.maker.output]$ grep "CDS" P_amilis_R1.all.maker.gff | wc -l
 163117
@@ -1157,11 +1129,7 @@ but this did not fix the issue either. This is when I realized that my "empty" f
 >- & ampersand (%26)
 >- , comma (%2C)
 
-Because I wasn't sure if everything was internally valid (`Scaffold_27%3BHRSCAF%3D30` in the `##gff-version 3` portion, but `Scaffold_27;HRSCAF=30` in the `##FASTA` portion of `P_amilis_R1.all.maker.gff`) I wrote a short Python script that converts them all to the latter format called [gff_fixer](https://github.com/isgilman/finalproject/blob/master/Scripts/gff_fixer.py).
-```bash
-[isg4@farnam P_amilis_R1.maker.output]$ python ~/project/apps/pythonscripts/gff_fixer.py --gff P_amilis_R1.all.maker.gff
-```
-This script automatically writes output to files with an extension `.fixed.gff` unless otherwise instructed. I then used `gff3validator` from [`genometools`](https://github.com/genometools/genometools) to check if the resulting file was properly formatted.
+Because I wasn't sure if everything was internally valid (`Scaffold_27%3BHRSCAF%3D30` in the `##gff-version 3` portion, but `Scaffold_27;HRSCAF=30` in the `##FASTA` portion of `P_amilis_R1.all.maker.gff`), so I converted all of the headers to the latter format in `iPython`. I then used `gff3validator` from [`genometools`](https://github.com/genometools/genometools) to check if the resulting file was properly formatted.
 ```bash
 [isg4@farnam P_amilis_R1.maker.output]$ conda install -c bioconda genometools-genometools
 [isg4@farnam P_amilis_R1.maker.output]$ gt gff3validator P_amilis_R1.all.maker.fixed.gff
@@ -1171,12 +1139,12 @@ Finally, after looking back at the `GFF3` format guide, I thought that the `;` i
 >**Column 1: "seqid"**
 The ID of the landmark used to establish the coordinate system for the current feature. IDs may contain any characters, but must escape any characters not in the set [a-zA-Z0-9.:^\*$@!+\_?-|]. In particular, IDs may not contain unescaped whitespace and must not begin with an unescaped ">".
 
-I also checked the original `.fasta` headers from the genome scaffolds and they have they two _unique_ identifiers: `>Scaffold_865;HRSCAF=1003`, so I dropped the second (search: `;HRSCAF=[\d]+`, replace: nothing), which made all my sequence IDs look like `>Scaffold_865`--perfectly kosher IDs. So, finally, all of my SNAP commands appear to be in working order.
+I also checked the original `.fasta` headers from the genome scaffolds and they have they two _unique_ identifiers: `>Scaffold_865;HRSCAF=1003`, so I dropped the second (search: `;HRSCAF=[\d]+`, replace: nothing), which made all my sequence IDs look like `>Scaffold_865`--perfectly kosher IDs. So, finally, all of my `SNAP` commands appear to be in working order.
 
 ###### To do list
 -
 
-#### 2.5.2 Installing and training `Augustus`
+#### 2.5.3 Installing and training `Augustus`
 **Installing [`Augustus`](http://bioinf.uni-greifswald.de/augustus/)**
 These next commands install and configure `Augustus` and `BUSCO` (this module contains both the BUSCO libraries and the script `run_BUSCO.py`), which may look a little different for me because I'm using a combination of Yale HPC- and self-installed software. This requires `SAMtools`, `BamTools`, `BCFtools`, and `HTSlib`, which we'll have to configure `Augustus` to find when we run our `make` command.
 
@@ -1231,7 +1199,7 @@ Finally, we're ready to train `Augustus`. From Daren Card:
 
 Daren uses a series of `awk` commands to parse his `.gff` before passing it to `bedtools`, which extracts a `.fasta` file from the coordinates given. I'm splitting this command up for readability and debugging.
 
-**`bedtools` command format**
+**Command format:**
 ```bash
 bedtools getfasta -fi [input_fasta] -bed [output_bedfile] -fo [output_fasta]
 ```
@@ -1259,12 +1227,12 @@ There will likely be some warnings like
 ```bash
 Feature (Scaffold_3845:0-1981) beyond the length of Scaffold_3845 size (1032 bp).  Skipping.
 ```
-that indicate that a certain feature couldn't be extracted because $\pm$1000bp on either end extends past the end of the scaffold. We could have more cleverly selected fragments to avoid this, but this is just for training `Augustus`, and as long as we end up with 100s of features we should be fine. Now, as Daren Card notes, we have a `.fasta` but no associated gene model information, which is what `Augustus` needs to train:
+that indicate that a certain feature couldn't be extracted because $$\pm$$1000bp on either end extends past the end of the scaffold. We could have more cleverly selected fragments to avoid this, but this is just for training `Augustus`, and as long as we end up with 100s of features we should be fine. Now, as Daren Card notes, we have a `.fasta` but no associated gene model information, which is what `Augustus` needs to train:
 >While we've only provided sequences from regions likely to contain genes, we've totally eliminated any existing annotation data about the starts/stops of gene elements. Augustus would normally use this as part of the training process. However, BUSCO will essentially do a reannotation of these regions using BLAST and built-in HMMs for a set of conserved genes (hundreds to thousands). This has the effect of recreating some version of our gene models for these conserved genes. We then leverage the internal training that BUSCO can perform (the `--long` argument) to optimize the HMM search model to train Augustus and produce a trained HMM for MAKER.
 
-Using BUSCO here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $\leq$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set.
+Using `run_BUSCO.py` here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $$\leq$$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set.
 
-**Command format**
+**Command format:**
 ```bash
 python run_BUSCO.py -i [input_fasta] -c [cores] -o [output_prefix] -m [analysis_mode] -l [taxon_database] --long -sp [starting_species_parameters] -z --augustus_parameters='--progress=true'
 ```
@@ -1284,7 +1252,7 @@ This is giving me trouble as a batch file so I'll go the `tmux`+`srun` route. Fo
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@farnam round1]$ export BUSCO_CONFIG_FILE=$PWD/config.ini
 [isg4@farnam round1]$ python $BUSCO/bin/run_BUSCO.py -i P_amilis.mRNA1000.fasta -c 20 -o P_amilis_round1 -m genome -l $BUSCO/datasets/embryophyta_odb9 --long -sp tomato -z --augustus_parameters='--progress=true' 2>&1 | tee BUSCO.log
 ```
-You'll see a `-r` flag in there that tells `run_BUSCO` to pick up from a run that did not complete. The way I typically work through pipelines like this is to build up to a working final command in an interactive `bash` session on our cluster and then submit the working command as a batch file. Including `-r` here is convenient because it allows the progress that `run_BUSCO` had already made to be utilized.
+You'll see a `-r` flag in there that tells `run_BUSCO.py` to pick up from a run that did not complete. The way I typically work through pipelines like this is to build up to a working final command in an interactive `bash` session on our cluster and then submit the working command as a batch file. Including `-r` here is convenient because it allows the progress that `run_BUSCO.py` had already made to be utilized.
 
 BUSCO  | Initial `MAKER`| Input scaffolds
 --|--|--
@@ -1295,7 +1263,7 @@ Fragmented BUSCOs | 158 (11.0%) | 29 (2.0%)
 Missing BUSCOs | 251 (17.4%) | 120 (8.33%)
 Total BUSCO groups searched | 1440 | 1440
 
-It isn't surprising that our BUSCO scores were lower this time around; as I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO`+`Augustus`. These numbers are a bit on the low side though, and we'd ideally see the complete BUSCOs up around 80%. We also found almost four-fold as many duplicated BUSCOs than in our scaffolds. This is most likely due to isoforms that were annotated in `MAKER` but not filtered out before running `BUSCO`.
+It isn't surprising that our BUSCO scores were lower this time around; as I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO.py`+`Augustus`. These numbers are a bit on the low side though, and we'd ideally see the complete BUSCOs up around 80%. We also found almost four-fold as many duplicated BUSCOs than in our scaffolds. This is most likely due to isoforms that were annotated in `MAKER` but not filtered out before running `run_BUSCO.py`.
 
 All of my relevant output files are in `P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/sample_data/run_P_amilis_round1`; I'm not sure why they are in a directory called `sample_data`, which is empty except for `run_P_amilis_round1`, so I'll move it back a directory and get rid of `sample_data`. Then I'll rename the retraining parameters files (which look like `BUSCO_P_amilis_round1_4212217375_*`) in `run_P_amilis_round1/augustus_output/retraining_parameters/` for readability. Some of the retraining files reference other retraining files, so we need to change the file names within those parameter files using `sed`. If you don't do this last step you'll get error from `MAKER` saying that `Augustus` can't find things like rate matrices, etc.
 
@@ -1327,7 +1295,7 @@ With parameters for _ab initio_ gene prediction in hand, we're ready for another
 [isg4@farnam1 MAKER_single_core]$ cd Round2/
 [isg4@farnam1 MAKER_single_core]$ mv maker_opts.R1.ctl maker_opts.R2.ctl
 ```
-I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally.
+I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally; you can find copies of these in the [Appendix]()
 ```bash
 [isg4@c18n12 Round2]$ module save MAKER
 [isg4@c18n12 Round2]$ env > env_MAKER.txt
@@ -1335,7 +1303,7 @@ I made sure to save my entire environment set up this time so that I can run `MA
 [isg4@c18n12 Round2]$ conda list > conda_MAKER.txt
 ```
 
-In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file. I hit the same problem with my run and my initial run of `MAKER` with _ab initio_ gene prediction found no proteins or ESTs, so I followed his lead.
+In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file. I hit the same problem, and my initial run of `MAKER` with _ab initio_ gene prediction found no proteins or ESTs, so I followed his lead.
 
 ```bash
 # transcript alignments
