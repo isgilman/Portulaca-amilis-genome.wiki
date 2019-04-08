@@ -1,13 +1,13 @@
 # _Portulaca amilis_ genome project
 In this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
 
-Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Supplementary materials](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`. As always, _actually reading_ any `README` and/or `INSTALL` files goes a long, long way.
+Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Appendix](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`. As always, _actually reading_ any `README` and/or `INSTALL` files goes a long, long way.
 
 ```bash
 [isg4@farnam ~]$ conda create --name genome
 [isg4@farnam ~]$ conda activate genome
 ```
-## 0 Quality control
+## 0. Quality control
 I'm going to try a suite of somewhat redundant quality control packages, most of which focus metrics like contig and gap size and Benchmarking Universal Single Copy Orthologs ([BUSCO](https://busco.ezlab.org)). Many of these same metrics are remeasured in later annotation and prediction steps (e.g. see [Training `Augustus`](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#2421-training-augustus)), but it's useful to recalculate these (in particular BUSCO stats) as our annotation improves. Furthermore, some of these pipelines have installation processes that are major headaches (for me, `circos` was a tough one), while others are simple webservers like [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). So it's good to know if they produce similar results, when possible, if you don't want to go through superfluous installs and configurations.
 
 ### 0.1 [QUAST](https://github.com/ablab/quast)
@@ -17,7 +17,7 @@ QUAST computes various genome quality metrics about
 - Genome representation and its functional elements
 - Variations of N50 based on aligned blocks
 
-and generates plots for some of these. It can be used with and without a reference genome so that initial quality can be assessed and reassessed after subsequent rounds of curation. One of the most interesting features of QUAST is the [Circos](http://www.circos.ca) output for mapping and visualizing multiple genomic features to a circular representation of the genome. It has to be installed separately, but QUAST will run without it.
+and generates plots for some of these. It can be used with and without a reference genome so that initial quality can be assessed and reassessed after subsequent rounds of curation. One of the most interesting features of `QUAST` is the [`Circos`](http://www.circos.ca) output for mapping and visualizing multiple genomic features to a circular representation of the genome. It has to be installed separately, but `QUAST` will run without it.
 
 **QUAST Installation** `Version: 5.0.2`
 ```bash
@@ -29,33 +29,37 @@ and generates plots for some of these. It can be used with and without a referen
 ```
 **Circos Installation** `Version: 0.69-6`
 
-`Circos` requires `libgd`
 ```bash
 [isg4@farnam apps]$ wget http://www.circos.ca/distribution/circos-0.69-6.tgz
 [isg4@farnam apps]$ tar -xvzf circos-0.69-6.tgz
+# Load dependency libgd
 [isg4@farnam apps]$ module load libgd/2.2.3-foss-2016b
 [isg4@farnam apps]$ cd /home/isg4/project/apps/circos-0.69-6/bin
 [isg4@farnam bin]$ circos -modules
 ```
-The final command should list the `perl` dependencies and their status. I installed everything that was missing with `cpanm`. Some modules (`Clone`, `GD`, `GD::Polyline`, and `List::MoreUtils`) are throwing the `/bin/sh: /tmp/build/80754af9/perl_1527832170752/_build_env/bin/x86_64-conda_cos6-linux-gnu-gcc: No such file or directory` error. After so much digging around different forums I finally found a [solution](https://github.com/ContinuumIO/anaconda-issues/issues/10690). As I had discussed with various Yale HPC people, the paths to the compilers seemed to be hardcoded, so they were being searched for places that didn't exist. Switching to a different `perl` build fixed this issue.
+The final command should list the `perl` dependencies and their status. I installed everything that was missing with `cpanm`. Some modules (`Clone`, `GD`, `GD::Polyline`, and `List::MoreUtils`) are throwing the following error:
+```bash
+/bin/sh: /tmp/build/80754af9/perl_1527832170752/_build_env/bin/x86_64-conda_cos6-linux-gnu-gcc: No such file or directory
+```
+After so much digging around different forums I finally found a [solution](https://github.com/ContinuumIO/anaconda-issues/issues/10690); paths to some compilers seemed to be hardcoded, so they were being searched for in places that didn't exist. Switching to a different `perl` build fixed this issue.
 
 ```bash
 [isg4@farnam bin]$ conda install -c conda-forge perl=5.26.2=h470a237_0
 ```
-After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` authors also state are troublesome. I've found that [this walkthrough](https://pachterlab.github.io/kallisto/local_build.html) on locally compiling is one of the more easy to follow if you're having trouble installing packages without `root` privledges.  
+After switching builds, only `GD` and `GD::Polyline` remain--which the `Circos` authors also state are troublesome. I've found that [this walk-through](https://pachterlab.github.io/kallisto/local_build.html) on locally compiling is one of the more easy to follow if you're having trouble installing packages without `root` privledges.  
 
 ```bash
 # Install libjpeg
-[isg4@farnam bin]$ cd ~/project/apps
+[isg4@farnam ~]$ cd ~/project/apps
 [isg4@farnam apps]$ curl -O http://www.ijg.org/files/jpegsrc.v8d.tar.gz
 [isg4@farnam apps]$ tar -xzvf jpegsrc.v8d.tar.gz
 [isg4@farnam apps]$ cd jpeg-8d/
-[isg4@farnam apps]$ export HOME=/home/isg4
-[isg4@farnam apps]$ export PATH=$HOME/bin:$PATH
-[isg4@farnam apps]$ export LD_LIBRARY_PATH=$HOME/lib:$LD_LIBRARY_PATH
-[isg4@farnam apps]$ ./configure --prefix=$HOME
-[isg4@farnam apps]$ make
-[isg4@farnam apps]$ make install
+[isg4@farnam jpeg-8d]$ export HOME=/home/isg4
+[isg4@farnam jpeg-8d]$ export PATH=$HOME/bin:$PATH
+[isg4@farnam jpeg-8d]$ export LD_LIBRARY_PATH=$HOME/lib:$LD_LIBRARY_PATH
+[isg4@farnam jpeg-8d]$ ./configure --prefix=$HOME
+[isg4@farnam jpeg-8d]$ make
+[isg4@farnam jpeg-8d]$ make install
 # Install libpng
 [isg4@farnam apps]$ curl -O https://sourceforge.net/projects/libpng/files/libpng16/1.6.36/libpng-1.6.36.tar.gz
 [isg4@farnam apps]$ tar -xzvf libpng-1.6.36.tar.gz
@@ -83,21 +87,21 @@ After switching builds, only `GD` and `GD::Polyline` remain--which the `circos` 
 ```
 The `circos` install guide says we'll need support for Freetype and Fontconfig. But running `circos -module` showed that everything looks fine. I'll try running the example dataset as a test.
 ```bash
-(base) [isg4@farnam circos-0.69-6]$ cd ~/project/apps/circos-0.69-6/example/
-(base) [isg4@farnam example]$ ./run
+[isg4@farnam ~]$ cd ~/project/apps/circos-0.69-6/example/
+[isg4@farnam example]$ ./run
 ```
-This created two images: `circos.png` (below) and `circos.svg`, so everything looks good.
+This should create `circos.png` (below) and `circos.svg` if everything is in working order.
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/circos.png" align="middle" width="500"/>
 
-**QUAST command format**
+**`QUAST` command format:**
 ```bash
 quast.py [input_sequence_data] -t [cores]
 ```
 Now to run `QUAST` with `Circos` on our own data. Based on the type of data you start with, you may want to add some additional parameters to your `QUAST` command. For example,
 - `--split-scaffolds`: assemblies are scaffolds (rather than contigs)
-- `--eukaryote`: genome is eukaryotic--affects gene finding, conserved orthologs finding and contig alignment
-- `--large`: genome is large (typically > 100 Mbp)--affects some parameters
+- `--eukaryote`: genome is eukaryotic&ndash;affects gene finding, conserved orthologs finding and contig alignment
+- `--large`: genome is large (typically > 100 Mbp)&ndash;affects some parameters
 - `--k-mer-stats`: compute k-mer-based quality metrics
 - `--circos`: plot Circos version of Icarus contig alignment viewer
 - `--gene-finding`: enables gene finding
@@ -131,7 +135,7 @@ The `Circos` plot isn't being generated here for some reason. I'm thinking becau
 - Get `Circos` plot working
 
 ### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
-[gVolante](https://gvolante.riken.jp) let's users assess the completeness of their genomes using contig and BUSCO metrics. It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK)is a link to my results, and below is a summary of the BUSCO results.
+[gVolante](https://gvolante.riken.jp) let's users assess the completeness of their genomes using contig and BUSCO metrics. It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is a link to my results, and below is a summary of the BUSCO results.
 
 Total number of core genes queried |	1440
 --|--
@@ -144,24 +148,26 @@ Average number of orthologs per core genes	| 1.06
 After the run finished I downloaded a compressed file containing to results because I'm not sure how long the link will last.
 
 ## 1. Transcriptome analysis
-For functional annotation of a genome requires a transcriptome, which I snagged from 1kp (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)) with
-```bash
-[isg4@farnam Data]$ cd /home/isg4/scratch60/P_amilis_genome/Data
-[isg4@farnam Data]$ fastq-dump.2.8.2 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
-```
-The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them.
+The functional annotation of a genome requires a set of expressed sequence tags (ESTs), which usually come in the form of an assembled and annotated transcriptome. I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `Trinity` to build my transcriptome.
 
-I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `trinity`.
+### 1.0 Data acquisition and software prerequisites
+Fortunately for me, _Portulaca amilis_ has a leaf transcriptome in the [1KP Initiative](https://sites.google.com/a/ualberta.ca/onekp/) (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)), which I accessed using `fastaq-dump` (`Version: 2.9.4`) from the `SRA-Toolkit`.
+
+```bash
+[isg4@farnam ~]$ cd /home/isg4/scratch60/P_amilis_genome/Data
+[isg4@farnam Data]$ module load SRA-Toolkit
+[isg4@farnam Data]$ fastq-dump.2.8 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
+```
+
+The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them, and `--split-files` tells `fastq-dump` to output the forward and reverse reads into separate files. Now we'll clone Dr. Yang's pipeline from GitHub.
+
 ```bash
 [isg4@farnam apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
 ```
-
-### 1.0 Software prerequisites
 The pipeline has some prequisites that we need to install.
 - [Rcorrector](https://github.com/mourisl/Rcorrector) `Version: 1.0.3.1`
 ```bash
-[isg4@farnam ~]$ cd $APPS
-[isg4@farnam apps]$ `git clone https://github.com/mourisl/Rcorrector.git`
+[isg4@farnam apps]$ git clone https://github.com/mourisl/Rcorrector.git
 [isg4@farnam apps]$ cd Rcorrector
 [isg4@farnam Rcorrector]$ make
 ```
@@ -196,7 +202,7 @@ I had trouble using `curl` to get his to work so I downloaded from the [install 
 
 - [`BLAST`](https://blast.ncbi.nlm.nih.gov/Blast.cgi) `Version: 2.5.0+`
 ```bash
-[isg4@farnam ~]$ `conda install -c bioconda blast`
+[isg4@farnam ~]$ conda install -c bioconda blast
 ```
 
 - [SAMtools](https://www.htslib.org) `Version: 1.9`
@@ -1413,206 +1419,67 @@ As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multip
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
   - See [Zao and Schranz (2019)](https://www.pnas.org/content/116/6/2165)
 - Compare _P. amilis_ stats like N50, BUSCO completeness, etc from Zao and Schranz (2019)
-## Supplementary information
 
+
+## Appendix
+### A1: `conda` environment details
 ```bash
-[isg4@farnam apps]$ conda list
 # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
 #
 # Name                    Version                   Build  Channel
-_r-mutex                  1.0.0               anacondar_1
-augustus                  3.2.3               boost1.60_0    bioconda
-bamtools                  2.5.1                he860b03_4    bioconda
-blas                      1.0                         mkl
-blast                     2.2.31              boost1.60_2    bioconda
-boost                     1.60.0                   py36_0
-boost-cpp                 1.63.0                        2    conda-forge
-bowtie                    1.2.2            py36h2d50403_1    bioconda
-bowtie2                   2.3.4.3          py36he860b03_1    bioconda
-busco                     3.0.2                   py36_10    bioconda
-bwidget                   1.9.11                        1
-bzip2                     1.0.6             h14c3975_1002    conda-forge
-ca-certificates           2018.11.29           ha4d7672_0    conda-forge
-cairo                     1.14.12           h80bd089_1005    conda-forge
-cd-hit                    4.8.1                hdbcaa40_0    bioconda
-certifi                   2018.11.29            py36_1000    conda-forge
-circos                    0.69.6                        4    bioconda
-corset                    1.07                 he941832_0    bioconda
-curl                      7.64.0               h646f8bb_0    conda-forge
-cycler                    0.10.0                     py_1    conda-forge
-dendropy                  4.1.0                    py36_0    bioconda
+backcall                  0.1.0                    py37_0
+blast                     2.5.0                hc0b0e79_3    bioconda
+boost                     1.57.0                        4
+bzip2                     1.0.6                h14c3975_5
+ca-certificates           2019.1.23                     0
+certifi                   2019.3.9                 py37_0
+decorator                 4.4.0                    py37_1
 expat                     2.2.5             hf484d3e_1002    conda-forge
-fastqc                    0.11.8                        1    bioconda
-fasttree                  2.1.10               h470a237_2    bioconda
-findutils                 4.6.0             h14c3975_1000    conda-forge
-font-ttf-dejavu-sans-mono 2.37                 h6964260_0
-fontconfig                2.13.1            h2176d3f_1000    conda-forge
-freetype                  2.9.1             h94bbf69_1005    conda-forge
-gblocks                   0.91b                         1    bioconda
-gettext                   0.19.8.1          h9745a5d_1001    conda-forge
-giflib                    5.1.4             h14c3975_1001    conda-forge
-glib                      2.56.2            had28632_1001    conda-forge
-glimmerhmm                3.0.4                h2d50403_2    bioconda
-graphite2                 1.3.13            hf484d3e_1000    conda-forge
-gridss                    2.1.0                         0    bioconda
-gsl                       2.2.1                h0c605f7_3
-harfbuzz                  1.9.0             he243708_1001    conda-forge
-hmmer                     3.2.1                hf484d3e_1    bioconda
-icu                       58.2              hf484d3e_1000    conda-forge
-intel-openmp              2019.1                      144
-java-jdk                  8.0.92                        1    bioconda
-jellyfish                 2.2.10               h2d50403_0    bioconda
-jemalloc                  5.1.0             hf484d3e_1000    conda-forge
-joblib                    0.13.2                     py_0    conda-forge
+fontconfig                2.13.1            he4413a7_1000    conda-forge
+freetype                  2.10.0               he983fc9_0    conda-forge
+genometools-genometools   1.5.10               h470a237_1    bioconda
+gettext                   0.19.8.1             hd7bead4_3
+giflib                    5.1.7                h516909a_1    conda-forge
+icu                       58.2                 h9c2bf20_1
+infernal                  1.1.2                h14c3975_2    bioconda
+ipython                   7.4.0            py37h39e3cac_0
+ipython_genutils          0.2.0                    py37_0
+jedi                      0.13.3                   py37_0
 jpeg                      9c                h14c3975_1001    conda-forge
-kiwisolver                1.0.1           py36h6bb024c_1002    conda-forge
-krb5                      1.16.3            hc83ff2d_1000    conda-forge
-libboost                  1.67.0               h46d08c1_4
-libcurl                   7.64.0               h01ee5af_0    conda-forge
-libdeflate                1.0                  h14c3975_1    bioconda
-libedit                   3.1.20170329      hf8c457e_1001    conda-forge
-libffi                    3.2.1             hf484d3e_1005    conda-forge
-libgcc                    7.2.0                h69d50b8_2    conda-forge
-libgcc-ng                 7.3.0                hdf63c60_0    conda-forge
+libedit                   3.1.20181209         hc058e9b_0
+libffi                    3.2.1                hd88cf55_4
+libgcc-ng                 8.2.0                hdf63c60_1
 libgd                     2.2.5             h0d07dcb_1005    conda-forge
-libgfortran               3.0.0                         1    conda-forge
-libgfortran-ng            7.2.0                hdf63c60_3    conda-forge
-libiconv                  1.15              h14c3975_1004    conda-forge
+libiconv                  1.15              h516909a_1005    conda-forge
 libpng                    1.6.36            h84994c4_1000    conda-forge
-libssh2                   1.8.0             h1ad7b7a_1003    conda-forge
-libstdcxx-ng              7.3.0                hdf63c60_0    conda-forge
+libstdcxx-ng              8.2.0                hdf63c60_1
 libtiff                   4.0.10            h648cc4a_1001    conda-forge
 libuuid                   2.32.1            h14c3975_1000    conda-forge
-libwebp                   1.0.2                h576950b_1    conda-forge
-libxcb                    1.13              h14c3975_1002    conda-forge
+libwebp                   1.0.2                h99fbfcb_2    conda-forge
 libxml2                   2.9.8             h143f9aa_1005    conda-forge
-mafft                     7.407                         0    bioconda
-make                      4.2.1             h14c3975_2004    conda-forge
-matplotlib                3.0.3                    py36_0    conda-forge
-matplotlib-base           3.0.3            py36h167e16e_0    conda-forge
-mcl                       14.137          pl526h470a237_4    bioconda
-mkl                       2019.1                      144
-mkl_fft                   1.0.10           py36h14c3975_1    conda-forge
-mkl_random                1.0.2            py36h637b7d7_2    conda-forge
-ncurses                   6.1               hf484d3e_1002    conda-forge
-numpy                     1.16.2           py36h7e9f1db_0
-numpy-base                1.16.2           py36hde5b4d6_0
-openjdk                   11.0.1            h14c3975_1014    conda-forge
-openssl                   1.0.2r               h14c3975_0    conda-forge
-pango                     1.40.14           hf0c64fd_1003    conda-forge
-pasta                     1.8.2                    py36_2    genomedk
-pcre                      8.41              hf484d3e_1003    conda-forge
-perl                      5.26.2            h14c3975_1002    conda-forge
-perl-app-cpanminus        1.7044                  pl526_1    bioconda
-perl-autoloader           5.74                    pl526_1    bioconda
-perl-carp                 1.38                    pl526_1    bioconda
-perl-clone                0.41            pl526h470a237_0    bioconda
-perl-config-general       2.63                    pl526_0    bioconda
-perl-dbi                  1.642                   pl526_0    bioconda
-perl-digest-perl-md5      1.9                     pl526_1    bioconda
-perl-dynaloader           1.25                    pl526_1    bioconda
-perl-exporter             5.72                    pl526_1    bioconda
-perl-exporter-tiny        1.002001                pl526_0    bioconda
-perl-extutils-makemaker   7.34                    pl526_3    bioconda
-perl-font-ttf             1.06                    pl526_0    bioconda
-perl-gd                   2.70            pl526he941832_0    bioconda
-perl-io-string            1.08                    pl526_3    bioconda
-perl-list-moreutils       0.428                   pl526_1    bioconda
-perl-list-moreutils-xs    0.428                   pl526_0    bioconda
-perl-math-bezier          0.01                    pl526_1    bioconda
-perl-math-round           0.07                    pl526_1    bioconda
-perl-math-vecstat         0.08                    pl526_1    bioconda
-perl-module-implementation 0.09                    pl526_2    bioconda
-perl-module-runtime       0.016                   pl526_0    bioconda
-perl-number-format        1.75                    pl526_3    bioconda
-perl-params-validate      1.29            pl526h470a237_0    bioconda
-perl-pathtools            3.73                 h470a237_2    bioconda
-perl-readonly             2.05                    pl526_0    bioconda
-perl-regexp-common        2017060201              pl526_0    bioconda
-perl-scalar-list-utils    1.45            pl526h470a237_3    bioconda
-perl-set-intspan          1.19                    pl526_1    bioconda
-perl-statistics-basic     1.6611                  pl526_2    bioconda
-perl-svg                  2.84                    pl526_0    bioconda
-perl-test-more            1.001002                pl526_1    bioconda
-perl-text-format          0.59                    pl526_1    bioconda
-perl-time-hires           1.9758                  pl526_0    bioconda
-perl-try-tiny             0.30                    pl526_0    bioconda
-perl-xml-parser           2.44_01         pl526h3a4f0e9_1    conda-forge
-perl-xsloader             0.24                    pl526_0    bioconda
-perl-yaml                 1.27                    pl526_0    bioconda
-pip                       19.0.3                   py36_0    conda-forge
-pixman                    0.34.0            h14c3975_1003    conda-forge
-pthread-stubs             0.4               h14c3975_1001    conda-forge
-pymongo                   3.3.0                    py36_0
-pyparsing                 2.3.1                      py_0    conda-forge
-pyqt                      4.11.4                   py36_3    conda-forge
-python                    3.6.7             hd21baee_1002    conda-forge
-python-dateutil           2.8.0                      py_0    conda-forge
-qt                        4.8.7                         2
-quast                     5.0.2           py36pl526ha92aebf_0    bioconda
-r-assertthat              0.2.0           r351h6115d3f_1001    conda-forge
-r-base                    3.5.1                h391c2eb_5    conda-forge
-r-cli                     1.0.1           r351h6115d3f_1000    conda-forge
-r-colorspace              1.4_0            r351h96ca727_0    conda-forge
-r-crayon                  1.3.4           r351h6115d3f_1001    conda-forge
-r-digest                  0.6.18          r351h96ca727_1000    conda-forge
-r-fansi                   0.4.0           r351h96ca727_1000    conda-forge
-r-ggplot2                 3.1.0           r351h6115d3f_1000    conda-forge
-r-glue                    1.3.0           r351h14c3975_1002    conda-forge
-r-gtable                  0.2.0           r351h6115d3f_1001    conda-forge
-r-labeling                0.3             r351h6115d3f_1001    conda-forge
-r-lattice                 0.20_38         r351h96ca727_1000    conda-forge
-r-lazyeval                0.2.1           r351h96ca727_1002    conda-forge
-r-magrittr                1.5             r351h6115d3f_1001    conda-forge
-r-mass                    7.3_51.1        r351h96ca727_1000    conda-forge
-r-matrix                  1.2_15          r351h96ca727_1000    conda-forge
-r-mgcv                    1.8_26          r351h96ca727_1000    conda-forge
-r-munsell                 0.5.0           r351h6115d3f_1001    conda-forge
-r-nlme                    3.1_137         r351ha65eedd_1000    conda-forge
-r-pillar                  1.3.1           r351h6115d3f_1000    conda-forge
-r-pkgconfig               2.0.2           r351h6115d3f_1001    conda-forge
-r-plyr                    1.8.4           r351h29659fb_1002    conda-forge
-r-r6                      2.4.0            r351h6115d3f_0    conda-forge
-r-rcolorbrewer            1.1_2           r351h6115d3f_1001    conda-forge
-r-rcpp                    1.0.0           r351h29659fb_1000    conda-forge
-r-reshape2                1.4.3           r351h29659fb_1003    conda-forge
-r-rlang                   0.3.1            r351h96ca727_0    conda-forge
-r-scales                  1.0.0           r351h29659fb_1001    conda-forge
-r-stringi                 1.2.4           r351h29659fb_1001    conda-forge
-r-stringr                 1.4.0            r351h6115d3f_0    conda-forge
-r-tibble                  2.0.1            r351h96ca727_0    conda-forge
-r-utf8                    1.1.4           r351h96ca727_1000    conda-forge
-r-viridislite             0.3.0           r351h6115d3f_1001    conda-forge
-r-withr                   2.1.2           r351h6115d3f_1000    conda-forge
-raxml                     8.2.12               h470a237_0    bioconda
-readline                  7.0               hf8c457e_1001    conda-forge
-salmon                    0.12.0               h86b0361_1    bioconda
-samtools                  1.9                  h57cc563_7    bioconda
-setuptools                40.8.0                   py36_0    conda-forge
-simplejson                3.16.1           py36h470a237_0    conda-forge
-sip                       4.18                     py36_1    conda-forge
-six                       1.12.0                py36_1000    conda-forge
-sqlite                    3.26.0            h67949de_1000    conda-forge
-tbb                       2019.4               h6bb024c_0    conda-forge
-tk                        8.6.9             h84994c4_1000    conda-forge
-tktable                   2.10                 h14c3975_0
-tornado                   6.0.1            py36h14c3975_0    conda-forge
-trimmomatic               0.38                          1    bioconda
-trinity                   2.8.4           py36pl526h447964c_0    bioconda
-wheel                     0.33.1                   py36_0    conda-forge
-xorg-kbproto              1.0.7             h14c3975_1002    conda-forge
-xorg-libice               1.0.9             h14c3975_1004    conda-forge
-xorg-libsm                1.2.3             h4937e3b_1000    conda-forge
-xorg-libx11               1.6.7             h14c3975_1000    conda-forge
-xorg-libxau               1.0.9                h14c3975_0    conda-forge
-xorg-libxdmcp             1.1.2             h14c3975_1007    conda-forge
-xorg-libxext              1.3.3             h14c3975_1004    conda-forge
-xorg-libxrender           0.9.10            h14c3975_1002    conda-forge
-xorg-renderproto          0.11.1            h14c3975_1002    conda-forge
-xorg-xextproto            7.3.0             h14c3975_1002    conda-forge
-xorg-xproto               7.0.31            h14c3975_1007    conda-forge
-xz                        5.2.4             h14c3975_1001    conda-forge
-zlib                      1.2.11            h14c3975_1004    conda-forge
+ncurses                   6.1                  he6710b0_1
+openssl                   1.1.1b               h7b6447c_1
+parso                     0.3.4                    py37_0
+perl                      5.26.2               h470a237_0    conda-forge
+pexpect                   4.6.0                    py37_0
+pickleshare               0.7.5                    py37_0
+pip                       19.0.3                   py37_0
+prompt_toolkit            2.0.9                    py37_0
+ptyprocess                0.6.0                    py37_0
+pygments                  2.3.1                    py37_0
+python                    3.7.3                h0371630_0
+readline                  7.0                  h7b6447c_5
+rmblast                   2.2.28               h21aa3a5_4    bioconda
+setuptools                40.8.0                   py37_0
+six                       1.12.0                   py37_0
+snoscan                   0.9b            pl526ha92aebf_2    bioconda
+sqlite                    3.27.2               h7b6447c_0
+tk                        8.6.8                hbc83047_0
+traitlets                 4.3.2                    py37_0
+wcwidth                   0.1.7                    py37_0
+wheel                     0.33.1                   py37_0
+xz                        5.2.4                h14c3975_4
+zlib                      1.2.11               h7b6447c_3
 ```
 
 
