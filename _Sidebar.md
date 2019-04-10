@@ -1,0 +1,1 @@
+[0. Quality control](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#0-quality-control)
