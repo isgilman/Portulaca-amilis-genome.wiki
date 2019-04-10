@@ -10,8 +10,8 @@ Many of the genomics tools used for genome annotation are pipelines or wrappers 
 ## 0. Quality control
 I'm going to try a suite of somewhat redundant quality control packages, most of which focus metrics like contig and gap size and Benchmarking Universal Single Copy Orthologs ([BUSCO](https://busco.ezlab.org)). Many of these same metrics are remeasured in later annotation and prediction steps (e.g. see [Training `Augustus`](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#2421-training-augustus)), but it's useful to recalculate these (in particular BUSCO stats) as our annotation improves. Furthermore, some of these pipelines have installation processes that are major headaches (for me, `circos` was a tough one), while others are simple webservers like [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). So it's good to know if they produce similar results, when possible, if you don't want to go through superfluous installs and configurations.
 
-### 0.1 [QUAST](https://github.com/ablab/quast)
-QUAST computes various genome quality metrics about
+### 0.1 [`QUAST`](https://github.com/ablab/quast)
+`QUAST` computes various genome quality metrics about
 - Contig sizes
 - Misassemblies and structural variations
 - Genome representation and its functional elements
@@ -114,7 +114,7 @@ Some of these commands may be redundant (e.g. I think that `--large` is forced b
 You should choose GeneMarkS tool and your operating system (note that GeneMark is free for non-commercial use).
 Download the license key and replace your ~/.gm_key with the updated version. After that you can restart QUAST.
 
-so I went over to the [GeneMark download page](http://exon.gatech.edu/GeneMark/license_download.cgi) and grabbed the GeneMark-ES / ET v.4.38 for Linux 64 key (`gm_key_64`), which fixed the problem. However, if you're using the `conda` build of `QUAST` see [issue 84](https://github.com/ablab/quast/issues/84) for a work around. My final `QUAST` command is rather expensive because of the prediction steps, so I submitted it as a batch file.
+so I went over to the [GeneMark download page](http://exon.gatech.edu/GeneMark/license_download.cgi) and grabbed the GeneMark-ES / ET v.4.38 for Linux 64 key (`gm_key_64`), which fixed the problem. However, if you're using the `conda` build of `QUAST` see [issue 84](https://github.com/ablab/quast/issues/84) for a work around. My final `QUAST` command is rather expensive because of the prediction steps so, after I got everything working in an interactive `bash` session, I submitted it as a batch file.
 
 ```bash
 #!/bin/bash
@@ -134,8 +134,8 @@ The `Circos` plot isn't being generated here for some reason. I'm thinking becau
 ###### To do list
 - Get `Circos` plot working
 
-### 0.2 gVolante: Completeness Assessment of Genome/Transcriptome Sequences
-[gVolante](https://gvolante.riken.jp) let's users assess the completeness of their genomes using contig and BUSCO metrics. It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is a link to my results, and below is a summary of the BUSCO results.
+### 0.2 [gVolante](https://gvolante.riken.jp): Completeness Assessment of Genome/Transcriptome Sequences
+gVolante let's users assess the completeness of their genomes using contig and BUSCO metrics. It's an easy to use webserver. [Here](https://gvolante.riken.jp/script/result.cgi?201812080128-U9FRY4TQPVFK2FAK) is a link to my results, and below is a summary of the BUSCO results.
 
 Total number of core genes queried |	1440
 --|--
@@ -156,10 +156,10 @@ Fortunately for me, _Portulaca amilis_ has a leaf transcriptome in the [1KP Init
 ```bash
 [isg4@farnam ~]$ cd /home/isg4/scratch60/P_amilis_genome/Data
 [isg4@farnam Data]$ module load SRA-Toolkit
-[isg4@farnam Data]$ fastq-dump.2.8 --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
+[isg4@farnam Data]$ fastq-dump --defline-seq '@$sn[_$rn]/$ri' --split-files ERR2040261
 ```
 
-The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them, and `--split-files` tells `fastq-dump` to output the forward and reverse reads into separate files. Now we'll clone Dr. Yang's pipeline from GitHub.
+The `--defline-seq` flag is needed to reformat the headers of the forward and reverse files so that downstream programs recognize them, and `--split-files` tells `fastq-dump` to output the forward and reverse reads into separate files. Now we'll clone Dr. Yang's pipeline.
 
 ```bash
 [isg4@farnam apps]$ git clone https://bitbucket.org/yanglab/phylogenomic_dataset_construction.git
@@ -193,7 +193,8 @@ The pipeline has some prequisites that we need to install.
 ```
 
 - [`Transrate`](http://hibberdlab.com/transrate/) `Version: 1.0.3`
-I had trouble using `curl` to get his to work so I downloaded from the [install page](http://hibberdlab.com/transrate/installation.html) and then copied to to my cluster account using `rsync`.
+
+I had trouble using `curl` to get his to work so I downloaded a copy from the [install page](http://hibberdlab.com/transrate/installation.html) and then copied to to my cluster account using `rsync`.
 
 - [`TransDecoder`](https://github.com/TransDecoder/TransDecoder/wiki) `Version: 5.5.0`
 ```bash
@@ -218,7 +219,7 @@ I had trouble using `curl` to get his to work so I downloaded from the [install 
 ### 1.1 Read processing
 The Yang pipeline specifies that read files needs to be in the format `taxonID_1.fq` and `taxonID_2.fq`. I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
 
-**Command format**
+**`filter_fq.py` command format:**
 ```bash
 python filter_fq.py [forward_reads] [reverse_reads] [order_name] [organelle] [cores] [output_dir]
 ```
@@ -246,12 +247,13 @@ The above command will
 3. Remove sequencing adapters and low quality sequences with `Trimmomatic`
 4. Filter organelle reads (cpDNA, mtDNA or both) with `Bowtie2`. Files containing only organelle reads will be produced which can be use to assemble for example the plastomes with [Fast-Plast](https://github.com/mrmckain/Fast-Plast)
 5. Run `FastQC` to check read quality and detect over-represented reads
-6. Remove Over-represented sequences
+6. Remove over-represented sequences
 
-### 1.2 Guided transcriptome assembly with Trinity
-#### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads to indices
-First, created the `hisat2` index for the genome.
-**Command format:**
+### 1.2 Guided transcriptome assembly
+#### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads
+Downstream analyses with `Trinity` require a coordinate-sorted `.bam` file, which just means that the reads are sorted in the file by their position on the genome rather than randomly. These coordinates will be used to bin reads based on their location. We'll use `hisat2` to fix split out genome into multiple indices and then map reads to those indices.
+
+**`hisat2-build` command format:**
 ```bash
 hisat2-build [genome_fasta] [index_prefix]
 ```
@@ -259,8 +261,9 @@ hisat2-build [genome_fasta] [index_prefix]
 ```bash
 [isg4@farnam HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
 ```
-This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices which generates a `.sam` file. Downstream analyses with `trinity` require a coordinate-sorted `.bam` file (which just means that the reads are sorted in the file by their position on the genome rather than randomly). The following batch script first creates a path variable (`HISAT2_INDEXES`) that `hisat2` recognizes, then maps the reads using `hisat2`, and finally converts the output to the required `.bam` format using `samtools`.
-**Command format:**
+This results in 8 indices that look like `P_amilis.1.ht2`. Now we'll map reads from the transcriptome to these indices to generate a `.sam` file. The following batch script will creates a path variable (`HISAT2_INDEXES`) that `hisat2` recognizes, map the reads using `hisat2`, and convert the output to the required `.bam` format using `samtools`.
+
+**`hisat2` command format:**
 ```bash
 hisat2 -p [cores] --rg-id [read_group_ID] --rg [read_group_info] --summary-file [summary_output] --new-summary -x [index_prefix] -U [forward_reads,reverse_reads] | samtools view -bhuS - | samtools sort - -m [max_memory] -o [output_bam]
 ```
@@ -285,8 +288,7 @@ hisat2 -p 20 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "
 
 samtools index ERR2040261.bam
 ```
-
-Brief HISAT2 summary stats:
+I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote that it is sorted. Taking a look at the `hisat2` summary stats:
 
 Total reads | 17281410
   --|--
@@ -295,12 +297,12 @@ Aligned 1 time | 16261258 (94.10%)
 Aligned >1 times |  267639 (1.55%)
 Overall alignment rate |  95.65%
 
-I renamed the `ERR2040261.bam` file `ERR2040261.coordSorted.bam` to explicitly denote that it is sorted.
+we can see that the majority of our reads mapped to unique regions of the genome.
 
 #### 1.2.2 Genome guided transcriptome assembly
-Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `Trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly).
+Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `Trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly). The guided version of `Trinity` takes a hybrid approach to assembly: reads are first partitioned into bins based on their physical location on the genome, and then those bins undergo local _de novo_ assemblies. This means that the final transcripts are _not_ stitched together genomic sequences, as in some methods like [`cufflinks`](http://cole-trapnell-lab.github.io/cufflinks/). This is beneficial for two main reasons. First, my ESTs and reference genome sequences come from two different organisms, so they may not exactly match in sequence content. Second, this method has potential to retain more paralogs and isoforms, which can be collapsed into consensus sequences when constructing ESTs from genomic sequences. While some of these isoforms may artifacts of sequencing error, misassembly, etc., recent long-read sequencing of the maize transcriptome has shown that many of these are true ESTs ([Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)), and therefore should be retained for later estimation of gene models.
 
-**Command format:**
+**`Trinity` command format:**
 ```bash
 Trinity --genome_guided_bam [coordinate_sorted_bam] --genome_guided_max_intron [max_intron_size] --max_memory [max_memory] --CPU [cores]
 ```
@@ -325,14 +327,14 @@ See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.
 - `transrate`, which filters reads based on internal quality metrics
 - `run_chimera_detection.py`, which Yang and Smith (2013) describe
 - `corset`, extracts a representative sequence from clusters of transcripts.
--
-But I'm going to skip these for now because we guided our assembly with the genome, which should hopefully increase its quality.
+
+But I'm going to skip these for now because we guided our assembly with the genome, which should increase the quality of our assembly and decrease the chance of retaining chimeric sequences.
 
 ## 1.3 Transcript translation
-Note from the authors:
->Ya benchmarked blastp vs. PfamAB vs. both and found that since we have closely related, high quality proteomes available for the Caryophyllales, blastp using a custom blast database is much faster (hours vs. days) and more sensitive than Pfam. You should try both options and see the difference for your data sets. Here we use the blastp-only option.
+**ISSUE**
+Currently my `MAKER` runs are using the _A. thaliana_ and _B. vulgaris_ proteomes as guides for building gene models. This probably isn't a good idea because these are fairly distantly related taxa. I'll need to work on getting a proteome for _Portulaca_
 
-I'll follow suit and use the _A. thaliana_ and _B. vulgaris_ transcriptomes packaged with Yang's pipeline to build a `blast` database. This is pretty convenient since _P. amilis_ (Portulacaceae) is a member of the Caryophyllales.
+Fortunately for me, Dr. Yang also works on taxa in the Caryophyllales and uses the _A. thaliana_ and _B. vulgaris_ proteomes to build a `blast` database. I'll use the same file, `AthaBeta.fa`, which is packaged with the repository.
 
 ```bash
 [isg4@farnam Transcriptomics]$ mkdir Transdecoder
@@ -343,7 +345,7 @@ I'll follow suit and use the _A. thaliana_ and _B. vulgaris_ transcriptomes pack
 Now we can run the `transdecoder` wrapper.
 
 **Editting `transdecoder_wrapper.py`**
-I hit a number of issues using this wrapper script.
+I hit a number of issues using this wrapper script, which I think stem from `python` 2 vs 3 incompatibilities.
 1. I added parens around print statements using a quick search-and-replace Vim statement: `%s/print \(.*\)/print(\1)/c`
 2. I commented out line 133 because there was an `AssertionError`. This error was being caused by asking if the `blast` database exists, but this database is referenced as a path to the database and the database prefix (e.g. `/Transdecoder/mydatabase`, which tells the program to look in `/Transdecoder/` for `blast` database files with the prefix `mydatabase`) and therefore is not a real file.
 3. Files aren't being opened and closed correctly in lines 170-192. I substituted a `file.open()` and `file.close()` method for a `with file.open()` method. Here are my rewritten lines 170-192:
@@ -407,6 +409,7 @@ The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinit
 
 ###### To do list
 - Not critical: compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
+- Reassess the use of `TransDecoder` here. Right now I'm not using the translated coding sequences (`Trinity-GG.pep.fa`) in `MAKER`, rather I'm using the _Arabidopsis_ and _Beta_ proteomes from earlier.  
 
 ## 2. Genome annotation
 I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
@@ -629,26 +632,6 @@ Simple repeats:  132909      6308671 bp    1.56 %
 Low complexity:   17954       863838 bp    0.21 %
 ==================================================
 ```
-No we can take the ouputs and generate a [repeat landscape](http://repeatmasker.org/genomicDatasets/RMGenomicDatasets.html). Zack had some trouble directly using the accessory scripts included with `repeatmasker` (`calcDivergenceFromAlign.pl` and `createRepeatLandscape.pl`) so we're using this [parser](https://github.com/4ureliek/Parsing-RepeatMasker-Outputs), which was installed using `git clone` instead. First we'll parse the `.align` file to generate relavent stats (using the `--parse` flag) and then build the files needed for plotting (using the `--land` flag). My first run through this with 120G of memory quit because it exceeded the memory limit. I'm going to put it on the `bigmem` node instead.
-
-```bash
-#!/bin/bash
-#SBATCH --job-name=parseRM
-#SBATCH --time=72:00:00
-#SBATCH -p bigmem
-#SBATCH -N 1
-#SBATCH -c 16
-#SBATCH --mem 200G
-#SBATCH --mail-type=END,FAIL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=parseRM-%A-%a.out
-#SBATCH --error=parseRM-%A-%a.err
-
-conda activate genome
-
-perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align -g 403885173 --parse
-perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.fasta.align --land 50,1 -v
-```
 
 To keep repeat libraries clearly labeled I've renamed most output files by removing `.fasta.` or `.fasta.align.` to `Pamilis` or `Pamilis_`.
 
@@ -671,7 +654,8 @@ To keep repeat libraries clearly labeled I've renamed most output files by remov
 
 
 #### 2.3.2 Viridiplantae library
-For this first run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Pamilis_Viridiplantae_mask`. The repeat libraries for Viridiplantae come from grasses and _Arabidopsis thaliana_, so I don't expect too much to be added to our _ab initio_ library. **Important**: the `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library. Following the _Boa_ walkthrough, it looks like the masked output from custom library is then fed back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. Here I'm trying this and I'll compare the outputs from all three.
+We'll feed the masked output from custom library back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. For this run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Pamilis_Viridiplantae_mask`. The repeat libraries for Viridiplantae come from grasses and _Arabidopsis thaliana_, so I don't expect too much to be added to our _ab initio_ library. Note that `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
+
 ```bash
 #!/bin/bash
 #SBATCH --job-name=repeat_masker
@@ -770,6 +754,7 @@ This process involves copying the final `repeatmasker` output (`Pamilis_Viridipl
 ```
 
 Here is the final `ProcessRepeats` command which
+
 ```bash
 #!/bin/bash
 #SBATCH --job-name=process_repeats
@@ -787,20 +772,8 @@ conda activate genome
 ProcessRepeats -species viridiplantae ./portulaca_26Nov2018_oK3Ko.full_mask.cat
 ```
 
-I'm receiving an error that `Text::Soundex` can't be found. Install with `cpanm` is failing with message `x86_64-conda_cos6-linux-gnu-gcc: No such file or directory`. [This issue](https://github.com/ContinuumIO/anaconda-issues/issues/6232) recommends `conda install gxx_linux-64` as a fix, but this didn't do it for me. Now trying the suggestion of [this thread](https://stackoverflow.com/questions/46450912/unable-to-execute-x86-64-conda-cos6-linux-gnu-gcc-no-such-file-or-directory/47763117), which is to update `conda` with `conda update conda`. Checking the location of relevant packages shows nothing out of order:
+The final, combined, processed repeat library stats are below.
 
-```Bash
-[isg4@farnam Full_mask]$ which perl cpanm x86_64-conda_cos6-linux-gnu-gcc
-/gpfs/ysm/project/isg4/conda_envs/genome/bin/perl
-/gpfs/ysm/project/isg4/conda_envs/genome/bin/cpanm
-/gpfs/ysm/project/isg4/conda_envs/genome/bin/x86_64-conda_cos6-linux-gnu-gcc
-```
-I submitted a ticket about this to the YCRC. In the meantime I'll start setting up the first `MAKER` analysis.
-
-**WORK AROUND**
-For some reason I'm not running into this issue when running `ProcessRepeats` in my `base` `conda` environment. Although it would be elegant to have a complete `conda` environment where everything works together, I'm just going to execute the command in the `base` environment to move on to MAKER.
-
-The final, combined, processed repeat library stats are as follows:
 ```bash
 ==================================================
 file name: portulaca_26Nov2018_oK3Ko.full_mask
@@ -864,9 +837,33 @@ These repeats now need to be converted to `.gff3` format and simple repeats need
 [isg4@farnam Full_mask]$ cat portulaca_26Nov2018_oK3Ko.full_mask.complex.gff3 | perl -ane '$id; if(!/^\#/){@F = split(/\t/, $_); chomp $F[-1];$id++; $F[-1] .= "\;ID=$id"; $_ = join("\t", @F)."\n"} print $_' > portulaca_26Nov2018_oK3Ko.full_mask.complex.reformat.gff3
 ```
 
+Finally, we can reformat the ouputs so that we can generate a [repeat landscape](http://repeatmasker.org/genomicDatasets/RMGenomicDatasets.html). I had some trouble directly using the accessory scripts included with `repeatmasker` (`calcDivergenceFromAlign.pl` and `createRepeatLandscape.pl`) so I'm using this [Parsing-RepeatMasker-Outputs](https://github.com/4ureliek/Parsing-RepeatMasker-Outputs), which can be cloned and then we can use the scripts inside it without any additional installation steps.
+
+```bash
+[isg4@farnam ~]$ cd $APPS
+[isg4@farnam apps]$ git clone https://github.com/4ureliek/Parsing-RepeatMasker-Outputs.git
+```
+First we'll parse the `.align` file to generate relavent stats (using the `--parse` flag) and then build the files needed for plotting (using the `--land` flag). My first run through this with 120G of memory quit because it exceeded the memory limit. I'm going to put it on the `bigmem` node instead.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=parseRM
+#SBATCH --time=72:00:00
+#SBATCH -p bigmem
+#SBATCH -N 1
+#SBATCH -c 16
+#SBATCH --mem 200G
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=parseRM-%A-%a.out
+#SBATCH --error=parseRM-%A-%a.err
+
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.full_mask.align -g 403885173 --parse
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov2018_oK3Ko.full_mask.align --land 50,1 -v
+```
+
 ###### To do
 - Generate final repeat landscape plot
-- Figure out `ProcessRepeats` issue
 
 ### 2.4 Genome annotation with `MAKER`
 I tried installing `MAKER` multiple times using `conda` builds and from source. The developers do not suggest using the `conda` build because there have been many issues posted, but the creator of the build claims it works when installed using the `bioconda/label/cf201901` channel versions of `MAKER` and its dependencies. In the end, I ended up using an installation of `MAKER` from the Yale HPC team (thanks Jason), although it wasn't configured for MPI use. Furthermore, I repeatedly had trouble with `symbol lookup error`s when running `MAKER` that stemmed from different packages used by `MAKER` trying to use different `perl`s. I worked around this by doing `unset PERL5LIB` before I'd call `MAKER`.
@@ -899,7 +896,7 @@ We first need ot set up the `maker` control file. A template can be created with
 
 Here are the sources of evidence we'll give to MAKER,
 - `portulaca_26Nov2018_oK3Ko.fasta`: the scaffolds of the _P. amilis_ genome
-- `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `trinity`
+- `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `Trinity`
 - `AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline
 
 and below is the final `maker_opt.ctl` file, which I renamed `maker_opts.R1.ctl`,
@@ -1345,7 +1342,7 @@ altest_gff= #aligned ESTs from a closly relate species in GFF3 format
 
 #-----Protein Homology Evidence (for best results provide a file for at least one)
 protein=  #protein sequence file in fasta format (i.e. from mutiple oransisms)
-protein_gff= #/home/isg4/scratch60/P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/P_amilis_R1.all.maker.protein2genome.fixed.gff #aligned protein homology evidence from an external GFF3 file
+protein_gff= #aligned protein homology evidence from an external GFF3 file
 
 #-----Repeat Masking (leave values blank to skip repeat masking)
 model_org= #select a model organism for RepBase masking in RepeatMasker
@@ -1422,7 +1419,12 @@ As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multip
 
 
 ## Appendix
-### A1: `conda` environment details
+### A1: References
+- [Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)
+
+##### To do list
+- Gather references and format them appropriately
+### A2: `conda` environment details
 ```bash
 # packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
 #
@@ -1481,122 +1483,3 @@ wheel                     0.33.1                   py37_0
 xz                        5.2.4                h14c3975_4
 zlib                      1.2.11               h7b6447c_3
 ```
-
-
-
-## Misc. sections
-Most of these will probably be ditched as they are early or unsuccessful attempts at various parts of analyses above. I'll hold onto the code for now in case it's useful later (for example, the `hisat2` work was revived for the genome guided transcriptome assembly.).
-#### Mapping reads to genome
-Ben wrote a [`HISAT2`](https://ccb.jhu.edu/software/hisat2/manual.shtml#what-is-hisat2) command for mapping raw reads then piping the output to `samtools` for sorting and indexing. This will yield and overall alignment rate and a `.bam` file that we can spot check in a genome browser like `IGV`. Here is a sample command from Zack:
-
-```bash
-$ module load HISAT2 SAMtools
-$ HISAT2_INDEXES=/gpfs/ysm/scratch60/be59/physalia/ref
-$ hisat2 -p 8 --rg-id "CMN139" --rg "LB:CMN139" --rg "PU:ILLUMINA" --rg 'SM:CMN139_Gastrozooid_mature' --summary-file CMN139_alnstats.txt --new-summary -x physalia.contigs -U ../seq/CMN139_ACAGTG.R1.fastq | samtools view -bhuS - | samtools sort - -m 2G -o CMN139.bam
-$ samtools index CMN139.bam
-```
-
-There are a bunch of flags here, I won't need all of them
-* `-p 8` : **number of threads**
-* `--rg-id "CMN139"` : Set the read group ID to "CMN139". This causes the SAM @RG header line to be printed, with "CMN139" as the value associated with the ID: tag. It also causes the RG:Z: extra field to be attached to each SAM output record, with value set to "CMN139".
-* `--rg "LB:CMN139"` : Add "LB:CMN139" (usually of the form TAG:VAL, e.g. SM:Pool1) as a field on the @RG header line. Note: in order for the @RG line to appear, `--rg-id` must also be specified. This is because the ID tag is required by the SAM Spec. Specify `--rg` multiple times to set multiple fields. See the SAM Spec for details about what fields are legal
-  * "LB" = library. See [SAMtools tags in manual](https://samtools.github.io/hts-specs/SAMv1.pdf) for help
-* `--rg "PU:ILLUMINA"` : "PU" = Platform unit
-* `--rg 'SM:CMN139_Gastrozooid_mature'` : "SM" = sample
-* `--summary-file CMN139_alnstats.txt` : **human friendly alignment summary file**
-* `--new-summary` : **machine friendly alignment summary**
-* `-x physalia.contigs` : **reference genome**
-* `-U ../seq/CMN139_ACAGTG.R1.fastq` : **file containing unpaired reads to be aligned**
-
-There are also some other flags that might be useful:
-* `--sra-acc` : SRA accession number
-* `-S` : File to write SAM alignments to
-* `-q` : reads are fastq files
-* `--met-file` : Write hisat2 metrics to file
-
-First, I created the HISAT2 index for my genome and set the `HISAT2_INDEXES` path variable:
-
-```bash
-$ hisat2-build ../portulaca_26Nov2018_oK3Ko.fasta P_amilis
-[isg4@farnam HISAT-indices]$ hisat2-build ../Data/portulaca_26Nov2018_oK3Ko.fasta P_amilis
-$ HISAT2_INDEXES=/gpfs/ysm/scratch60/
-
-```
-I have paired-end reads for the transcriptome, so I have 2 files after `-U`
-
-The final command is
-```bash
-#!/bin/bash
-#SBATCH --job-name=hisat2samtools
-#SBATCH -c 8
-#SBATCH --mem=36G
-#SBATCH -t 120:00:00
-#SBATCH --mail-type=END,FAIL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH -o hisat2samtools.%A-%a.out
-#SBATCH -e hisat2samtools.%A-%a.err
-
-HISAT2_INDEXES=/home/isg4/scratch60/P_amilis_genome/hisat2-index
-
-hisat2 -p 8 --rg-id "ERR2040261" --rg "LB:ERR2040261" --rg "PU:ILLUMINA" --rg "SM:ERR2040261_leaf_mature" --summary-file /home/isg4/scratch60/P_amilis_genome/1kp_transcriptome/ERR2040261-alnstats.txt --new-summary -x /home/isg4/scratch60/P_amilis_genome/hisat2-index/P_amilis -U ERR2040261_R1_.fastq,ERR2040261_R2_.fastq | samtools view -bhuS - | samtools sort - -m 2G -o ERR2040261.bam
-samtools index ERR2040261.bam
-```
-
-### 1.2 *de novo* transcriptome assembly with `trinity`
-```bash
-#!/bin/bash
-#SBATCH --job-name=trinity_wrapper
-#SBATCH -p scavenge
-#SBATCH -N 1
-#SBATCH -n 20
-#SBATCH --mem-per-cpu=64G
-#SBATCH -t 120:00:00
-#SBATCH --mail-type=END,FAIL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH -o trinity_wrapper.%A-%a.out
-#SBATCH -e trinity_wrapper.%A-%a.err
-
-conda activate genome
-
-python /gpfs/ysm/home/isg4/project/apps/phylogenomic_dataset_construction/scripts/trinity_wrapper.py ERR2040261_1.overep_filtered.fq ERR2040261_2.overep_filtered.fq ERR204 20 100 non-stranded /gpfs/ysm/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ clean
-```
-
-To get the `trinity_wrapper.py` script to work I had to add parens, `()`, to a few `print` statements. Here is a quick search-and-replace Vim statement to correct this: `%s/print \(.*\)/print(\1)/c`.
-
-The output from `Trinity` is `/home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR204.Trinity.fasta`.
-
-### 1.3 Transcript filtering and translation
-#### 1.3.1 _de novo_ assembly quality analysis with [`transrate`](http://hibberdlab.com/transrate/)
-
-The `transrate_wrapper.py` script was modified so that the `sys` command that calls `transrate` can find the executable and, again, parens were added around `print` statements.
-
-```bash
-[isg4@farnam Transrate]$ ~/project/apps/transrate-1.0.3-linux-x86_64/transrate --assembly ~/scratch60/P_amilis_genome/Transcriptomics/Trinity/ERR204.Trinity.fasta --left ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right ~/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --threads 20 --output ~/scratch60/P_amilis_genome/Transcriptomics/Transrate/
-
-[ INFO] 2019-03-06 15:00:52 : Contig metrics:
-[ INFO] 2019-03-06 15:00:52 : -----------------------------------
-[ INFO] 2019-03-06 15:00:52 : n seqs                        37166
-[ INFO] 2019-03-06 15:00:52 : smallest                        201
-[ INFO] 2019-03-06 15:00:52 : largest                        9434
-[ INFO] 2019-03-06 15:00:52 : n bases                    30355555
-[ INFO] 2019-03-06 15:00:52 : mean len                     816.76
-[ INFO] 2019-03-06 15:00:52 : n under 200                       0
-[ INFO] 2019-03-06 15:00:52 : n over 1k                     10373
-[ INFO] 2019-03-06 15:00:52 : n over 10k                        0
-[ INFO] 2019-03-06 15:00:52 : n with orf                    14903
-[ INFO] 2019-03-06 15:00:52 : mean orf percent              67.49
-[ INFO] 2019-03-06 15:00:52 : n90                             346
-[ INFO] 2019-03-06 15:00:52 : n70                             751
-[ INFO] 2019-03-06 15:00:52 : n50                            1222
-[ INFO] 2019-03-06 15:00:52 : n30                            1774
-[ INFO] 2019-03-06 15:00:52 : n10                            2720
-[ INFO] 2019-03-06 15:00:52 : gc                             0.44
-[ INFO] 2019-03-06 15:00:52 : bases n                           0
-[ INFO] 2019-03-06 15:45:23 : proportion n                    0.0
-[ INFO] 2019-03-06 15:45:23 : Contig metrics done in 4 seconds
-[ INFO] 2019-03-06 15:45:23 : Calculating read diagnostics...
-[ERROR] 2019-03-06 15:45:30 : Failed to build Snap index
-Welcome to SNAP version 1.0dev.96.
-```
-
-A number of other people have experienced issues with `SNAP` in `transcrate`, for example, [issue #218](https://github.com/blahah/transrate/issues/218). Because `transrate` is not necessary for this pipeline, I'll continue without it. Since we're ultimately mapping these transcripts back to the _P. amilis_ genome, I think we'll be okay without _de novo_ quality control, although it certainly would help.
