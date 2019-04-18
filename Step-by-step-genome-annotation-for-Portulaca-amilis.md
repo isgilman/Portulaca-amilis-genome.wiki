@@ -8,7 +8,7 @@ Many of the genomics tools used for genome annotation are pipelines or wrappers 
 [isg4@farnam ~]$ conda activate genome
 ```
 ## 0. Quality control
-I'm going to try a suite of somewhat redundant quality control packages, most of which focus metrics like contig and gap size and Benchmarking Universal Single Copy Orthologs ([BUSCO](https://busco.ezlab.org)). Many of these same metrics are remeasured in later annotation and prediction steps (e.g. see [Training `Augustus`](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#2421-training-augustus)), but it's useful to recalculate these (in particular BUSCO stats) as our annotation improves. Furthermore, some of these pipelines have installation processes that are major headaches (for me, `circos` was a tough one), while others are simple webservers like [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). So it's good to know if they produce similar results, when possible, if you don't want to go through superfluous installs and configurations.
+I'm going to try a suite of somewhat redundant quality control packages, most of which focus metrics like contig and gap size and Benchmarking Universal Single Copy Orthologs ([BUSCOs](https://busco.ezlab.org)). Many of these same metrics are remeasured in later annotation and prediction steps (e.g. see [Training `Augustus`](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#2421-training-augustus)), but it's useful to recalculate these (in particular BUSCO stats) as our annotation improves. Furthermore, some of these pipelines have installation processes that are major headaches (for me, `circos` was a tough one), while others are simple webservers like [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). So it's good to know if they produce similar results, when possible, if you don't want to go through superfluous installs and configurations.
 
 ### 0.1 [`QUAST`](https://github.com/ablab/quast)
 `QUAST` computes various genome quality metrics about
@@ -1046,12 +1046,14 @@ So it took up most of the time I allotted but didn't strain the memory limits I 
 
 Not all scaffolds will have annotations, so to check out some that do, navigate to your `<project>.maker.output` directory and do `find . -type f -name *.proteins.fasta` to list some places where protein files exist.
 
-Now we need to combine all of the MAKER annotations together using the accessory scripts `gff3_merge` and `fasta_merge`.
+Now we need to combine all of the MAKER annotations together using the accessory scripts `gff3_merge` and `fasta_merge`. Lastly, we'll calculate the number of predicted gene models and the mean length of each.
 ```bash
 [isg4@farnam P_amilis_R1.maker.output]$ gff3_merge -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.gff
 [isg4@farnam P_amilis_R1.maker.output]$ fasta_merge -d P_amilis_R1_master_datastore_index.log
 # This last one creates a .gff without the sequences
 [isg4@farnam P_amilis_R1.maker.output]$ gff3_merge -n -s -d P_amilis_R1_master_datastore_index.log > P_amilis_R1.all.maker.noseq.gff
+[isg4@farnam P_amilis_R1.maker.output]$ cat P_amilis_R1.all.maker.noseq.gff | awk '{ if ($3 == "gene") print $0 }' | awk '{ sum += ($5 - $4) } END { print NR, sum / NR }'
+23893 3661.38
 ```
 
 ###### To do list
@@ -1411,6 +1413,59 @@ As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multip
 
 ```
 
+### 3.0 PEPC fishing trip
+As a quick proof of concept, I'm going to try to pull out the PEPC gene models of _P. amilis_ after the first round of `MAKER` to see if there's anything interesting going on. I'm using the _ppc-1E1_ alignment from [Moore _et al._ (2018)](https://academic.oup.com/sysbio/article/67/3/367/4222382) available on [Data Dryad](https://datadryad.org/resource/doi:10.5061/dryad.7h3f6), which I copied from my local machine to a directory called `PEPC_fishing`. I'm going to use `HMMER` to identify _ppc-1E1_ homologs; see the [manual](http://eddylab.org/software/hmmer/Userguide.pdf), which has a nice tutorial, if you aren't familiar with `HMMER`.
+
+```bash
+[isg4@farnam1 P_amilis_genome]$ mkdir PEPC_fishing
+[isg4@farnam1 P_amilis_genome]$ cd PEPC_fishing/
+[isg4@farnam1 PEPC_fishing]$ module load HMMER
+[isg4@farnam1 PEPC_fishing]$ hmmbuild --dna --cpu 20 ppc1E1.hmm Moore2018_ppc1E1.fasta
+[isg4@farnam1 PEPC_fishing]$ nhmmer --cpu 20 -o ppc1E1.nhmmer.log -A ppc1E1.nhmmer.sto --tblout ppc1E1.nhmmer.tbl ppc1E1.hmm ../Data/portulaca_26Nov2018_oK3Ko.fixed.fasta
+[isg4@farnam1 PEPC_fishing]$ esl-reformat fasta ppc1E1.nhmmer.sto > ppc1E1.nhmmer.fasta
+```
+
+The last line converts the output alignment from `HMMER`, which is in Stockholm format, to `.fasta`. Looking at the tabular output file we can see all of the fragments identified by `HMMER`. Of particular interest is the tabular output, for me: `ppc1E1.nhmmer.tbl`. I'll use this to extract
+
+```bash
+# target name        accession  query name           accession  hmmfrom hmm to  alifrom   ali to  envfrom   env to   sq len strand   E-value  score  bias  description of target
+#------------------- ---------- -------------------- ---------- ------- -------  -------  -------  -------  -------  ------- ------ --------- ------ ----- ---------------------
+Scaffold_4051        -          Moore2018_ppc1E1     -                1     924 25432831 25431908 25432831 25431897 45200182    -      2e-271  908.2   2.2  -
+Scaffold_2366        -          Moore2018_ppc1E1     -                1     924 34168050 34168973 34168050 34168980 41005119    +    3.3e-254  851.2   6.4  -
+Scaffold_2993        -          Moore2018_ppc1E1     -              442     925 30561859 30562342 30561843 30562352 42597560    +    3.6e-120  407.2  12.8  -
+Scaffold_2993        -          Moore2018_ppc1E1     -                1     453 30561016 30561468 30561016 30561486 42597560    +    1.8e-113  385.0   4.5  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              123     570  7132021  7131574  7132026  7131554 44979772    -    2.3e-112  381.4   3.6  -
+Scaffold_4051        -          Moore2018_ppc1E1     -              918    1311 25430578 25430185 25430598 25430165 45200182    -    1.3e-103  352.4   3.2  -
+Scaffold_2993        -          Moore2018_ppc1E1     -              899    1310 30563020 30563427 30563000 30563448 42597560    +     6.6e-98  333.5   3.6  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              558     925  7131348  7130981  7131368  7130974 44979772    -     1.4e-97  332.4   4.9  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              917    1310  7130313  7129918  7130333  7129898 44979772    -     3.3e-91  311.3   2.8  -
+Scaffold_2366        -          Moore2018_ppc1E1     -              919    1311 34169476 34169868 34169456 34169888 41005119    +     1.8e-89  305.5   3.4  -
+Scaffold_4051        -          Moore2018_ppc1E1     -             1307    1575 25429733 25429455 25429755 25429455 45200182    -     2.1e-56  196.0   0.5  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              670    1432 28272928 28272163 28272950 28272137 44979772    -     5.4e-54  188.0   2.3  -
+Scaffold_2366        -          Moore2018_ppc1E1     -             1305    1573 34169963 34170244 34169942 34170246 41005119    +     6.8e-52  181.1   0.7  -
+Scaffold_1695        -          Moore2018_ppc1E1     -             1282    1574  7128984  7128689  7129006  7128688 44979772    -     5.2e-50  174.9   4.1  -
+Scaffold_2993        -          Moore2018_ppc1E1     -             1287    1574 30565253 30565523 30565233 30565524 42597560    +     4.7e-47  165.0   3.1  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              474     681 28274334 28274127 28274356 28274112 44979772    -     1.3e-32  117.2   3.9  -
+Scaffold_1695        -          Moore2018_ppc1E1     -               51     201 28275858 28275708 28275878 28275690 44979772    -     5.4e-13   52.2   4.1  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              364     482 28274719 28274589 28274740 28274585 44979772    -        0.15   14.3   3.8  -
+Scaffold_2366        -          Moore2018_ppc1E1     -             1103    1244  4965024  4965152  4964998  4965179 41005119    +        0.34   13.1   1.8  -
+Scaffold_1695        -          Moore2018_ppc1E1     -              217     302 28275610 28275525 28275630 28275505 44979772    -        0.46   12.7   2.1  -
+Scaffold_2225        -          Moore2018_ppc1E1     -              312     406 37757920 37758033 37757900 37758054 45464428    +         1.6   11.0   0.0  -
+Scaffold_2366        -          Moore2018_ppc1E1     -             1105    1244  4919761  4919887  4919739  4919914 41005119    +         2.5   10.3   2.3  -
+```
+
+This shows the scaffold the fragment was identified on, where the alignment start
+
+Another way of pulling out the _ppc-1E1_ homologs are to check the `.gff` from `MAKER` for regions annotated with _Arabidopsis thaliana_ _ppc1_. I searched for phosphoenolpyruvate carboxylase on [EnsemblPlants](http://plants.ensembl.org/Arabidopsis_thaliana/Gene/Summary?db=core;g=AT1G53310;r=1:19883935-19888413) and found the protein annotation `AT1G53310`.
+
+
+On local machine
+
+```bash
+pip3 install pyGenomeTracks
+```
+
+
 ## Big to dos
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
@@ -1421,6 +1476,7 @@ As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multip
 ## Appendix
 ### A1: References
 - [Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)
+-
 
 ##### To do list
 - Gather references and format them appropriately
