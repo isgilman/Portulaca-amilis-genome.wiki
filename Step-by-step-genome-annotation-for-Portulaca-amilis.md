@@ -1,4 +1,4 @@
-# _Portulaca amilis_ genome project
+gauge# _Portulaca amilis_ genome project
 In this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
 
 Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Appendix](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`. As always, _actually reading_ any `README` and/or `INSTALL` files goes a long, long way.
@@ -1465,8 +1465,212 @@ On local machine
 pip3 install pyGenomeTracks
 ```
 
+## 4 Genome annotation with Funannotate
+### 4.0 Installation
 
-## Big to dos
+Zack has had some success with Funnannotate, and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
+
+```bash
+(base) [isg4@c20n07 ~]$ unset PERL5LIB
+(base) [isg4@c20n07 ~]$ module unload all
+(base) [isg4@c20n07 ~]$ export PATH=/home/isg4/miniconda2/bin:/home/isg4/miniconda2/condabin:/gpfs/ysm/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/isg4/.local/bin:/gpfs/ysm/home/isg4/.linuxbrew/bin
+(base) [isg4@c20n07 ~]$ export YCRC_CONDA_ENVS_PATH=${HOME}/.ycrc/envs
+(base) [isg4@c20n07 ~]$ export CONDA_ENVS_PATH=$YCRC_CONDA_ENVS_PATH:$CONDA_ENVS_PATH
+(base) [isg4@c20n07 ~]$ mkdir -p $YCRC_CONDA_ENVS_PATH
+(base) [isg4@c20n07 ~]$ conda create -yn funannotate python=2.7 numpy pandas scipy matplotlib seaborn natsort scikit-learn psutil biopython requests
+(base) [isg4@c20n07 ~]$ conda activate funannotate
+(funannotate) [isg4@c20n07 ~]$ conda install -yc bioconda augustus \
+                             trinity \
+                             bedtools \
+                             blast \
+                             blat \
+                             bowtie2 \
+                             diamond \
+                             eggnog-mapper \
+                             exonerate \
+                             fisher \
+                             gmap \
+                             goatools \
+                             hisat2 \
+                             hmmer \
+                             infernal \
+                             kallisto \
+                             minimap2 \
+                             mummer \
+                             perl-bioperl \
+                             perl-carp \
+                             perl-clone \
+                             perl-data-dumper \
+                             perl-db-file \
+                             perl-dbd-mysql \
+                             perl-dbd-sqlite \
+                             perl-file-which \
+                             perl-getopt-long \
+                             perl-hash-merge \
+                             perl-json \
+                             perl-parallel-forkmanager \
+                             perl-pod-usage \
+                             perl-scalar-util-numeric \
+                             raxml \
+                             rmblast \
+                             samtools \
+                             stringtie \
+                             tbl2asn \
+                             trimal \
+                             trnascan-se \
+                             ucsc-pslcdnafilter\
+
+(funannotate) [isg4@c15n02 envs]$ conda install -c conda-forge gcc_linux-64     
+(funannotate) [isg4@c20n07 ~]$ conda install -yc etetoolkit ete3 ete_toolchain
+(funannotate) [isg4@c20n07 ~]$ conda install --override-channels -yc bioconda --no-deps 'mafft=7.*'
+#(funannotate) [isg4@c20n07 ~]$ conda install -c bioconda perl-app-cpanminus
+(funannotate) [isg4@c20n07 ~]$ cpanm Logger::Simple \
+                                    Thread::Queue \
+                                    threads \
+                                    threads::shared
+```
+
+**Currently having an issue installing `threads` and `threads::shared` concerning an inability for the `Makefile` to find a C compiler. A ticket was started with the YCRC**
+
+```bash
+(funannotate) [isg4@c20n07 ~]$ export DEPS_DIR="${CONDA_PREFIX}/funannotate_deps"
+(funannotate) [isg4@c20n07 ~]$ mkdir -p $DEPS_DIR
+# FASTA36
+(funannotate) [isg4@c20n07 ~]$ cd $DEPS_DIR
+(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/wrpearson/fasta36/releases/download/fasta-v36.3.8g/fasta-36.3.8g-linux64.tar.gz && \
+                                              tar xf fasta-36.3.8g-linux64.tar.gz && rm fasta-36.3.8g-linux64.tar.gz && \
+                                              mv fasta-36.3.8g fasta-36
+(funannotate) [isg4@c20n07 fasta-36]$ for prog in ./*36
+                                      do
+                                        ln -s $prog ${prog/36/}
+                                      done
+(funannotate) [isg4@c20n07 fasta-36]$ cd $DEPS_DIR
+# EVidencemodeler
+(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/nextgenusfs/EVidenceModeler/archive/0.1.3.tar.gz && \
+                                              tar xf 0.1.3.tar.gz && rm 0.1.3.tar.gz && \
+                                              mv EVidenceModeler-0.1.3 evidencemodeler
+# PASA                                            
+(funannotate) [isg4@c20n07 funannotate_deps]$ cd $DEPS_DIR
+(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/PASApipeline/PASApipeline/archive/pasa-v2.2.0.tar.gz && \
+                                              tar xf pasa-v2.2.0.tar.gz && rm pasa-v2.2.0.tar.gz && \
+                                              mv PASApipeline-pasa-v2.2.0 PASApipeline && cd PASApipeline && make clean && make
+```
+I received a number of warnings after the `PASA` install but it appears to have finished installing fine. Now, head over to the [GeneMark download page](http://exon.gatech.edu/GeneMark/license_download.cgi) and grab `gm_et_linux_64.tar`, or whatever version you need for your operating system, and the respective key (for me, `gm_key_64.gz`). Then, move the tarball to the dependency directory and unpack it. Finally, unzip and move the new key into the `gmes_petap` directory after unpacking.
+
+```bash
+(funannotate) [isg4@c20n07 funannotate_deps]$ tar xf gm_et_linux_64.tar --strip-components=1
+(funannotate) [isg4@c20n07 funannotate_deps]$ gunzip -c gm_key_64.gz > gmes_petap/gm_key_64
+```
+
+Now we'll clone `funannotate` and update the activate/deactivate scripts to include path variables that we'll need.
+
+```bash
+(funannotate) [isg4@c20n07 PASApipeline]$ cd $CONDA_PREFIX
+(funannotate) [isg4@c20n07 funannotate]$ git clone -b 1.5.1 https://github.com/nextgenusfs/funannotate.git
+(funannotate) [isg4@c20n07 funannotate]$ cat << EOF > $CONDA_PREFIX/etc/conda/activate.d/00-funnanotate_activate.sh
+export PRE_FUN_PATH=$PATH
+export PATH=$CONDA_PREFIX/funannotate:$DEPS_DIR/fasta-36/bin:$DEPS_DIR/PASApipeline:$DEPS_DIR/gmes_petap:$DEPS_DIR/evidencemodeler:$CONDA_PREFIX/bin/ete3_apps/bin:$PATH
+export GENEMARK_PATH=$DEPS_DIR/gmes_petap
+export PASAHOME=$DEPS_DIR/PASApipeline
+export EVM_HOME=$DEPS_DIR/evidencemodeler
+export BAMTOOLS_PATH=$CONDA_PREFIX/bin
+export TRINITYHOME=$CONDA_PREFIX/opt/trinity-2.6.6
+EOF
+(funannotate) [isg4@farnam2 funannotate]$ cat << EOF > $CONDA_PREFIX/etc/conda/deactivate.d/00-funnanotate_deactitvate.sh
+PATH=$PRE_FUN_PATH
+unset GENEMARK_PATH
+unset PASAHOME
+unset EVM_HOME
+unset BAMTOOLS_PATH
+unset TRINITYHOME
+unset GENEMARK_PATH
+EOF
+(funannotate) [isg4@farnam2 funannotate]$ chmod +x $CONDA_PREFIX/etc/conda/activate.d/00-funnanotate_activate.sh $CONDA_PREFIX/etc/conda/deactivate.d/00-funnanotate_deactitvate.sh
+```
+
+ For some reason, this envirnoment has no name associated with it (check using `conda env list`) so I can't just use `conda activate funannotate`, Instead, to reactivate I use the following.
+
+```bash
+(base) [isg4@farnam2 ~]$ cd /home/isg4/.ycrc/envs
+(base) [isg4@farnam2 envs]$ source activate funannotate/
+```
+
+### 4.1 Downloading the data (again)
+I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds and such each on in the process. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_FUNannotate`, unless otherwise noted.
+```bash
+(funannotate) [isg4@c15n09 scratch60]$ mkdir Pamilis_FUNannotate
+(funannotate) [isg4@c15n09 scratch60]$ cd Pamilis_FUNannotate/
+(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ mkdir data
+```
+
+Dovetail includes this description of files in `manifest.txt`.
+
+**The data**
+Portulaca Manifest
+November 26, 2018
+
+- `portulaca_26Nov2018_oK3Ko.fasta.gz`
+  - FASTA file containing the final Hirise scaffolds.
+- `portulaca_26Nov2018_oK3Ko.input_breaks.txt`
+  - Tab-delimited table describing positions of breaks made in the input assembly scaffolds. Follows the same format as the table file described below.
+- `portulaca_26Nov2018_oK3Ko.report.pdf`
+  - Hirise scaffolding report, contains Dovetail library insert distribution(s), and contiguity plots and statistics for the input and output assemblies.
+- `portulaca_26Nov2018_oK3Ko.table.txt`
+  - Tab-delimited table describing positions of input assembly scaffolds in the Hirise scaffolds. The table has the following format:
+      1. HiRise scaffold name
+      2. Input sequence name
+      3. Starting base (zero-based) of the input sequence
+      4. Ending base of the input sequence
+      5. Strand (- or +) of the input sequence in the scaffold
+      6. Starting base (zero-based) in the HiRise scaffold
+      7. Ending base in the HiRise scaffold
+
+      where '-' in the strand column indicates that the sequence is reverse complemented relative to the input assembly.
+
+However they failed to include our raw `fastq` files (which I'm following up on), and also include sorted `bam` files of the Hi-C data (`lib_002.sorted.md.bam`). To make the file names more clear, I renamed some of them.
+
+```bash
+(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ cd data
+(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ rename "portulaca_26Nov2018_oK3Ko" "Pamilis_Final_HiRise" *
+(funannotate) [isg4@farnam2 data]$ gunzip *.gz
+```
+
+### 4.2 Purging haplotigs
+From the `purge_haplotigs` [site](https://bitbucket.org/mroachawri/purge_haplotigs):
+>**The problem**
+Some parts of a genome may have a very high degree of heterozygosity.
+This causes contigs for both haplotypes of that part of the genome to be assembled as separate primary contigs, rather than as a contig and an associated haplotig.
+This can be an issue for downstream analysis whether you're working on the haploid or phased-diploid assembly.
+**The solution**
+Identify pairs of contigs that are syntenic and move one of them to the haplotig 'pool'.
+
+I'm not sure how Dovetail did this during the assembly process, but the previous run-through of `MAKER` produced sensible result, so I'm not overly concerned with the downstream influence heterozygosity, especially since _P. amilis_ is highly [cleistogamous](https://en.wikipedia.org/wiki/Cleistogamy). Regardless, it would be ideal to understand the degree of heterozygosity and to separate haplotigs.
+
+**Installation**
+We've already installed `BEDTools` and `SAMTools`, which just leaves [`Minimap2`](https://github.com/lh3/minimap2), [`MUMmer`](https://github.com/mummer4/mummer), and some `perl` modules.
+
+
+
+### 4.3 Quality and completeness assessment
+* QUAST and BUSCO
+
+### 4.4 Repeat modeling, classification, and masking
+* Repeat Modeler and TEClass with Dfam 3.0
+* RepeatMasker
+* ProcessRepeats
+
+### 4.5 Extracting high quality gene models
+* PASA pipeline
+
+### 4.6 Training _ab initio_ gene predictors
+* Augustus
+* SNAP
+* GeneMark-ET (GeneMark for eukaryotes using RNAseq to supervise)
+
+### 4.7
+
+
+### Big to dos
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
   - See [Zao and Schranz (2019)](https://www.pnas.org/content/116/6/2165)
