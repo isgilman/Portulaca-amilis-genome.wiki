@@ -456,13 +456,16 @@ Lastly, we need to configure `RepeatMasker` once all the dependencies are instal
 
 **[RepeatModeler](http://www.repeatmasker.org/RepeatModeler/)** | [GitHub](https://github.com/rmhubley/RepeatModeler)
 `RepeatModeler` also has some dependencies we'll need to install but first we'll clone it from GitHub.
+
 ```bash
 [isg4@farnam ~]$ cd $APPS
 [isg4@farnam ~]$ git clone https://github.com/rmhubley/RepeatModeler.git
 ```
+
 `Version: 1.0.11`
 Now to the dependencies.
 - `RECON` (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
+
 ```bash
 [isg4@farnam apps]$ curl -O http://www.repeatmasker.org/RepeatModeler/RECON-1.08.tar.gz
 [isg4@farnam apps]$ gunzip RECON-1.08.tar.gz
@@ -470,21 +473,25 @@ Now to the dependencies.
 [isg4@farnam RECON-1.08]$ make
 [isg4@farnam RECON-1.08]$ make install
 ```
+
 `Version: 1.08`
 
 - `RepeatScout` (available at [RepeatModeler](http://www.repeatmasker.org/RepeatModeler/))
+
+```bash
 [isg4@farnam apps]$ curl -O http://www.repeatmasker.org/RepeatScout-1.0.5.tar.gz
 [isg4@farnam apps]$ gunzip RepeatScout-1.0.5.tar.gz
 [isg4@farnam apps]$ cd RepeatScout-1
 [isg4@farnam RepeatScout-1]$ make
 `Version: 1.0.5`
+```
 
 Now we're ready to build a repeat database using the _P. amilis_ genome.
+
 ```bash
 [isg4@farnam RepeatModeler]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../Data/portulaca_26Nov2018_oK3Ko.fasta
-
 >>> Building database Portulaca_amilis:
->>>  Adding ../Data/portulaca_26Nov2018_oK3Ko.fasta to database
+>>> Adding ../Data/portulaca_26Nov2018_oK3Ko.fasta to database
 >>> Number of sequences (bp) added to database: 4053 ( 403885173 bp )
 ```
 
@@ -506,6 +513,7 @@ Next, as a batch job, run RepeatModeler using the `Portulaca_amilis` database.
 ```
 
 Here is the tail end of the resulting output:
+
 ```BashDiscovery complete: 2130 families found
 Classifying Repeats...
 RepeatClassifier Version open-1.0.11
@@ -1468,154 +1476,57 @@ pip3 install pyGenomeTracks
 ## 4 Genome annotation with Funannotate
 ### 4.0 Installation
 
-Zack has had some success with Funnannotate, and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
+Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
+
+**Update:** I was having some weird issues trying to install `threads`, below, and [here](https://superuser.com/questions/1431425/cpanm-no-c-compiler-found-to-build-module) for more information.
 
 ```bash
-(base) [isg4@c20n07 ~]$ unset PERL5LIB
-(base) [isg4@c20n07 ~]$ module unload all
-(base) [isg4@c20n07 ~]$ export PATH=/home/isg4/miniconda2/bin:/home/isg4/miniconda2/condabin:/gpfs/ysm/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/isg4/.local/bin:/gpfs/ysm/home/isg4/.linuxbrew/bin
-(base) [isg4@c20n07 ~]$ export YCRC_CONDA_ENVS_PATH=${HOME}/.ycrc/envs
-(base) [isg4@c20n07 ~]$ export CONDA_ENVS_PATH=$YCRC_CONDA_ENVS_PATH:$CONDA_ENVS_PATH
-(base) [isg4@c20n07 ~]$ mkdir -p $YCRC_CONDA_ENVS_PATH
-(base) [isg4@c20n07 ~]$ conda create -yn funannotate python=2.7 numpy pandas scipy matplotlib seaborn natsort scikit-learn psutil biopython requests
-(base) [isg4@c20n07 ~]$ conda activate funannotate
-(funannotate) [isg4@c20n07 ~]$ conda install -yc bioconda augustus \
-                             trinity \
-                             bedtools \
-                             blast \
-                             blat \
-                             bowtie2 \
-                             diamond \
-                             eggnog-mapper \
-                             exonerate \
-                             fisher \
-                             gmap \
-                             goatools \
-                             hisat2 \
-                             hmmer \
-                             infernal \
-                             kallisto \
-                             minimap2 \
-                             mummer \
-                             perl-bioperl \
-                             perl-carp \
-                             perl-clone \
-                             perl-data-dumper \
-                             perl-db-file \
-                             perl-dbd-mysql \
-                             perl-dbd-sqlite \
-                             perl-file-which \
-                             perl-getopt-long \
-                             perl-hash-merge \
-                             perl-json \
-                             perl-parallel-forkmanager \
-                             perl-pod-usage \
-                             perl-scalar-util-numeric \
-                             raxml \
-                             rmblast \
-                             samtools \
-                             stringtie \
-                             tbl2asn \
-                             trimal \
-                             trnascan-se \
-                             ucsc-pslcdnafilter\
-
-(funannotate) [isg4@c15n02 envs]$ conda install -c conda-forge gcc_linux-64     
-(funannotate) [isg4@c20n07 ~]$ conda install -yc etetoolkit ete3 ete_toolchain
-(funannotate) [isg4@c20n07 ~]$ conda install --override-channels -yc bioconda --no-deps 'mafft=7.*'
-#(funannotate) [isg4@c20n07 ~]$ conda install -c bioconda perl-app-cpanminus
-(funannotate) [isg4@c20n07 ~]$ cpanm Logger::Simple \
-                                    Thread::Queue \
-                                    threads \
-                                    threads::shared
+(funannotate) [isg4@c20n07 ~]$ cpanm threads threads::shared
 ```
 
-**Currently having an issue installing `threads` and `threads::shared` concerning an inability for the `Makefile` to find a C compiler. A ticket was started with the YCRC**
-
-```bash
-(funannotate) [isg4@c20n07 ~]$ export DEPS_DIR="${CONDA_PREFIX}/funannotate_deps"
-(funannotate) [isg4@c20n07 ~]$ mkdir -p $DEPS_DIR
-# FASTA36
-(funannotate) [isg4@c20n07 ~]$ cd $DEPS_DIR
-(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/wrpearson/fasta36/releases/download/fasta-v36.3.8g/fasta-36.3.8g-linux64.tar.gz && \
-                                              tar xf fasta-36.3.8g-linux64.tar.gz && rm fasta-36.3.8g-linux64.tar.gz && \
-                                              mv fasta-36.3.8g fasta-36
-(funannotate) [isg4@c20n07 fasta-36]$ for prog in ./*36
-                                      do
-                                        ln -s $prog ${prog/36/}
-                                      done
-(funannotate) [isg4@c20n07 fasta-36]$ cd $DEPS_DIR
-# EVidencemodeler
-(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/nextgenusfs/EVidenceModeler/archive/0.1.3.tar.gz && \
-                                              tar xf 0.1.3.tar.gz && rm 0.1.3.tar.gz && \
-                                              mv EVidenceModeler-0.1.3 evidencemodeler
-# PASA                                            
-(funannotate) [isg4@c20n07 funannotate_deps]$ cd $DEPS_DIR
-(funannotate) [isg4@c20n07 funannotate_deps]$ wget https://github.com/PASApipeline/PASApipeline/archive/pasa-v2.2.0.tar.gz && \
-                                              tar xf pasa-v2.2.0.tar.gz && rm pasa-v2.2.0.tar.gz && \
-                                              mv PASApipeline-pasa-v2.2.0 PASApipeline && cd PASApipeline && make clean && make
-```
-I received a number of warnings after the `PASA` install but it appears to have finished installing fine. Now, head over to the [GeneMark download page](http://exon.gatech.edu/GeneMark/license_download.cgi) and grab `gm_et_linux_64.tar`, or whatever version you need for your operating system, and the respective key (for me, `gm_key_64.gz`). Then, move the tarball to the dependency directory and unpack it. Finally, unzip and move the new key into the `gmes_petap` directory after unpacking.
-
-```bash
-(funannotate) [isg4@c20n07 funannotate_deps]$ tar xf gm_et_linux_64.tar --strip-components=1
-(funannotate) [isg4@c20n07 funannotate_deps]$ gunzip -c gm_key_64.gz > gmes_petap/gm_key_64
-```
-
-Now we'll clone `funannotate` and update the activate/deactivate scripts to include path variables that we'll need.
-
-```bash
-(funannotate) [isg4@c20n07 PASApipeline]$ cd $CONDA_PREFIX
-(funannotate) [isg4@c20n07 funannotate]$ git clone -b 1.5.1 https://github.com/nextgenusfs/funannotate.git
-(funannotate) [isg4@c20n07 funannotate]$ cat << EOF > $CONDA_PREFIX/etc/conda/activate.d/00-funnanotate_activate.sh
-export PRE_FUN_PATH=$PATH
-export PATH=$CONDA_PREFIX/funannotate:$DEPS_DIR/fasta-36/bin:$DEPS_DIR/PASApipeline:$DEPS_DIR/gmes_petap:$DEPS_DIR/evidencemodeler:$CONDA_PREFIX/bin/ete3_apps/bin:$PATH
-export GENEMARK_PATH=$DEPS_DIR/gmes_petap
-export PASAHOME=$DEPS_DIR/PASApipeline
-export EVM_HOME=$DEPS_DIR/evidencemodeler
-export BAMTOOLS_PATH=$CONDA_PREFIX/bin
-export TRINITYHOME=$CONDA_PREFIX/opt/trinity-2.6.6
-EOF
-(funannotate) [isg4@farnam2 funannotate]$ cat << EOF > $CONDA_PREFIX/etc/conda/deactivate.d/00-funnanotate_deactitvate.sh
-PATH=$PRE_FUN_PATH
-unset GENEMARK_PATH
-unset PASAHOME
-unset EVM_HOME
-unset BAMTOOLS_PATH
-unset TRINITYHOME
-unset GENEMARK_PATH
-EOF
-(funannotate) [isg4@farnam2 funannotate]$ chmod +x $CONDA_PREFIX/etc/conda/activate.d/00-funnanotate_activate.sh $CONDA_PREFIX/etc/conda/deactivate.d/00-funnanotate_deactitvate.sh
-```
-
- For some reason, this envirnoment has no name associated with it (check using `conda env list`) so I can't just use `conda activate funannotate`, Instead, to reactivate I use the following.
-
-```bash
-(base) [isg4@farnam2 ~]$ cd /home/isg4/.ycrc/envs
-(base) [isg4@farnam2 envs]$ source activate funannotate/
-```
+So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working. In the future we'll hopefully have a `conda` environment that is easily accessible. For now, I'll go ahead with `conda activate super_funannotate`.
 
 ### 4.1 Downloading the data (again)
 I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds and such each on in the process. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_FUNannotate`, unless otherwise noted.
 ```bash
-(funannotate) [isg4@c15n09 scratch60]$ mkdir Pamilis_FUNannotate
-(funannotate) [isg4@c15n09 scratch60]$ cd Pamilis_FUNannotate/
-(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ mkdir data
+(super_funannotate) [isg4@c15n09 scratch60]$ mkdir Pamilis_FUNannotate
+(super_funannotate) [isg4@c15n09 scratch60]$ cd Pamilis_FUNannotate/
+(super_funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ mkdir data
 ```
 
-Dovetail includes this description of files in `manifest.txt`.
+After adding all the files, here is what `data` contains.
+
+```bash
+(super_funannotate) [isg4@farnam1 data]$ ls -lah
+  36G Apr 30  2018 DTG-SG-110_R1_001.fastq.gz
+  39G Apr 30  2018 DTG-SG-110_R2_001.fastq.gz
+  32G May  2  2018 DTG-SG-112-NS_S1_R1_001.fastq.gz
+  33G May  2  2018 DTG-SG-112-NS_S1_R2_001.fastq.gz
+  30G Apr 22 14:21 lib_001.sorted.md.bam
+  53G Apr 22 14:26 lib_002.sorted.md.bam
+ 1.3K Apr 22 10:43 manifest.txt
+  181 Apr 22 10:43 md5sums.txt
+ 390M Apr 22 10:43 Pamilis_denovo.fasta
+ 1.7K Apr 22 10:43 Pamilis_denovo.input_breaks.txt
+ 1.4M Apr 22 10:43 Pamilis_denovo.table.txt
+ 390M Apr 22 10:43 Pamilis_Final_HiRise.fasta
+ 2.4K Apr 22 10:43 Pamilis_Final_HiRise.input_breaks.txt
+ 321K Apr 22 10:43 Pamilis_Final_HiRise.table.txt
+```
+
+Dovetail includes this description of some files in `manifest.txt`.
 
 **The data**
 Portulaca Manifest
 November 26, 2018
 
-- `portulaca_26Nov2018_oK3Ko.fasta.gz`
+- `Pamilis_Final_HiRise.fasta.gz`
   - FASTA file containing the final Hirise scaffolds.
-- `portulaca_26Nov2018_oK3Ko.input_breaks.txt`
+- `Pamilis_Final_HiRise.input_breaks.txt`
   - Tab-delimited table describing positions of breaks made in the input assembly scaffolds. Follows the same format as the table file described below.
-- `portulaca_26Nov2018_oK3Ko.report.pdf`
+- `Pamilis_Final_HiRise.report.pdf`
   - Hirise scaffolding report, contains Dovetail library insert distribution(s), and contiguity plots and statistics for the input and output assemblies.
-- `portulaca_26Nov2018_oK3Ko.table.txt`
+- `Pamilis_Final_HiRise.table.txt`
   - Tab-delimited table describing positions of input assembly scaffolds in the Hirise scaffolds. The table has the following format:
       1. HiRise scaffold name
       2. Input sequence name
@@ -1627,35 +1538,231 @@ November 26, 2018
 
       where '-' in the strand column indicates that the sequence is reverse complemented relative to the input assembly.
 
-However they failed to include our raw `fastq` files (which I'm following up on), and also include sorted `bam` files of the Hi-C data (`lib_002.sorted.md.bam`). To make the file names more clear, I renamed some of them.
+Note that I changed the original file names to make them more discernible for what they contain with `rename "portulaca_26Nov2018_oK3Ko" "Pamilis_Final_HiRise" *`. The files they did not explain in `manifest.txt` are
+
+- `lib_001.sorted.md.bam`
+  - Sorted `bam` file of the original reads
+- `lib_002.sorted.md.bam`
+  - Sorted `bam` file of the HiRise reads
+- `md5sums.txt`
+  - Hash table for `lib_001.sorted.md.bam`, `lib_002.sorted.md.bam`, and `Pamilis_Final_HiRise.fasta.gz`
+
+Unfortunately, my `bam` files contain references to the original scaffold names (which I changed because they were cumbersome and upsetting `Augustus`). I'll have to either change them in the file or generate new `bam` files.
+
+### 4.2 Reducing low quality and redundant information
+I've taken excerps from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
+
+**Problems**
+- `funannotate`: When working with haploid assemblies, sometimes you want to remove some repetitive contigs that are contained in other scaffolds of the assembly. If the repeats are indeed unique, then we want to keep them in the assembly.
+- `referee`: Modern genome sequencing technologies provide a succinct measure of quality at each position in every read, however all of this information is lost in the assembly process.
+- `purge_haplotigs`: Some parts of a genome may have a very high degree of heterozygosity. This causes contigs for both haplotypes of that part of the genome to be assembled as separate primary contigs, rather than as a contig and an associated haplotig. This can be an issue for downstream analysis whether you're working on the haploid or phased-diploid assembly.
+**Solutions**
+- `funannotate`: Use a “leave one out” method (minimap2 or mummer (nucmer)), where the the shortest contigs/scaffolds are aligned to the rest of the assembly to determine if it is repetitive.
+- `referee`: Calculate the likelihoods of base calls from a pileup file to score and correct sites in the assembly.
+- `purge_haplotigs`: Identify pairs of contigs that are syntenic and move one of them to the haplotig 'pool'.
+
+I'm not sure how Dovetail did this during the assembly process, but the previous run-through of `MAKER` produced sensible results, so I'm not overly concerned with the downstream influence heterozygosity, especially since _P. amilis_ is highly [cleistogamous](https://en.wikipedia.org/wiki/Cleistogamy). Regardless, it would be ideal to understand the degree of heterozygosity, correct base calls, and separate haplotigs.
+
+#### 4.2.1 Method 1: Using `funannotate`
+In my `data` directory I ran the follow batch file. _Note that_ `funannotate-contig_cleaner.py` _had to be edited to allow multithreading_ `minimap2`_. Threads are hard coded to 12 here._
 
 ```bash
-(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ cd data
-(funannotate) [isg4@c15n09 Pamilis_FUNannotate]$ rename "portulaca_26Nov2018_oK3Ko" "Pamilis_Final_HiRise" *
-(funannotate) [isg4@farnam2 data]$ gunzip *.gz
+#!/bin/bash
+#SBATCH --job-name=funannotate_clean
+#SBATCH --time=120:00:00
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=12
+#SBATCH --ntasks=1
+#SBATCH --partition=general
+#SBATCH --mem=60G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=funannotate_clean-%j.out
+#SBATCH --error=funannotate_clean-%j.err
+
+funannotate clean --input Pamilis_Final_HiRise.fasta --out Pamilis_Final_HiRise.clean.fasta
 ```
 
-### 4.2 Purging haplotigs
-From the `purge_haplotigs` [site](https://bitbucket.org/mroachawri/purge_haplotigs):
->**The problem**
-Some parts of a genome may have a very high degree of heterozygosity.
-This causes contigs for both haplotypes of that part of the genome to be assembled as separate primary contigs, rather than as a contig and an associated haplotig.
-This can be an issue for downstream analysis whether you're working on the haploid or phased-diploid assembly.
-**The solution**
-Identify pairs of contigs that are syntenic and move one of them to the haplotig 'pool'.
+Next I used the sort and rename function of `funannotate` to rename scaffolds that have names that make `Augustus` unhappy and sort scaffolds by size. Then, to keep track of which files were generated by which steps, I put all of the `clean`-related files into a directory called `CLEAN`
+```bash
+(super_funannotate) [isg4@c20n01 data]$ funannotate sort -b scaffold -i Pamilis_Final_HiRise.clean.fasta -o Pamilis_Final_HiRise.clean.sorted.fasta
+(super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ mkdir -p ../CLEAN
+(super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ mv data/*clean* ../CLEAN
+```
 
-I'm not sure how Dovetail did this during the assembly process, but the previous run-through of `MAKER` produced sensible result, so I'm not overly concerned with the downstream influence heterozygosity, especially since _P. amilis_ is highly [cleistogamous](https://en.wikipedia.org/wiki/Cleistogamy). Regardless, it would be ideal to understand the degree of heterozygosity and to separate haplotigs.
+#### 4.2.2 Method 2: Using `referee`
+First I'll clone `referee` to my applications, grab `bwa` from Anaconda, and then move to a new directory. Note that we already have a `.fai` file (made in Step 1 of Referee walkthrough) from the above `funannotate clean` step.
 
-**Installation**
-We've already installed `BEDTools` and `SAMTools`, which just leaves [`Minimap2`](https://github.com/lh3/minimap2), [`MUMmer`](https://github.com/mummer4/mummer), and some `perl` modules.
+```bash
+(super_funannotate) [isg4@c14n11 Pamilis_FUNannotate]$ cd ~/project/apps/
+(super_funannotate) [isg4@c14n11 apps]$ git clone https://github.com/gwct/referee.git
+(super_funannotate) [isg4@c14n11 apps]$ conda install -c bioconda bwa
+(super_funannotate) [isg4@c14n11 apps]$ cd ~/scratch60/Pamilis_FUNannotate
+(super_funannotate) [isg4@c14n11 Pamilis_FUNannotate]$ mkdir Referee
+```
 
+To keep analyses using the same set of scaffold names, I'm going to use the cleaned and sorted genome scaffolds (`Pamilis_Final_HiRise.clean.sorted.fasta`) for `referee`.
+
+```bash
+(super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ cp CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta Referee/
+(super_funannotate) [isg4@c14n11 Pamilis_FUNannotate]$ cd Referee
+```
+
+Then I did the indexing and mapping in a batch file because it's relatively time consuming.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=bwa_mem
+#SBATCH --time=120:00:00
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=20
+#SBATCH --ntasks=1
+#SBATCH --partition=general
+#SBATCH --mem=120G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=bwa_mem-%j.out
+#SBATCH --error=bwa_mem-%j.err
+
+bwa index Pamilis_Final_HiRise.clean.sorted.fasta
+bwa mem Pamilis_Final_HiRise.clean.sorted.fasta ../data/DTG-SG-112-NS_S1_R1_001.fastq ../data/DTG-SG-112-NS_S1_R2_001.fastq > Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam
+```
+
+The resulting `.sam` file was over 300Gb! Now to prepare the `.bam` file. Checking out the contents of the `.sam`
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 Referee]$ head Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam
+@SQ	SN:scaffold_1	LN:53436919
+@SQ	SN:scaffold_2	LN:45464428
+@SQ	SN:scaffold_3	LN:45200182
+@SQ	SN:scaffold_4	LN:44979772
+@SQ	SN:scaffold_5	LN:42597560
+@SQ	SN:scaffold_6	LN:42146318
+@SQ	SN:scaffold_7	LN:41375687
+@SQ	SN:scaffold_8	LN:41005119
+@SQ	SN:scaffold_9	LN:39183218
+@SQ	SN:scaffold_10	LN:560248
+```
+
+it looks like it's properly formatted (first line doesn't start with `@HQ`), I'll go ahead with the conversion.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 Referee]$ samtools view -b Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam > Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
+```
+
+
+#### 4.2.3 Method 3: Using `purge_haplotigs`
+Following the `purge_haplotigs` walkthrough, I'll create a new `conda` environment so that I don't interfere with the `funannotate` environment.
+
+```bash
+(super_funannotate) [isg4@c20n01 data]$ conda activate base
+(base) [isg4@c20n01 data]$ conda create -n purge_haplotigs
+(base) [isg4@c20n01 data]$ conda activate purge_haplotigs
+(purge_haplotigs) [isg4@c20n01 data]$ conda config --add channels defaults
+(purge_haplotigs) [isg4@c20n01 data]$ conda config --add channels bioconda
+(purge_haplotigs) [isg4@c20n01 data]$ conda config --add channels conda-forge
+(purge_haplotigs) [isg4@c20n01 data]$ conda install purge_haplotigs
+```
 
 
 ### 4.3 Quality and completeness assessment
 * QUAST and BUSCO
 
 ### 4.4 Repeat modeling, classification, and masking
-* Repeat Modeler and TEClass with Dfam 3.0
+Ben had installed `RepeatModler`, `RepeatMasker`, and dependencies with Dfam 2.0, so first I updated the database to 3.0 within the directory `RepeatMasker/Libraries`. Check the [release notes](http://www.dfam.org/releases/Dfam_3.0/relnotes.txt) for changes from 2.0 to 3.0.
+
+```bash
+(super_funannotate) [isg4@c20n01 Libraries]$ curl -O http://www.dfam.org/releases/Dfam_3.0/families/Dfam.hmm.gz
+(super_funannotate) [isg4@c20n01 Libraries]$ curl -O http://www.dfam.org/releases/Dfam_3.0/families/Dfam.embl.gz
+(super_funannotate) [isg4@c20n01 Libraries]$ gunzip Dfam.hmm.gz
+(super_funannotate) [isg4@c20n01 Libraries]$ gunzip Dfam.embl.gz
+```
+
+Back in my `funannotate` directory, I made a `MASK` working directory for repeat-related steps.
+
+```bash
+(super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ mkdir MASK
+(super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ cd MASK
+```
+
+#### 4.4.1 Repeat modeling
+First, we need to build the database for a custom `repeatmodeler` run.
+
+```bash
+(super_funannotate) [isg4@c20n01 MASK]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
+Building database Portulaca_amilis:
+  Adding ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta to database
+Number of sequences (bp) added to database: 4053 ( 403885173 bp )
+```
+Now to run `RepeatModeler` as a batch file.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_modeler
+#SBATCH --time=144:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmodeler-%j.out
+#SBATCH --error=repeatmodeler-%j.err
+#SBATCH --ntasks-per-node=1
+
+RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
+```
+
+This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`.
+
+**Currently having an issue with RepeatModeler**. No output is being produced so I sent the output and logs to one of the developers. There is no update to `RepeatModeler` (still v1.0.11) but the new `RepeatMasker` (v4.0.9-p2) release contains the new databases so I think I'll try to reinstall a local verion outside of the FUNannotate pipeline because it worked that way before. Below I'll rename the old (and, later, new) `RepeatMasker` directories to reflect their versions, download the the new `RepeatMasker`, and add the RepBase libraries. At the end I reconfigure `RepeatModeler` and update the path the `RepeatMasker`.
+
+```bash
+(base) [isg4@c13n11 ~]$ cd project/apps
+(base) [isg4@c13n11 apps]$ mv RepeatMasker/ RepeatMasker4.0.9
+(base) [isg4@c13n11 apps]$ curl -O http://www.repeatmasker.org/RepeatMasker-open-4-0-9-p2.tar.gz
+(base) [isg4@c13n11 apps]$ gunzip RepeatMasker-open-4-0-9-p2.tar.gz
+(base) [isg4@c13n11 apps]$ tar xvf RepeatMasker-open-4-0-9-p2.tar
+(base) [isg4@c13n11 apps]$ mv RepeatMasker RepeatMasker4.0.9-p2
+(base) [isg4@c13n11 apps]$ cd RepeatMasker4.0.9-p2/
+(base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ curl -O https://www.girinst.org/server/RepBase/protected/repeatmaskerlibraries/RepBaseRepeatMaskerEdition-20181026.tar.gz
+(base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ gunzip RepBaseRepeatMaskerEdition-20181026.tar.gz
+(base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ tar xvf RepBaseRepeatMaskerEdition-20181026.tar
+(base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ conda activate super_funannotate
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ../RepeatModeler
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
+```
+
+Then I built the database,
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ~/scratch60/Pamilis_FUNannotate/MASK/
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 MASK]$ /home/isg4/project/apps/RepeatModeler/BuildDatabase -name Portulaca_amilis -engine ncbi ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
+Building database Portulaca_amilis:
+  Reading ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta...
+Number of sequences (bp) added to database: 4053 ( 403885173 bp )
+```
+
+and submitted `RepeatModeler` as a batch file.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_modeler
+#SBATCH --time=144:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmodeler-%j.out
+#SBATCH --error=repeatmodeler-%j.err
+#SBATCH --ntasks-per-node=1
+
+/home/isg4/project/apps/RepeatModeler/RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
+```
+
+#### 4.4.2
+
 * RepeatMasker
 * ProcessRepeats
 
