@@ -1630,7 +1630,7 @@ bwa mem Pamilis_Final_HiRise.clean.sorted.fasta ../data/DTG-SG-112-NS_S1_R1_001.
 The resulting `.sam` file was over 300Gb! Now to prepare the `.bam` file. Checking out the contents of the `.sam`
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 Referee]$ head Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam
+(super_funannotate) [isg4@c13n11 Referee]$ head Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam
 @SQ	SN:scaffold_1	LN:53436919
 @SQ	SN:scaffold_2	LN:45464428
 @SQ	SN:scaffold_3	LN:45200182
@@ -1646,8 +1646,8 @@ The resulting `.sam` file was over 300Gb! Now to prepare the `.bam` file. Checki
 it looks like it's properly formatted (first line doesn't start with `@HQ`), I'll go ahead with the conversion and sorting.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 Referee]$ samtools view -b Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam > Pamilis_Final_HiRise.clean.reads-mapped.bam
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 Referee]$ samtools sort Pamilis_Final_HiRise.clean.reads-mapped.bam -o Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
+(super_funannotate) [isg4@c13n11 Referee]$ samtools view -b Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam > Pamilis_Final_HiRise.clean.reads-mapped.bam
+(super_funannotate) [isg4@c19n05 Referee]$ samtools sort Pamilis_Final_HiRise.clean.reads-mapped.bam -o Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
 ```
 
 #### 4.2.3 Method 3: Using `purge_haplotigs`
@@ -1667,7 +1667,7 @@ Following the `purge_haplotigs` walkthrough, I'll create a new `conda` environme
 * QUAST and BUSCO
 
 ### 4.4 Repeat analysis
-Ben had installed `RepeatModler`, `RepeatMasker`, and dependencies with Dfam 2.0, so first I updated the database to 3.0 within the directory `RepeatMasker/Libraries`. Check the [release notes](http://www.dfam.org/releases/Dfam_3.0/relnotes.txt) for changes from 2.0 to 3.0.
+Ben had installed `RepeatModeler`, `RepeatMasker`, and dependencies with Dfam 2.0, so first I updated the database to 3.0 within the directory `RepeatMasker/Libraries`. Check the [release notes](http://www.dfam.org/releases/Dfam_3.0/relnotes.txt) for changes from 2.0 to 3.0.
 
 ```bash
 (super_funannotate) [isg4@c20n01 Libraries]$ curl -O http://www.dfam.org/releases/Dfam_3.0/families/Dfam.hmm.gz
@@ -1726,16 +1726,16 @@ This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.transla
 (base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ gunzip RepBaseRepeatMaskerEdition-20181026.tar.gz
 (base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ tar xvf RepBaseRepeatMaskerEdition-20181026.tar
 (base) [isg4@c13n11 RepeatMasker4.0.9-p2]$ conda activate super_funannotate
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ../RepeatModeler
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
+(super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
+(super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ../RepeatModeler
+(super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ perl ./configure
 ```
 
 Then I built the database,
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ~/scratch60/Pamilis_FUNannotate/MASK/
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n11 MASK]$ /home/isg4/project/apps/RepeatModeler/BuildDatabase -name Portulaca_amilis -engine ncbi ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
+(super_funannotate) [isg4@c13n11 RepeatMasker4.0.9-p2]$ cd ~/scratch60/Pamilis_FUNannotate/MASK/
+(super_funannotate) [isg4@c13n11 MASK]$ /home/isg4/project/apps/RepeatModeler/BuildDatabase -name Portulaca_amilis -engine ncbi ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
 Building database Portulaca_amilis:
   Reading ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta...
 Number of sequences (bp) added to database: 4053 ( 403885173 bp )
@@ -1758,12 +1758,11 @@ and submitted `RepeatModeler` as a batch file.
 
 /home/isg4/project/apps/RepeatModeler/RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
 ```
-
-Checking the results,
+This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`. Checking the results,
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ grep ">" consensi.fa.classified | wc
+(super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ grep ">" consensi.fa.classified | wc
   2092   37625  240749
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ grep "Unknown" consensi.fa.classified | wc
+(super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ grep "Unknown" consensi.fa.classified | wc
   1419   25515  162009
 ```
 
@@ -1792,15 +1791,15 @@ I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opene
 # LOCAL MACHINE
 ➜  RM_7749.ThuMay160205052019 $ rsync -av RM_7749.ThuMay160205052019-lib.txt isg4@farnam.hpc.yale.edu:/home/isg4/scratch60/Pamilis_FUNannotate/MASK/RM_7749.ThuMay160205052019/
 # CLUSTER
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ mv RM_7749.ThuMay160205052019-lib.txt consensi.TEclass.fa.classified
+(super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ mv RM_7749.ThuMay160205052019-lib.txt consensi.TEclass.fa.classified
 ```
 
 #### 4.4.2 Repeat masking
 As [before](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#23-mask-repeats-with-repeatmasker), I'll first mask repeats using the custom library I made above and then use the Viridiplantae repeat library. I'll make a new directory for each analysis and run `RepeatMasker` in batch files.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 MASK]$ mkdir Pamilis_MASK
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c19n05 MASK]$ cd Pamilis_MASK/
+(super_funannotate) [isg4@c19n05 MASK]$ mkdir Pamilis_MASK
+(super_funannotate) [isg4@c19n05 MASK]$ cd Pamilis_MASK/
 ```
 
 ```bash
@@ -1865,7 +1864,7 @@ Low complexity:   17962       857397 bp    0.21 %
 Because the file names keep growing in length, I'll rename all of the `RepeatMasker` output files with a truncated prefix and indicate that this is a custom library mask.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 Pamilis_MASK]$ rename Pamilis_Final_HiRise.clean.sorted.fasta Pamilis_FHR.clean.sort.PAMmask.fasta *
+(super_funannotate) [isg4@c13n10 Pamilis_MASK]$ rename Pamilis_Final_HiRise.clean.sorted.fasta Pamilis_FHR.clean.sort.PAMmask.fasta *
 ```
 
 Here, `FHR` stands for `Final_HiRise` and `PAMmask` refers to the _P. amilis_ custom library mask.
@@ -1873,24 +1872,182 @@ Here, `FHR` stands for `Final_HiRise` and `PAMmask` refers to the _P. amilis_ cu
 Now I'll use the output from the custom library repeat masking (`Pamilis_FHR.clean.sort.PAMmask.fasta.masked`) as the input into the next round of `RepeatMasker` with the Viridiplantae library.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 MASK]$ mkdir Viridiplantae_MASK
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 MASK]$ cd Viridiplantae_MASK/
+(super_funannotate) [isg4@c13n10 MASK]$ mkdir Viridiplantae_MASK
+(super_funannotate) [isg4@c13n10 MASK]$ cd Viridiplantae_MASK/
 ```
 I then altered the `RepeatMasker` command in the batch file above,
 
 ```bash
 ~/project/apps/RepeatMasker4.0.9-p2/RepeatMasker -a -gff -x -pa 20 -e ncbi -species viridiplantae -dir ./ ../Pamilis_MASK/Pamilis_FHR.clean.sort.PAMmask.fasta.masked
 ```
-and ran it.
+and ran it. Once it finished I renamed the results.
+
+```bash
+(super_funannotate) [isg4@c13n10 Viridiplantae_MASK]$ rename PAMmask VIRmask *
+(super_funannotate) [isg4@c13n10 Viridiplantae_MASK]$ rename .masked. . *
+```
+We can see that very little additional masking was done.
+
+```bash
+==================================================
+file name: Pamilis_FHR.clean.sort.PAMmask.fasta.masked
+sequences:          4053
+total length:  403885173 bp  (215249207 bp excl N/X-runs)
+GC level:         37.28 %
+bases masked:    2760236 bp ( 0.68 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+Retroelements         8009      1742061 bp    0.43 %
+   SINEs:               42         3621 bp    0.00 %
+   Penelope              1          101 bp    0.00 %
+   LINEs:             2050       322990 bp    0.08 %
+    CRE/SLACS            1           45 bp    0.00 %
+     L2/CR1/Rex          0            0 bp    0.00 %
+     R1/LOA/Jockey       0            0 bp    0.00 %
+     R2/R4/NeSL          0            0 bp    0.00 %
+     RTE/Bov-B          90        12702 bp    0.00 %
+     L1/CIN4          1954       309936 bp    0.08 %
+   LTR elements:      5917      1415450 bp    0.35 %
+     BEL/Pao             0            0 bp    0.00 %
+     Ty1/Copia        3319       912973 bp    0.23 %
+     Gypsy/DIRS1      2358       449750 bp    0.11 %
+       Retroviral        0            0 bp    0.00 %
+
+DNA transposons       3471       749055 bp    0.19 %
+   hobo-Activator      897       281623 bp    0.07 %
+   Tc1-IS630-Pogo       60        23185 bp    0.01 %
+   En-Spm                0            0 bp    0.00 %
+   MuDR-IS905            0            0 bp    0.00 %
+   PiggyBac              0            0 bp    0.00 %
+   Tourist/Harbinger   387        95104 bp    0.02 %
+   Other (Mirage,        2           95 bp    0.00 %
+    P-element, Transib)
+
+Rolling-circles        559       111953 bp    0.03 %
+
+Unclassified:           89        13760 bp    0.00 %
+
+Total interspersed repeats:     2504876 bp    0.62 %
+
+
+Small RNA:             976       112690 bp    0.03 %
+
+Satellites:             50         2964 bp    0.00 %
+Simple repeats:        467        23079 bp    0.01 %
+Low complexity:        115         6305 bp    0.00 %
+==================================================
+```
 
 #### 4.4.2 Repeat processing
 See [previous analysis](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#233-processing-repeats-for-maker-input) on processing and parsing repeats for more information. In brief, we need to do a little tidying up of our repeats, because some of them may be fragmented, and then merge/update classifications. After that's done we can parse the repeats to build a repeat landscape.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 MASK]$ mkdir Final_MASK
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 MASK]$ cd Final_MASK/
+(super_funannotate) [isg4@c13n10 MASK]$ mkdir Final_MASK
+(super_funannotate) [isg4@c13n10 MASK]$ cd Final_MASK/
+(super_funannotate) [isg4@c13n10 Final_MASK]$ cp ../Viridiplantae_MASK/Pamilis_FHR.clean.sort.VIRmask.fasta.masked ./Pamilis_FHR.clean.sort.FINALmask.fasta
+(super_funannotate) [isg4@c13n10 Final_MASK]$ cp ../Viridiplantae_MASK/Pamilis_FHR.clean.sort.VIRmask.fasta.out ./Pamilis_FHR.clean.sort.FINALmask.out
+(super_funannotate) [isg4@c13n10 Final_MASK]$ gunzip ../Viridiplantae_MASK/*.cat.gz ../Pamilis_MASK/*.cat.gz
+(super_funannotate) [isg4@c13n10 Final_MASK]$ cat ../Viridiplantae_MASK/*.cat ../Pamilis_MASK/*.cat > Pamilis_FHR.clean.sort.FINALmask.cat
 ```
 
+Finally, I input the `.cat` files into `ProcessRepeats`.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=process_repeats
+#SBATCH --time=48:00:00
+#SBATCH -c 16
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=processrepeats-%j.out
+#SBATCH --error=processrepeats-%j.err
+#SBATCH --ntasks-per-node=1
+
+ProcessRepeats -species viridiplantae Pamilis_FHR.clean.sort.FINALmask.cat -a
+```
+Remember to include the `-a` so `ProcessRepeats` outputs a `.align` file for use in `parseRM` below. The final output looks almost identical to the original set of `RepeatMasker` runs.
+
+```bash
+==================================================
+file name: Pamilis_FHR.clean.sort.FINALmask
+sequences:          4053
+total length:  403885173 bp  (400656769 bp excl N/X-runs)
+GC level:        Unknown %
+bases masked:  189675681 bp ( 46.96 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+Retroelements       308416    104987661 bp   25.99 %
+   SINEs:            21212      2589408 bp    0.64 %
+   Penelope            313       310102 bp    0.08 %
+   LINEs:           114290     30723714 bp    7.61 %
+    CRE/SLACS            1           45 bp    0.00 %
+     L2/CR1/Rex       1417      1113766 bp    0.28 %
+     R1/LOA/Jockey       0            0 bp    0.00 %
+     R2/R4/NeSL       2427       336211 bp    0.08 %
+     RTE/Bov-B       25497      4664931 bp    1.16 %
+     L1/CIN4         25604     10855295 bp    2.69 %
+   LTR elements:    172914     71674539 bp   17.75 %
+     BEL/Pao          1253       454421 bp    0.11 %
+     Ty1/Copia       33964     15102607 bp    3.74 %
+     Gypsy/DIRS1     47222     32995813 bp    8.17 %
+       Retroviral      191        48453 bp    0.01 %
+
+DNA transposons     278077     57477188 bp   14.23 %
+   hobo-Activator    35562      8219511 bp    2.04 %
+   Tc1-IS630-Pogo    37369      6253034 bp    1.55 %
+   En-Spm                0            0 bp    0.00 %
+   MuDR-IS905            0            0 bp    0.00 %
+   PiggyBac              0            0 bp    0.00 %
+   Tourist/Harbinger  6678      1926232 bp    0.48 %
+   Other (Mirage,        2           95 bp    0.00 %
+    P-element, Transib)
+
+Rolling-circles          0            0 bp    0.00 %
+
+Unclassified:        99562     20464466 bp    5.07 %
+
+Total interspersed repeats:   182929315 bp   45.29 %
+
+
+Small RNA:            2117       266904 bp    0.07 %
+
+Satellites:            356       354267 bp    0.09 %
+Simple repeats:     126494      5341955 bp    1.32 %
+Low complexity:      18049       863668 bp    0.21 %
+==================================================
+```
+
+Now we'll do a little post-processing to get them ready for downstream analyses.
+
+```bash
+(super_funannotate) [isg4@c13n10 Final_MASK]$ ~/project/apps/RepeatMasker4.0.9-p2/util/rmOutToGFF3.pl Pamilis_FHR.clean.sort.FINALmask.out > Pamilis_FHR.clean.sort.FINALmask.out.gff3
+(super_funannotate) [isg4@c13n10 Final_MASK]$ grep -v -e "Satellite" -e ")n" -e "-rich" Pamilis_FHR.clean.sort.FINALmask.out.gff3 > Pamilis_FHR.clean.sort.FINALmask.complex.out.gff3
+(super_funannotate) [isg4@c13n10 Final_MASK]$ cat Pamilis_FHR.clean.sort.FINALmask.complex.out.gff3 | perl -ane '$id; if(!/^\#/){@F = split(/\t/, $_); chomp $F[-1];$id++; $F[-1] .= "\;ID=$id"; $_ = join("\t", @F)."\n"} print $_' > Pamilis_FHR.clean.sort.FINALmask.complex.out.reformat.gff3
+```
+
+And finally I'll run `parseRM` to generate the data for a repeat landscape.
+```bash
+#!/bin/bash
+#SBATCH --job-name=parseRM
+#SBATCH --time=48:00:00
+#SBATCH -p bigmem
+#SBATCH -N 1
+#SBATCH -c 16
+#SBATCH --mem 200G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=parseRM-%j.out
+#SBATCH --error=parseRM-%j.err
+
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean.sort.FINALmask.align -g 403885173 --parse
+perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean.sort.FINALmask.align --land 50,1 -v
+```
 
 ### 4.5 Extracting high quality gene models
 * PASA pipeline
