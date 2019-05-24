@@ -1643,11 +1643,33 @@ The resulting `.sam` file was over 300Gb! Now to prepare the `.bam` file. Checki
 @SQ	SN:scaffold_10	LN:560248
 ```
 
-it looks like it's properly formatted (first line doesn't start with `@HQ`), I'll go ahead with the conversion and sorting.
+it looks like it's properly formatted (first line doesn't start with `@HQ`), so I'll go ahead with the conversion, sorting, and creation of the `pileup` file.
 
 ```bash
 (super_funannotate) [isg4@c13n11 Referee]$ samtools view -b Pamilis_Final_HiRise.clean.sorted-reads-mapped.sam > Pamilis_Final_HiRise.clean.reads-mapped.bam
 (super_funannotate) [isg4@c19n05 Referee]$ samtools sort Pamilis_Final_HiRise.clean.reads-mapped.bam -o Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
+(super_funannotate) [isg4@c19n05 Referee]$ samtools mpileup -d 999999999 -f Pamilis_Final_HiRise.clean.sorted.fasta -Q 0 -s -B -o Pamilis_Final_HiRise.clean.sorted-reads-mapped.pileup Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
+```
+
+The above commands ended up taking longer than I anticipated to run so I each as a batch file.
+
+Finally, I'll run the last step of `Referee` that calculates the reference quality scores.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=referee
+#SBATCH --time=120:00:00
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=20
+#SBATCH --ntasks=1
+#SBATCH --partition=general
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=referee-%j.out
+#SBATCH --error=referee-%j.err
+
+~/project/apps/referee/referee.py -gl Pamilis_Final_HiRise.clean.sorted-reads-mapped.pileup -ref Pamilis_Final_HiRise.clean.sorted.fasta --pileup --fastq --correct --raw -p 20 -o Pamilis.referee
 ```
 
 #### 4.2.3 Method 3: Using `purge_haplotigs`
@@ -1661,7 +1683,34 @@ Following the `purge_haplotigs` walkthrough, I'll create a new `conda` environme
 (purge_haplotigs) [isg4@c20n01 data]$ conda config --add channels bioconda
 (purge_haplotigs) [isg4@c20n01 data]$ conda config --add channels conda-forge
 (purge_haplotigs) [isg4@c20n01 data]$ conda install purge_haplotigs
+(purge_haplotigs) [isg4@c20n01 data]$ mkdir ../Purge_Haplotigs
+(purge_haplotigs) [isg4@c20n01 data]$ cd ../Purge_Haplotigs
 ```
+
+The first step of `purge_haplotigs` is to generate a coverage histogram, similar to the pileup stage of `Referee`.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=readhist
+#SBATCH --time=120:00:00
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=20
+#SBATCH --ntasks=1
+#SBATCH --partition=general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=readhist-%j.out
+#SBATCH --error=reahist-%j.err
+
+purge_haplotigs readhist -b ../Referee/Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam -g ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta -t 20
+```
+
+Taking a look at the coverage plot below it does not appear that we have a bimodal distribution, as expected when assembling reads from a diploid organism into a haploid genome.
+
+<img src="https://github.com/isgilman/finalproject/blob/master/Figures/Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam.histogram.png" align="middle" width="500"/>
+
+I'm not sure why this is the case. Even if Dovetail did take measures to assemble a haploid genome, the only way diploid reads would not form two piles due to heterozygous sites would be if they then removed all of the reads from one set of haplotigs. Because we do not see a bimodal distribution of reads I will not continue with `purge_haplotigs`.
 
 ### 4.3 Quality and completeness assessment
 * QUAST and BUSCO
@@ -2050,6 +2099,10 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 ```
 
 ### 4.5 Extracting high quality gene models
+The purpose of most genome annotation projects is ultimately, on some level, to produce a functional genome annotation; that is, to identify and name homologous genomic features. In particular, gene models are often what we are most interested in. Therefore, choosing which evidence to provide to the annotation pipeline is one of the most important decisions a user makes. At a minimum, a researcher should have a transcriptome from the same organism, but the addition of ESTs and protein models will greatly improve final gene models. Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use these data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
+
+<img src="https://github.com/isgilman/finalproject/blob/master/Figures/Konig_etal_2018_Fig2.png" align="middle" width="500"/>
+
 * PASA pipeline
 
 ### 4.6 Training _ab initio_ gene predictors
@@ -2064,13 +2117,12 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
   - See [Zao and Schranz (2019)](https://www.pnas.org/content/116/6/2165)
-- Compare _P. amilis_ stats like N50, BUSCO completeness, etc from Zao and Schranz (2019)
 
 
 ## Appendix
 ### A1: References
 - [Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)
--
+- Stefanie Konig, Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
 
 ##### To do list
 - Gather references and format them appropriately
