@@ -2102,7 +2102,7 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 The purpose of most genome annotation projects is ultimately, on some level, to produce a functional genome annotation; that is, to identify and name homologous genomic features. In particular, gene models are often what we are most interested in. Therefore, choosing which evidence to provide to the annotation pipeline is one of the most important decisions a user makes. At a minimum, a researcher should have a transcriptome from the same organism, but the addition of ESTs and protein models will greatly improve final gene models. Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use these data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Konig_etal_2018_Fig2.png" align="middle" width="750"/>
- 
+
 A few notes are needed to fully explain this figure out of context. See also Box 4 of Yandell _et al._ (2012) for more information on annotation accuracy.
 - these metrics are usually measured on a nucleotide basis, but they do not specify that here (alternatively they can be measured at the exon level)
 - "exon F1" = "accuracy", where accuracy is the harmonic mean of specificity and sensitivity
@@ -2113,11 +2113,49 @@ A few notes are needed to fully explain this figure out of context. See also Box
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Obbard_etal_2012_Table3.png" align="middle" width="750"/>
 
+**Fill in some more information about what this means later. Main point is that the pipeline will fork here. One path will use the _B. vulgaris_ proteins and the other will not.**
 
+#### 4.5.1 Gene structure annotation and analysis with PASA
+I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `FUNannotate`, the `train` command.
 
+First I'll create a new directory called `PASA` and then use the cleaning script provided.
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ mkdir TRAIN
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ cd TRAIN/
+```
 
+When I tried to run the test command, below, I got an error saying `Missing Dependencies: fasta.`
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n01 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left ../data/1kp_transcriptome/ERR2040261_R1_.fastq --right ../data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 100G
+```
 
-* PASA pipeline
+I checked that I had `fasta` installed, and I did, but the program is called `fasta36` on my machine. Following [this suggestion](https://github.com/nextgenusfs/funannotate/issues/243#issuecomment-449535313) I created a symlink that solved the problem.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n01 TRAIN]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/fasta-36/bin/
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 bin]$ ln -s fasta36 fasta
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 bin]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN
+```
+
+However, when I tried to run the `train` command with my raw `.fastq` files I repeatedly received an error from BioPython: `ValueError: Sequence and quality captions differ`. I think this is being thrown during `trimmomatic`, which I've run before on these files. So I'll go ahead and use my [previously generated](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#12-guided-transcriptome-assembly) Trinity-guided transcripts.
+
+Then I ran the `train` step in a batch file.
+```bash
+#!/bin/bash
+#SBATCH --job-name=TRAIN
+#SBATCH --time=144:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=64G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=train-%j.out
+#SBATCH --error=train-%j.err
+#SBATCH --ntasks-per-node=1
+
+funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
+```
+
 
 ### 4.6 Training _ab initio_ gene predictors
 * Augustus
