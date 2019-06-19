@@ -2120,47 +2120,64 @@ I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/w
 
 First I'll create a new directory called `PASA` and then use the cleaning script provided.
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ mkdir TRAIN
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ cd TRAIN/
+(super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ mkdir TRAIN
+(super_funannotate) [isg4@c14n06 Pamilis_FUNannotate]$ cd TRAIN/
 ```
 
 When I tried to run the test command, below, I got an error saying `Missing Dependencies: fasta.`
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n01 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left ../data/1kp_transcriptome/ERR2040261_R1_.fastq --right ../data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 100G
+(super_funannotate) [isg4@c13n01 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left ../data/1kp_transcriptome/ERR2040261_R1_.fastq --right ../data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 100G
 ```
 
 I checked that I had `fasta` installed, and I did, but the program is called `fasta36` on my machine. Following [this suggestion](https://github.com/nextgenusfs/funannotate/issues/243#issuecomment-449535313) I created a symlink that solved the problem.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n01 TRAIN]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/fasta-36/bin/
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 bin]$ ln -s fasta36 fasta
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 bin]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN
+(super_funannotate) [isg4@c13n01 TRAIN]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/fasta-36/bin/
+(super_funannotate) [isg4@c13n05 bin]$ ln -s fasta36 fasta
+(super_funannotate) [isg4@c13n05 bin]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN
 ```
 
-However, when I tried to run the `train` command with my raw `.fastq` files I repeatedly received an error from BioPython: `ValueError: Sequence and quality captions differ`. I think this is being thrown during `trimmomatic`, which I've run before on these files. So I'll go ahead and use my [previously generated](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#12-guided-transcriptome-assembly) Trinity-guided transcripts.
+However, when I tried to run the `train` command with my raw `.fastq` files I repeatedly received an error from BioPython: `ValueError: Sequence and quality captions differ`. I think this is being thrown during `trimmomatic`, which I've run before on these files. So I tried to use my [previously generated](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#12-guided-transcriptome-assembly) Trinity-guided transcripts. This did not solve the problem so I took the advice of peterjc from [this issue](https://github.com/biopython/biopython/issues/1898#issuecomment-455532783) and commented out
+
+```python
+raise ValueError("Sequence and quality captions differ.")
+```
+
+and replaced it with
+
+```python
+warnings.warn("Sequence and quality captions differ.", BiopythonParserWarning)
+```
+
+ which allowed `FUNannotate` to continue. After that, an error stating `TransDecoder.LongOrfs` and `TransDecoder.Predict` could not be found.
+
+```bash
+* Running CMD: /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/pasa-plugins/transdecoder/TransDecoder.Predict -t __all_transcripts.fasta
+Cant exec "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/pasa-plugins/transdecoder/TransDecoder.Predict": No such file or directory at /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/PerlLib/Pipeliner.pm line 175.
+Error, cmd: /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/pasa-plugins/transdecoder/TransDecoder.Predict -t __all_transcripts.fasta  died with ret -1 No such file or directory at /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/PerlLib/Pipeliner.pm line 186.
+	Pipeliner::run(Pipeliner=HASH(0x55baaff45428)) called at /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/Launch_PASA_pipeline.pl line 1044
+```
+For some reason, although I had a `transdecoder` directory installed in `$PASAHOME/pasa-plugins/`,  there was nothing inside it. I created symlinks to a previous `TransDecoder` installed and that fixed the issue.
+
+`(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/TransDecoder.LongOrfs $PASAHOME/pasa-plugins/TransDecoder.LongOrfs`
+`(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/TransDecoder.Predict $PASAHOME/pasa-plugins/TransDecoder.Predict`
 
 Then I ran the `train` step in a batch file.
-```bash
-#!/bin/bash
-#SBATCH --job-name=TRAIN
-#SBATCH --time=144:00:00
-#SBATCH -c 20
-#SBATCH -p general
-#SBATCH --mem=64G
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=train-%j.out
-#SBATCH --error=train-%j.err
-#SBATCH --ntasks-per-node=1
 
-funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
 ```
 
 
-### 4.6 Training _ab initio_ gene predictors
-* Augustus
-* SNAP
-* GeneMark-ET (GeneMark for eukaryotes using RNAseq to supervise)
+### 4.6 Training gene predictors
+The next step in the `FUNannotate` pipeline is `predict`.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c18n07 Pamilis_FUNannotate]$ mkdir PREDICT
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c18n07 Pamilis_FUNannotate]$ cd PREDICT/
+```
+
+funannotate predict --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --database --transcript_evidence --cpus
 
 ### 4.7
 
