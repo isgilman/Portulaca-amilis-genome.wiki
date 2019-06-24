@@ -36,4 +36,14 @@
 
  3. [Quality and completeness assessment](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#43-quality-and-completeness-assessment)
 
- 4. [Repeat modeling, classifying, and masking](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#44-repeat-modeling-classification-and-masking)
+ 4. [Repeat modeling, classifying, and masking](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#44-repeat-analysis)
+
+5. [Extracting high quality gene models](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#45-extracting-high-quality-gene-models)
+
+6. [Training gene predictors](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#46-training-gene-predictors)
+
+[Appendices](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#appendix)
+
+1. [References](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#a1-references)
+
+2. [Environment details](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#a2-conda-environment-details)
