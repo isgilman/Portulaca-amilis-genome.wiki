@@ -1,4 +1,4 @@
-In this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
+receivedIn this Wiki I'll walk through the entire genome annotation process for _Portulaca amilis_. I'll be using large portions of previous walk-throughs (e.g. [Ya Yang's transcriptome assembly pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/), [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2)) and assume anyone reading/using this has a fair amount of comfort with the command line because there will inevitably be slight differences in commands and directory hierarchies across users and platforms. Although vignettes on genome annotation exists already, most only show the short, successful path taken. I hope that this Wiki in particular helps clarify common issues faced by users who are new to these software, file formats, etc.
 
 Many of the genomics tools used for genome annotation are pipelines or wrappers that leverage other software, often requiring specific versions or builds, making these packages finicky at best and unusable at worst. To alleviate some of headaches associated with integrating all of these pieces of software I'm going to great a new `conda` environment called `genome` to manage packages; so when things inevitably break, the problems will be contained, traceable, and  more easily rebuilt or removed. See [Appendix](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#supplementary-information) for a full `conda` environment description. In addition to using `conda` to manage my environment, I'll take advantage of some software already installed on Yale HPC's [Farnam Cluster](https://docs.ycrc.yale.edu/clusters-at-yale/clusters/farnam/). I've found that using these installations addresses issues where multiple pieces of software wrapped in a single package attempt to use different, incompatible versions of the same dependencies or look for dependencies in incorrect directories. All other software is installed in a directory called `apps`. As always, _actually reading_ any `README` and/or `INSTALL` files goes a long, long way.
 
@@ -1549,7 +1549,7 @@ Note that I changed the original file names to make them more discernible for wh
 Unfortunately, my `bam` files contain references to the original scaffold names (which I changed because they were cumbersome and upsetting `Augustus`). I'll have to either change them in the file or generate new `bam` files.
 
 ### 4.2 Reducing low quality and redundant information
-I've taken excerps from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
+I've taken excerpts from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
 
 **Problems**
 - `funannotate`: When working with haploid assemblies, sometimes you want to remove some repetitive contigs that are contained in other scaffolds of the assembly. If the repeats are indeed unique, then we want to keep them in the assembly.
@@ -1850,6 +1850,7 @@ As [before](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-an
 (super_funannotate) [isg4@c19n05 MASK]$ mkdir Pamilis_MASK
 (super_funannotate) [isg4@c19n05 MASK]$ cd Pamilis_MASK/
 ```
+**UPDATE: In the `RepeatMasker` call below I used the `-x`, which hardmasks the genome. Later, [PASA is called](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#451-gene-structure-annotation-and-analysis-with-pasa), and PASA cannot take hardmasked files. I reran the exact same command but changed `-x` to `-xsmall`, which softmasks the genome.**
 
 ```bash
 #!/bin/bash
@@ -2157,27 +2158,101 @@ Cant exec "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/
 Error, cmd: /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/pasa-plugins/transdecoder/TransDecoder.Predict -t __all_transcripts.fasta  died with ret -1 No such file or directory at /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/PerlLib/Pipeliner.pm line 186.
 	Pipeliner::run(Pipeliner=HASH(0x55baaff45428)) called at /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline/Launch_PASA_pipeline.pl line 1044
 ```
-For some reason, although I had a `transdecoder` directory installed in `$PASAHOME/pasa-plugins/`,  there was nothing inside it. I created symlinks to a previous `TransDecoder` installed and that fixed the issue.
-
-`(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/TransDecoder.LongOrfs $PASAHOME/pasa-plugins/TransDecoder.LongOrfs`
-`(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/TransDecoder.Predict $PASAHOME/pasa-plugins/TransDecoder.Predict`
-
-Then I ran the `train` step in a batch file.
+For some reason, although I had a `transdecoder` directory installed in `$PASAHOME/pasa-plugins/`,  there was nothing inside it. I created a symlink to a previous `TransDecoder` install and that fixed the issue.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n03 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
+(super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/ $PASAHOME/pasa-plugins/transdecoder
 ```
 
+Then I ran tried running `train` again step in a batch file
+
+```bash
+(super_funannotate) [isg4@c14n03 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
+```
+
+but in the logfile I noticed that I didn't recover any gene models
+
+```bash
+[06/18/19 16:38:38]: Wrote 0 PASA gene models
+```
+
+which is is related to hardmasking the genome.
+
+```bash
+Error, feature_seq: XXXXXXXXXXXXCACTCAGTATGAGTACTACAA contains non-GATC chars... skipping
+```
+So I ended up [going back]() to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks.
 
 ### 4.6 Training gene predictors
-The next step in the `FUNannotate` pipeline is `predict`.
+The next step in the `FUNannotate` pipeline is `predict`. First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the databse using
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c18n07 Pamilis_FUNannotate]$ mkdir PREDICT
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c18n07 Pamilis_FUNannotate]$ cd PREDICT/
+(super_funannotate) [isg4@c20n11 Pamilis_FUNannotate]$ funannotate setup --install all --busco_db embryophyta --database funannotate_database
 ```
 
-funannotate predict --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --database --transcript_evidence --cpus
+I kept recieving timeout errors from `urllib2` (`urllib2.URLError: <urlopen error [Errno 110] Connection timed out>`). I found this [issue]() that states that the links in `funannotate/lib/library.py` on lines L174-176 need to be updated from
+
+```python
+  'dbCAN': 'http://cys.bios.niu.edu/dbCAN2/download/Databases/dbCAN-HMMdb-V7.txt',
+  'dbCAN-tsv': 'http://cys.bios.niu.edu/dbCAN2/download/Databases/CAZyDB.07312018.fam-activities.txt',
+  'dbCAN-log': 'http://cys.bios.niu.edu/dbCAN2/download/Databases/dbCAN-old@UGA/readme.txt',
+```
+to
+```python
+  'dbCAN': 'http://bcb.unl.edu/dbCAN2/download/Databases/dbCAN-HMMdb-V7.txt',
+  'dbCAN-tsv': 'http://bcb.unl.edu/dbCAN2/download/Databases/CAZyDB.07312018.fam-activities.txt',
+  'dbCAN-log': 'http://bcb.unl.edu/dbCAN2/download/Databases/dbCAN-old@UGA/readme.txt',
+```
+
+and forced a reconstruction of the database that was successful.
+
+```bash
+(super_funannotate) [isg4@c20n11 TRAIN]$ funannotate setup --install all --busco_db embryophyta --database funannotate_database --force
+(super_funannotate) [isg4@c20n11 TRAIN]$ export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+```
+
+Then `predict` was run in a batch file from the `TRAIN` database because I think it requires the directory hierarchy in the `training` directory.
+```bash
+#!/bin/bash
+#SBATCH --job-name=PREDICT
+#SBATCH --time=5-00:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=predict-%j.out
+#SBATCH --error=predict-%j.err
+#SBATCH --ntasks-per-node=1
+
+funannotate predict -i ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta -o ./ -s "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
+```
+
+but I received the following error
+
+```python
+Traceback (most recent call last):
+  File "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/bin/funannotate-predict.py", line 733, in <module>
+    lib.runSubprocess(cmd, '.', lib.log)
+  File "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/lib/library.py", line 694, in runSubprocess
+    proc = subprocess.Popen(cmd, cwd=dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+  File "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/lib/python2.7/subprocess.py", line 394, in __init__
+    errread, errwrite)
+  File "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/lib/python2.7/subprocess.py", line 1047, in _execute_child
+    raise child_exception
+OSError: [Errno 2] No such file or directory
+```
+
+which I tracked down to line 730 of `funannotate-predict.py` (version 1.5.0-12dd8c7)
+```python
+GFF2GB = os.path.join(AUGUSTUS_BASE, 'scripts', 'gff2gbSmallDNA.pl')
+```
+
+The problem here is that I do not have the `scripts` subdirectory where `augustus` is installed. Again, since I have a previous install of `augustus` that does contain that folder I'll make a symlink and rerun `predict`, which will pick up where it left off before.
+
+```bash
+(super_funannotate) [isg4@c21n02 super_funannotate]$ ln -s ~/project/apps/Augustus/scripts/ ./scripts
+```
 
 ### 4.7
 
