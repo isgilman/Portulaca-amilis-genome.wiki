@@ -704,7 +704,7 @@ Error, feature_seq: XXXXXXXXXXXXCACTCAGTATGAGTACTACAA contains non-GATC chars...
 ```
 So I ended up [going back]() to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks.
 
-### 5. Training gene predictors
+## 5. Training gene predictors
 The next step in the `FUNannotate` pipeline is `predict`. First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the databse using
 
 ```bash
