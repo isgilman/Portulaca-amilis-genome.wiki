@@ -1,4 +1,3 @@
-# Genome annotation with FUNannotate
 ## 0. Installation
 
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
