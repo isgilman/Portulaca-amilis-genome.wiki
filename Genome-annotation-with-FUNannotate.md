@@ -237,10 +237,7 @@ Taking a look at the coverage plot below it does not appear that we have a bimod
 
 I'm not sure why this is the case. Even if Dovetail did take measures to assemble a haploid genome, the only way diploid reads would not form two piles due to heterozygous sites would be if they then removed all of the reads from one set of haplotigs. Because we do not see a bimodal distribution of reads I will not continue with `purge_haplotigs`.
 
-## 3. Quality and completeness assessment
-* QUAST and BUSCO
-
-## 4. Repeat analysis
+## 3. Repeat analysis
 Ben had installed `RepeatModeler`, `RepeatMasker`, and dependencies with Dfam 2.0, so first I updated the database to 3.0 within the directory `RepeatMasker/Libraries`. Check the [release notes](http://www.dfam.org/releases/Dfam_3.0/relnotes.txt) for changes from 2.0 to 3.0.
 
 ```bash
@@ -257,7 +254,7 @@ Back in my `funannotate` directory, I made a `MASK` working directory for repeat
 (super_funannotate) [isg4@c20n01 Pamilis_FUNannotate]$ cd MASK
 ```
 
-### 4.1 Repeat modeling
+### 3.1 Repeat modeling
 First, we need to build the database for a custom `repeatmodeler` run.
 
 ```bash
@@ -368,7 +365,7 @@ I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opene
 (super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ mv RM_7749.ThuMay160205052019-lib.txt consensi.TEclass.fa.classified
 ```
 
-### 4.2 Repeat masking
+### 3.2 Repeat masking
 As [before](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#23-mask-repeats-with-repeatmasker), I'll first mask repeats using the custom library I made above and then use the Viridiplantae repeat library. I'll make a new directory for each analysis and run `RepeatMasker` in batch files.
 
 ```bash
@@ -515,7 +512,7 @@ Low complexity:        115         6305 bp    0.00 %
 ==================================================
 ```
 
-### 4.2 Repeat processing
+### 3.2 Repeat processing
 See [previous analysis](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#233-processing-repeats-for-maker-input) on processing and parsing repeats for more information. In brief, we need to do a little tidying up of our repeats, because some of them may be fragmented, and then merge/update classifications. After that's done we can parse the repeats to build a repeat landscape.
 
 ```bash
@@ -624,7 +621,7 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean.sort.FINALmask.align --land 50,1 -v
 ```
 
-## 5. Extracting high quality gene models
+## 4. Extracting high quality gene models
 The purpose of most genome annotation projects is ultimately, on some level, to produce a functional genome annotation; that is, to identify and name homologous genomic features. In particular, gene models are often what we are most interested in. Therefore, choosing which evidence to provide to the annotation pipeline is one of the most important decisions a user makes. At a minimum, a researcher should have a transcriptome from the same organism, but the addition of ESTs and protein models will greatly improve final gene models. Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use these data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Konig_etal_2018_Fig2.png" align="middle" width="750"/>
@@ -641,7 +638,6 @@ A few notes are needed to fully explain this figure out of context. See also Box
 
 **Fill in some more information about what this means later. Main point is that the pipeline will fork here. One path will use the _B. vulgaris_ proteins and the other will not.**
 
-### 5.1 Gene structure annotation and analysis with PASA
 I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `FUNannotate`, the `train` command.
 
 First I'll create a new directory called `PASA` and then use the cleaning script provided.
@@ -708,7 +704,7 @@ Error, feature_seq: XXXXXXXXXXXXCACTCAGTATGAGTACTACAA contains non-GATC chars...
 ```
 So I ended up [going back]() to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks.
 
-### 4.6 Training gene predictors
+### 5. Training gene predictors
 The next step in the `FUNannotate` pipeline is `predict`. First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the databse using
 
 ```bash
