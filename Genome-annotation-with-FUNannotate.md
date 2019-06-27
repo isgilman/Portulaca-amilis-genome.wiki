@@ -8,7 +8,12 @@ Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io
 (funannotate) [isg4@c20n07 ~]$ cpanm threads threads::shared
 ```
 
-So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working. In the future we'll hopefully have a `conda` environment that is easily accessible. For now, I'll go ahead with `conda activate super_funannotate`.
+So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working. In the future we'll hopefully have a `conda` environment that is easily accessible. For now, I'll go ahead with `conda activate super_funannotate`. There are a few loose ends that I had to clean up along the way, but all of the major parts are in working order. To test to see if all of the components of `FUNannotate` are installed and working, try `funannotate check --show-versions`. When I did this I had and error stating that `gmes_petap.pl` couldn't be found. This is because the GeneMark suite of `perl` modules has a hardcoded shebang that calls `/usr/bin/perl`. All of the `perl` modules can be changed by using the `change_path_in_perl_scripts.pl` script.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n10 ~]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n10 gmes_petap]$ perl change_path_in_perl_scripts.pl "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin/perl"
+```
 
 ## 1. Downloading the data (again)
 I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds and such each on in the process. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_FUNannotate`, unless otherwise noted.
@@ -705,6 +710,7 @@ Error, feature_seq: XXXXXXXXXXXXCACTCAGTATGAGTACTACAA contains non-GATC chars...
 So I ended up [going back]() to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks.
 
 ## 5. Training gene predictors
+### 5.1 Predicting gene models
 The next step in the `FUNannotate` pipeline is `predict`. First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the databse using
 
 ```bash
@@ -732,21 +738,10 @@ and forced a reconstruction of the database that was successful.
 (super_funannotate) [isg4@c20n11 TRAIN]$ export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
 ```
 
-Then `predict` was run in a batch file from the `TRAIN` database because I think it requires the directory hierarchy in the `training` directory.
-```bash
-#!/bin/bash
-#SBATCH --job-name=PREDICT
-#SBATCH --time=5-00:00:00
-#SBATCH -c 20
-#SBATCH -p general
-#SBATCH --mem=48G
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=predict-%j.out
-#SBATCH --error=predict-%j.err
-#SBATCH --ntasks-per-node=1
+Then `predict` was run from the `TRAIN` database to test is everything is working.
 
-funannotate predict -i ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta -o ./ -s "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
+```bash
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --species "Portulaca amilis" --cpus 20 --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
 ```
 
 but I received the following error
@@ -775,6 +770,88 @@ The problem here is that I do not have the `scripts` subdirectory where `augustu
 (super_funannotate) [isg4@c21n02 super_funannotate]$ ln -s ~/project/apps/Augustus/scripts/ ./scripts
 ```
 
+After making all these adjustments everything ran to completion, although I did get an error that `CodyingQuarry` failed to run that has been already been reported in an [issue](https://github.com/nextgenusfs/funannotate/issues/289). Strangely, I recovered 54,630 protein coding gene models, which is insanely high. This is primarily driven by GeneMarkES, which found ~68,000 models. I'm going to update `FUNannotate` to version 1.6.0 (from 1.5.0) because more prediction software has been added and it's more straightforward to pass weights to EVidenceModeler (`EVM`). I also want to compare the results of GeneMarkES, which is evidence free, and GeneMarkET, which uses RNAseq data as hints. Hopefully GeneMarkET will produce more fewer models and GeneMark will have less weight as more predictors are given to `EVM`.
+
+Updating to `FUNannotate` version 1.6.0., which uses `snap` and `glimmerhmm`.
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda snap
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda glimmerhmm
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ mv funannotate funannotate-1.5.0
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ git clone https://github.com/nextgenusfs/funannotate.git
+```
+Nothing else needed to be modified. Now
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN/
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkES
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkET
+```
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=PREDICT
+#SBATCH --time=2-00:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=predict-%j.out
+#SBATCH --error=predict-%j.err
+#SBATCH --ntasks-per-node=1
+
+export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff training/funannotate_train.pasa.gff3 --rna_bam training/funannotate_train.coordSorted.bam --transcript_evidence training/funannotate_train.trinity-GG.fasta --out ./GeneMarkES --species "Portulaca amilis" --cpus 20 --genemark_mode ES --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
+
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff training/funannotate_train.pasa.gff3 --rna_bam training/funannotate_train.coordSorted.bam --transcript_evidence training/funannotate_train.trinity-GG.fasta --out ./GeneMarkET --species "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
+```
+
+I recovered slightly different protein coding gene models between runs. GeneMarkES and ET within ~5,000 of the same (giant) number, and GlimmerHMM differed by a couple hundred.
+
+Predictor  | ES  | ET | ES updated | ET updated
+--|---|--|--|--
+GeneMark  | 68629  |  73236 |  |  
+HiQ  | 5924  |  5924  |  |  
+pasa  | 17458  |  17458  |  |  
+Augustus  | 43618  |  43618  |  |
+GlimmerHMM  |  82988 |  83116  |  |  
+snap  |  63822 |  63822  |  |  
+Total  |  282439 |  287174  |  |  
+Final  | 49159  |  50344  |  |  
+
+In hopes of reigning in the number of gene models I reran the code above with an updated `--weights` flag
+```bash
+ --weights augustus:3 hiq:2 genemark:1 pasa:10 codingquarry:1 snap:1 glimmerhmm:1 proteins:1 transcripts:3
+```
+
+that puts more emphasis on `augustus`, `pasa`, and my transcript evidence. `FUNannotate` should recycle most of the results from the initial analysis and rerun `EVM`, so hopefully it will be quick.
+
+### 5.2 Fixing/dropping gene models
+Now I'll remove the 3 gene models that were flagged for errors. In each analysis directory the list of models with errors are in `predict_results/Portulaca_amilis.models-need-fixing.txt`, which needs to be modified so that it contains only on gene model per line with no header or second column.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 predict_results]$ cp Portulaca_amilis.models-need-fixing.txt Portulaca_amilis.models-to-drop.txt
+```
+
+Then I edited this file to look like
+```bash
+FUN_025243
+FUN_025245
+FUN_044740
+```
+
+and ran `funannotate fix`
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 GeneMarkES]$ funannotate fix -i ./predict_results/Portulaca_amilis.gbk -t ./predict_results/Portulaca_amilis.tbl --drop ./predict_results/Portulaca_amilis.models-to-drop.txt
+```
+
+All the above steps were repeated to fix the models in `GeneMarkET`.
+
+### 5.3 Updating gene models
+
+
 ### Big to dos
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
@@ -787,3 +864,554 @@ The problem here is that I do not have the `scripts` subdirectory where `augustu
 - Stefanie Konig, Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
 - Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. Nat Rev Genet. 13:1–14.
 - Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. PLoS ONE. 10:e0134170.
+
+### A2: Environment details
+#### `conda`
+```bash
+(super_funannotate) [isg4@farnam1 TRAIN]$ conda list
+# packages in environment at /gpfs/ysm/project/isg4/conda_envs/super_funannotate:
+#
+# Name                    Version                   Build  Channel
+argtable2                 2.13                          0    etetoolkit
+asn1crypto                0.24.0                py27_1003    conda-forge
+atk                       2.25.90           hb9dd440_1002    conda-forge
+augustus                  3.2.3           pl526hcfae127_5    bioconda
+backports                 1.0                        py_2    conda-forge
+backports.functools_lru_cache 1.5                        py_1    conda-forge
+backports_abc             0.5                        py_1    conda-forge
+bamtools                  2.4.1                         1    bioconda
+bedtools                  2.28.0               hdf88d34_0    bioconda
+binutils_impl_linux-64    2.31.1               h6176602_1
+binutils_linux-64         2.31.1               h6176602_6
+biopython                 1.73             py27h14c3975_0    conda-forge
+blast                     2.7.1                h4422958_6    bioconda
+blat                      36                            0    bioconda
+boost                     1.67.0           py27h3e44d54_0    conda-forge
+boost-cpp                 1.67.0               h3a22d5f_0    conda-forge
+bowtie                    1.2.2            py27h2d50403_1    bioconda
+bowtie2                   2.3.5            py27he860b03_0    bioconda
+bwa                       0.7.17               h84994c4_5    bioconda
+bzip2                     1.0.6             h14c3975_1002    conda-forge
+ca-certificates           2019.3.9             hecc5488_0    conda-forge
+cairo                     1.16.0            ha4e643d_1000    conda-forge
+certifi                   2019.3.9                 py27_0    conda-forge
+cffi                      1.12.3           py27h8022711_0    conda-forge
+chardet                   3.0.4                 py27_1003    conda-forge
+clustalo                  1.2.4                h4346872_0    etetoolkit
+clustalw                  2.1                  h6bb024c_4    bioconda
+codingquarry              2.0              py27h6bb024c_0    bioconda
+collectl                  4.0.4                         2    bioconda
+cryptography              2.6.1            py27h72c5cf5_0    conda-forge
+curl                      7.64.1               hf8cf82a_0    conda-forge
+cycler                    0.10.0                     py_1    conda-forge
+dbus                      1.13.6               he372182_0    conda-forge
+dialigntx                 1.0.2                hdce4c0c_0    etetoolkit
+diamond                   0.9.24               ha87ae23_0    bioconda
+eggnog-mapper             1.0.0                    py27_0    bioconda
+enum34                    1.1.6                 py27_1001    conda-forge
+ete3                      3.1.1              pyhf5214e1_0    etetoolkit
+ete_toolchain             3.0.0                h73706c9_0    etetoolkit
+exonerate                 2.4.0                hb9dd440_2    bioconda
+expat                     2.2.5             hf484d3e_1002    conda-forge
+fasta3                    36.3.8               h470a237_4    bioconda
+fastool                   0.1.4                ha92aebf_3    bioconda
+fasttree                  2.1                  hdfd2403_0    etetoolkit
+fisher                    0.1.4            py27h24bf2e0_1    bioconda
+fontconfig                2.13.1            he4413a7_1000    conda-forge
+freetype                  2.10.0               he983fc9_0    conda-forge
+functools32               3.2.3.2                    py_3    conda-forge
+futures                   3.2.0                 py27_1000    conda-forge
+gcc_impl_linux-64         7.3.0                habb00fd_1    conda-forge
+gcc_linux-64              7.3.0                h553295d_6    conda-forge
+gdk-pixbuf                2.32.2                        1    bioconda
+gettext                   0.19.8.1          hc5be6a0_1002    conda-forge
+gfortran_impl_linux-64    7.3.0                hdf63c60_1
+gfortran_linux-64         7.3.0                h553295d_6
+giflib                    5.1.9                h516909a_0    conda-forge
+glib                      2.58.3            hf63aee3_1001    conda-forge
+gmap                      2018.07.04      pl526he4cf2ce_0    bioconda
+gmp                       6.1.2             hf484d3e_1000    conda-forge
+gnutls                    3.5.19               h2a4e5f8_1    conda-forge
+goatools                  0.8.12                     py_0    bioconda
+gobject-introspection     1.56.1          py27h2da5eee_1002    conda-forge
+graphite2                 1.3.13            hf484d3e_1000    conda-forge
+graphviz                  2.40.1               h0dab3d1_0    conda-forge
+gsl                       2.2.1                h0c605f7_3
+gst-plugins-base          1.14.4            hdf3bae2_1001    conda-forge
+gstreamer                 1.14.4            h66beb1c_1001    conda-forge
+gtk2                      2.24.31           hb68c50a_1001    conda-forge
+harfbuzz                  2.4.0                h37c48d4_0    conda-forge
+hdf5                      1.10.4          nompi_h3c11f04_1106    conda-forge
+hisat2                    2.1.0            py27h6bb024c_3    bioconda
+hmmer                     3.2.1                hf484d3e_1    bioconda
+icu                       58.2              hf484d3e_1000    conda-forge
+idna                      2.8                   py27_1000    conda-forge
+infernal                  1.1.2                h14c3975_2    bioconda
+intel-openmp              2019.3                      199
+ipaddress                 1.0.22                     py_1    conda-forge
+iqtree                    1.5.5                he390d98_0    etetoolkit
+jellyfish                 2.2.10               h6bb024c_1    bioconda
+jemalloc                  4.5.0                         0    bioconda
+jpeg                      9c                h14c3975_1001    conda-forge
+kalign                    2.03                 h29c49b8_0    etetoolkit
+kallisto                  0.45.1               hb6a4e58_0    bioconda
+kiwisolver                1.1.0            py27hc9558a2_0    conda-forge
+krb5                      1.16.3            h05b26f9_1001    conda-forge
+libblas                   3.8.0                     8_mkl    conda-forge
+libcblas                  3.8.0                     8_mkl    conda-forge
+libcurl                   7.64.1               hda55be3_0    conda-forge
+libdb                     6.1.26                        0    bioconda
+libdeflate                1.0                  h14c3975_1    bioconda
+libedit                   3.1.20170329      hf8c457e_1001    conda-forge
+libffi                    3.2.1             he1b5a44_1006    conda-forge
+libgcc                    7.2.0                h69d50b8_2    conda-forge
+libgcc-ng                 8.2.0                hdf63c60_1
+libgd                     2.2.5             h0d07dcb_1005    conda-forge
+libgfortran               3.0.0                         1    conda-forge
+libgfortran-ng            7.3.0                hdf63c60_0
+libiconv                  1.15              h516909a_1005    conda-forge
+libidn11                  1.34                 h1cef754_0    conda-forge
+liblapack                 3.8.0                     8_mkl    conda-forge
+libpng                    1.6.37               hed695b0_0    conda-forge
+libssh2                   1.8.2                h22169c7_2    conda-forge
+libstdcxx-ng              8.2.0                hdf63c60_1
+libtiff                   4.0.10            h648cc4a_1001    conda-forge
+libtool                   2.4.6             h14c3975_1002    conda-forge
+libuuid                   2.32.1            h14c3975_1000    conda-forge
+libwebp                   1.0.2                h576950b_1    conda-forge
+libxcb                    1.13              h14c3975_1002    conda-forge
+libxml2                   2.9.9                h13577e0_0    conda-forge
+libxslt                   1.1.32            h4785a14_1002    conda-forge
+lp_solve                  5.5.2.5           h14c3975_1001    conda-forge
+lxml                      4.3.0            py27hefd8a0e_0
+mafft                     7.407                         1    bioconda
+matplotlib                2.2.3            py27hb69df0a_0
+matplotlib-base           2.2.3            py27h60b886d_1    conda-forge
+metis                     5.1.0             hf484d3e_1003    conda-forge
+minimap2                  2.16                 h84994c4_1    bioconda
+mkl                       2019.3                      199
+mmtf-python               1.0.2                    py27_0    bioconda
+msgpack-python            0.6.1            py27h6bb024c_0    conda-forge
+mummer                    3.23                    pl526_8    bioconda
+muscle                    3.8.31               he5e28f3_0    etetoolkit
+mysql-connector-c         6.1.6                         2    bioconda
+natsort                   6.0.0                      py_0    conda-forge
+ncurses                   6.1               hf484d3e_1002    conda-forge
+nettle                    3.3                           0    conda-forge
+numpy                     1.16.3           py27he5ce36f_0    conda-forge
+olefile                   0.46                       py_0    conda-forge
+openblas                  0.2.20                        8    conda-forge
+openjdk                   11.0.1            h516909a_1015    conda-forge
+openssl                   1.1.1b               h14c3975_1    conda-forge
+paml                      4.8                  h48adae2_0    etetoolkit
+pandas                    0.24.2           py27hf484d3e_0    conda-forge
+pango                     1.40.14           h4ea9474_1004    conda-forge
+parafly                   r2013_01_21                   1    bioconda
+patsy                     0.5.1                      py_0    conda-forge
+pcre                      8.41              hf484d3e_1003    conda-forge
+perl                      5.26.2            h516909a_1006    conda-forge
+perl-aceperl              1.92                    pl526_2    bioconda
+perl-algorithm-diff       1.1903                  pl526_2    bioconda
+perl-algorithm-munkres    0.08                    pl526_1    bioconda
+perl-apache-test          1.40                    pl526_1    bioconda
+perl-app-cpanminus        1.7044                  pl526_1    bioconda
+perl-appconfig            1.71                    pl526_1    bioconda
+perl-archive-tar          2.32                    pl526_0    bioconda
+perl-array-compare        3.0.1                   pl526_1    bioconda
+perl-autoloader           5.74                    pl526_2    bioconda
+perl-base                 2.23                    pl526_1    bioconda
+perl-bio-asn1-entrezgene  1.73                    pl526_0    bioconda
+perl-bio-coordinate       1.007001                pl526_0    bioconda
+perl-bio-featureio        1.6.905                 pl526_1    bioconda
+perl-bio-phylo            0.58                    pl526_1    bioconda
+perl-bio-samtools         1.43            pl526h1341992_1    bioconda
+perl-bio-tools-phylo-paml 1.7.3                   pl526_0    bioconda
+perl-bio-tools-run-alignment-clustalw 1.7.4                   pl526_0    bioconda
+perl-bio-tools-run-alignment-tcoffee 1.7.4                   pl526_1    bioconda
+perl-bioperl              1.7.2                   pl526_9    bioconda
+perl-bioperl-core         1.7.2                   pl526_3    bioconda
+perl-bioperl-run          1.007002                pl526_3    bioconda
+perl-business-isbn        3.004                   pl526_0    bioconda
+perl-business-isbn-data   20140910.003            pl526_0    bioconda
+perl-cache-cache          1.08                    pl526_0    bioconda
+perl-capture-tiny         0.48                    pl526_0    bioconda
+perl-carp                 1.38                    pl526_3    bioconda
+perl-cgi                  4.40            pl526h14c3975_1    bioconda
+perl-class-data-inheritable 0.08                    pl526_1    bioconda
+perl-class-inspector      1.34                    pl526_0    bioconda
+perl-class-load           0.25                    pl526_0    bioconda
+perl-class-load-xs        0.10            pl526h6bb024c_2    bioconda
+perl-class-method-modifiers 2.12                    pl526_0    bioconda
+perl-clone                0.41            pl526h14c3975_1    bioconda
+perl-clone-choose         0.010                   pl526_0    bioconda
+perl-common-sense         3.74                    pl526_2    bioconda
+perl-compress-raw-bzip2   2.086           pl526hf484d3e_0    bioconda
+perl-compress-raw-zlib    2.086           pl526h6bb024c_0    bioconda
+perl-constant             1.33                    pl526_1    bioconda
+perl-convert-binary-c     0.78            pl526h6bb024c_3    bioconda
+perl-convert-binhex       1.125                   pl526_1    bioconda
+perl-cpan-meta            2.150010                pl526_0    bioconda
+perl-cpan-meta-requirements 2.140                   pl526_0    bioconda
+perl-cpan-meta-yaml       0.018                   pl526_0    bioconda
+perl-crypt-rc4            2.02                    pl526_1    bioconda
+perl-data-dumper          2.173                   pl526_0    bioconda
+perl-data-optlist         0.110                   pl526_2    bioconda
+perl-data-stag            0.14                    pl526_1    bioconda
+perl-date-format          2.30                    pl526_2    bioconda
+perl-db-file              1.852           pl526h14c3975_0    bioconda
+perl-dbd-mysql            4.046           pl526h2d50403_0    bioconda
+perl-dbd-sqlite           1.60            pl526h470a237_0    bioconda
+perl-dbi                  1.642                   pl526_0    bioconda
+perl-devel-globaldestruction 0.14                    pl526_0    bioconda
+perl-devel-overloadinfo   0.005                   pl526_0    bioconda
+perl-devel-stacktrace     2.03                    pl526_1    bioconda
+perl-digest-hmac          1.03                    pl526_3    bioconda
+perl-digest-md5           2.55                    pl526_0    bioconda
+perl-digest-perl-md5      1.9                     pl526_1    bioconda
+perl-digest-sha1          2.13            pl526h6bb024c_1    bioconda
+perl-dist-checkconflicts  0.11                    pl526_2    bioconda
+perl-dynaloader           1.25                    pl526_1    bioconda
+perl-email-date-format    1.005                   pl526_2    bioconda
+perl-encode               2.88                    pl526_1    bioconda
+perl-encode-locale        1.05                    pl526_6    bioconda
+perl-error                0.17027                 pl526_1    bioconda
+perl-eval-closure         0.14            pl526h6bb024c_4    bioconda
+perl-exception-class      1.44                    pl526_0    bioconda
+perl-exporter             5.72                    pl526_1    bioconda
+perl-exporter-tiny        1.002001                pl526_0    bioconda
+perl-extutils-cbuilder    0.280230                pl526_1    bioconda
+perl-extutils-makemaker   7.36                    pl526_1    bioconda
+perl-extutils-manifest    1.72                    pl526_0    bioconda
+perl-extutils-parsexs     3.35                    pl526_0    bioconda
+perl-file-listing         6.04                    pl526_1    bioconda
+perl-file-path            2.16                    pl526_0    bioconda
+perl-file-slurp-tiny      0.004                   pl526_1    bioconda
+perl-file-sort            1.01                    pl526_2    bioconda
+perl-file-temp            0.2304                  pl526_2    bioconda
+perl-file-which           1.23                    pl526_0    bioconda
+perl-font-afm             1.20                    pl526_2    bioconda
+perl-font-ttf             1.06                    pl526_0    bioconda
+perl-gd                   2.70            pl526he941832_0    bioconda
+perl-getopt-long          2.50                    pl526_1    bioconda
+perl-graph                0.9704                  pl526_1    bioconda
+perl-graphviz             2.24            pl526h734ff71_0    bioconda
+perl-hash-merge           0.300                   pl526_0    bioconda
+perl-html-element-extended 1.18                    pl526_1    bioconda
+perl-html-entities-numbered 0.04                    pl526_1    bioconda
+perl-html-formatter       2.16                    pl526_0    bioconda
+perl-html-parser          3.72            pl526h6bb024c_5    bioconda
+perl-html-tableextract    2.13                    pl526_2    bioconda
+perl-html-tagset          3.20                    pl526_3    bioconda
+perl-html-tidy            1.60                    pl526_0    bioconda
+perl-html-tree            5.07                    pl526_1    bioconda
+perl-html-treebuilder-xpath 0.14                    pl526_1    bioconda
+perl-http-cookies         6.04                    pl526_0    bioconda
+perl-http-daemon          6.01                    pl526_1    bioconda
+perl-http-date            6.02                    pl526_3    bioconda
+perl-http-message         6.18                    pl526_0    bioconda
+perl-http-negotiate       6.01                    pl526_3    bioconda
+perl-image-info           1.38                    pl526_1    bioconda
+perl-image-size           3.300                   pl526_2    bioconda
+perl-io-compress          2.086           pl526hf484d3e_0    bioconda
+perl-io-html              1.001                   pl526_2    bioconda
+perl-io-sessiondata       1.03                    pl526_1    bioconda
+perl-io-socket-ssl        2.066                   pl526_0    bioconda
+perl-io-string            1.08                    pl526_3    bioconda
+perl-io-stringy           2.111                   pl526_1    bioconda
+perl-io-tty               1.12                    pl526_1    bioconda
+perl-io-zlib              1.10                    pl526_2    bioconda
+perl-ipc-cmd              1.02                    pl526_0    bioconda
+perl-ipc-run              20180523.0              pl526_0    bioconda
+perl-ipc-sharelite        0.17            pl526h6bb024c_1    bioconda
+perl-jcode                2.07                    pl526_2    bioconda
+perl-json                 4.00                    pl526_0    bioconda
+perl-json-pp              4.02                    pl526_0    bioconda
+perl-json-xs              2.34            pl526h2d50403_2    bioconda
+perl-lib                  0.63                    pl526_1    bioconda
+perl-libwww-perl          6.36                    pl526_1    bioconda
+perl-libxml-perl          0.08                    pl526_2    bioconda
+perl-list-moreutils       0.428                   pl526_1    bioconda
+perl-list-moreutils-xs    0.428                   pl526_0    bioconda
+perl-locale-maketext-simple 0.21                    pl526_2    bioconda
+perl-lwp-mediatypes       6.02                    pl526_3    bioconda
+perl-lwp-protocol-https   6.07                    pl526_4    bioconda
+perl-lwp-simple           6.15            pl526h470a237_4    bioconda
+perl-mailtools            2.20                    pl526_0    bioconda
+perl-math-cdf             0.1             pl526h14c3975_5    bioconda
+perl-math-derivative      1.01                    pl526_0    bioconda
+perl-math-random          0.72            pl526h14c3975_2    bioconda
+perl-math-spline          0.02                    pl526_2    bioconda
+perl-mime-base64          3.15                    pl526_1    bioconda
+perl-mime-lite            3.030                   pl526_1    bioconda
+perl-mime-tools           5.508                   pl526_1    bioconda
+perl-mime-types           2.17                    pl526_0    bioconda
+perl-mldbm                2.05                    pl526_1    bioconda
+perl-module-build         0.4224                  pl526_3    bioconda
+perl-module-corelist      5.20181218              pl526_0    bioconda
+perl-module-implementation 0.09                    pl526_2    bioconda
+perl-module-load          0.32                    pl526_1    bioconda
+perl-module-load-conditional 0.68                    pl526_2    bioconda
+perl-module-metadata      1.000033                pl526_0    bioconda
+perl-module-runtime       0.016                   pl526_0    bioconda
+perl-module-runtime-conflicts 0.003                   pl526_0    bioconda
+perl-moo                  2.003004                pl526_0    bioconda
+perl-moose                2.2011          pl526h2d50403_0    bioconda
+perl-mozilla-ca           20180117                pl526_0    bioconda
+perl-mro-compat           0.13                    pl526_0    bioconda
+perl-net-http             6.18                    pl526_0    bioconda
+perl-net-ssleay           1.86            pl526h90d6eec_0    bioconda
+perl-ntlm                 1.09                    pl526_4    bioconda
+perl-ole-storage_lite     0.19                    pl526_3    bioconda
+perl-package-deprecationmanager 0.17                    pl526_0    bioconda
+perl-package-stash        0.38            pl526hfc679d8_0    bioconda
+perl-package-stash-xs     0.28            pl526hf484d3e_1    bioconda
+perl-parallel-forkmanager 2.02                    pl526_0    bioconda
+perl-params-check         0.38                    pl526_1    bioconda
+perl-params-util          1.07            pl526h6bb024c_4    bioconda
+perl-parent               0.236                   pl526_1    bioconda
+perl-parse-recdescent     1.967015                pl526_0    bioconda
+perl-pathtools            3.75            pl526h14c3975_1    bioconda
+perl-pdf-api2             2.033                   pl526_0    bioconda
+perl-perl-ostype          1.010                   pl526_1    bioconda
+perl-pod-escapes          1.07                    pl526_1    bioconda
+perl-pod-usage            1.69                    pl526_1    bioconda
+perl-postscript           0.06                    pl526_2    bioconda
+perl-role-tiny            2.000006                pl526_0    bioconda
+perl-scalar-list-utils    1.45            pl526h470a237_3    bioconda
+perl-scalar-util-numeric  0.40                    pl526_1    bioconda
+perl-set-scalar           1.29                    pl526_2    bioconda
+perl-soap-lite            1.19                    pl526_1    bioconda
+perl-socket               2.027                   pl526_1    bioconda
+perl-sort-naturally       1.03                    pl526_2    bioconda
+perl-spreadsheet-parseexcel 0.65                    pl526_2    bioconda
+perl-spreadsheet-writeexcel 2.40                    pl526_2    bioconda
+perl-statistics-descriptive 3.0702                  pl526_0    bioconda
+perl-storable             3.11                    pl526_0    bioconda
+perl-sub-exporter         0.987                   pl526_2    bioconda
+perl-sub-exporter-progressive 0.001013                pl526_0    bioconda
+perl-sub-identify         0.12                    pl526_1    bioconda
+perl-sub-install          0.928                   pl526_2    bioconda
+perl-sub-name             0.21                    pl526_1    bioconda
+perl-sub-quote            2.006003                pl526_0    bioconda
+perl-sub-uplevel          0.2800          pl526h14c3975_2    bioconda
+perl-svg                  2.84                    pl526_0    bioconda
+perl-svg-graph            0.02                    pl526_3    bioconda
+perl-task-weaken          1.06                    pl526_0    bioconda
+perl-template-toolkit     2.26                    pl526_1    bioconda
+perl-test                 1.26                    pl526_1    bioconda
+perl-test-deep            1.128                   pl526_1    bioconda
+perl-test-differences     0.64                    pl526_2    bioconda
+perl-test-exception       0.43                    pl526_2    bioconda
+perl-test-harness         3.42                    pl526_0    bioconda
+perl-test-leaktrace       0.16            pl526h14c3975_2    bioconda
+perl-test-most            0.35                    pl526_0    bioconda
+perl-test-requiresinternet 0.05                    pl526_0    bioconda
+perl-test-warn            0.36                    pl526_1    bioconda
+perl-text-abbrev          1.02                    pl526_0    bioconda
+perl-text-diff            1.45                    pl526_0    bioconda
+perl-text-parsewords      3.30                    pl526_0    bioconda
+perl-text-soundex         3.05                 pl526_1000    conda-forge
+perl-threaded             5.26.0                        0    bioconda
+perl-tie-ixhash           1.23                    pl526_2    bioconda
+perl-time-hires           1.9760          pl526h14c3975_1    bioconda
+perl-time-local           1.28                    pl526_1    bioconda
+perl-timedate             2.30                    pl526_1    bioconda
+perl-tree-dag_node        1.31                    pl526_0    bioconda
+perl-try-tiny             0.30                    pl526_1    bioconda
+perl-type-tiny            1.004004                pl526_0    bioconda
+perl-types-serialiser     1.0                     pl526_2    bioconda
+perl-unicode-map          0.112           pl526h6bb024c_3    bioconda
+perl-uri                  1.76                    pl526_0    bioconda
+perl-version              0.9924                  pl526_0    bioconda
+perl-www-robotrules       6.02                    pl526_3    bioconda
+perl-xml-dom              1.46                    pl526_0    bioconda
+perl-xml-dom-xpath        0.14                    pl526_1    bioconda
+perl-xml-filter-buffertext 1.01                    pl526_2    bioconda
+perl-xml-libxml           2.0132          pl526hbc14f71_0    bioconda
+perl-xml-libxslt          1.94                    pl526_1    bioconda
+perl-xml-namespacesupport 1.12                    pl526_0    bioconda
+perl-xml-parser           2.44            pl526h3a4f0e9_6    bioconda
+perl-xml-regexp           0.04                    pl526_2    bioconda
+perl-xml-sax              1.00                    pl526_0    bioconda
+perl-xml-sax-base         1.09                    pl526_0    bioconda
+perl-xml-sax-expat        0.51                    pl526_3    bioconda
+perl-xml-sax-writer       0.57                    pl526_0    bioconda
+perl-xml-simple           2.25                    pl526_1    bioconda
+perl-xml-twig             3.52                    pl526_2    bioconda
+perl-xml-writer           0.625                   pl526_2    bioconda
+perl-xml-xpath            1.44                    pl526_0    bioconda
+perl-xml-xpathengine      0.14                    pl526_2    bioconda
+perl-xsloader             0.24                    pl526_0    bioconda
+perl-yaml                 1.27                    pl526_0    bioconda
+phylobayes                4.1c                 hac87e47_0    etetoolkit
+phyml                     20160115.patched      hee5dff1_0    etetoolkit
+pillow                    6.0.0            py27he7afcd5_0    conda-forge
+pip                       19.1                     py27_0    conda-forge
+pixman                    0.34.0            h14c3975_1003    conda-forge
+pmodeltest                1.4              py27hb4d0d57_0    etetoolkit
+psutil                    5.6.2            py27h516909a_0    conda-forge
+pthread-stubs             0.4               h14c3975_1001    conda-forge
+pycparser                 2.19                     py27_1    conda-forge
+pydot                     1.4.1                 py27_1000    conda-forge
+pygraphviz                1.3.1                    py27_0    bioconda
+pyopenssl                 19.0.0                   py27_0    conda-forge
+pyparsing                 2.4.0                      py_0    conda-forge
+pyqt                      5.9.2            py27h05f1152_2
+pysocks                   1.6.8                 py27_1002    conda-forge
+python                    2.7.15            h721da81_1008    conda-forge
+python-dateutil           2.8.0                      py_0    conda-forge
+python-wget               3.2                      py27_0    bioconda
+pytz                      2019.1                     py_0    conda-forge
+qt                        5.9.7                h52cfd70_1    conda-forge
+raxml                     8.2.11               h6db2ed4_0    etetoolkit
+readline                  7.0               hf8c457e_1001    conda-forge
+recon                     1.08                 h470a237_1    bioconda
+repeatmasker              4.0.8                  pl526_14    bioconda
+repeatmodeler             1.0.11                  pl526_1    bioconda
+repeatscout               1.0.5                h470a237_1    bioconda
+reportlab                 3.5.20           py27h7d98c4e_0    conda-forge
+requests                  2.21.0                py27_1000    conda-forge
+rmblast                   2.6.0                h4422958_0    bioconda
+samtools                  1.9                 h8571acd_11    bioconda
+scikit-learn              0.20.3           py27ha8026db_1    conda-forge
+scipy                     1.2.1            py27h09a28d5_1    conda-forge
+seaborn                   0.9.0                      py_1    conda-forge
+setuptools                41.0.1                   py27_0    conda-forge
+singledispatch            3.4.0.3               py27_1000    conda-forge
+sip                       4.19.8          py27hf484d3e_1000    conda-forge
+six                       1.12.0                py27_1000    conda-forge
+slclust                   02022010                      2    bioconda
+slr                       1.4.3                h816ab49_0    etetoolkit
+sqlite                    3.26.0            h67949de_1001    conda-forge
+statsmodels               0.9.0           py27h3010b51_1000    conda-forge
+stringtie                 1.3.6                h92e31bf_0    bioconda
+subprocess32              3.5.3            py27h14c3975_0    conda-forge
+suitesparse               4.5.6             heab0a99_1202    conda-forge
+t_coffee                  11.0.8           py27hea885bf_8    bioconda
+tbb                       2019.5               hc9558a2_0    conda-forge
+tbl2asn                   25.6                          3    bioconda
+tidyp                     1.04                          1    bioconda
+tk                        8.6.9             h84994c4_1001    conda-forge
+tornado                   5.1.1           py27h14c3975_1000    conda-forge
+trf                       4.09                          1    bioconda
+trimal                    1.4.1                h6bb024c_3    bioconda
+trimmomatic               0.39                          1    bioconda
+trinity                   2.5.1                         1    bioconda
+trnascan-se               2.0             pl526h470a237_1    bioconda
+ucsc-pslcdnafilter        357                           1    bioconda
+urllib3                   1.24.2                   py27_0    conda-forge
+wheel                     0.33.1                   py27_0    conda-forge
+xlsxwriter                1.1.7                      py_0    conda-forge
+xorg-kbproto              1.0.7             h14c3975_1002    conda-forge
+xorg-libice               1.0.9             h516909a_1004    conda-forge
+xorg-libsm                1.2.3             h84519dc_1000    conda-forge
+xorg-libx11               1.6.7             h14c3975_1000    conda-forge
+xorg-libxau               1.0.9                h14c3975_0    conda-forge
+xorg-libxdmcp             1.1.3                h516909a_0    conda-forge
+xorg-libxext              1.3.4                h516909a_0    conda-forge
+xorg-libxpm               3.5.12            h14c3975_1002    conda-forge
+xorg-libxrender           0.9.10            h516909a_1002    conda-forge
+xorg-libxt                1.1.5             h14c3975_1002    conda-forge
+xorg-renderproto          0.11.1            h14c3975_1002    conda-forge
+xorg-xextproto            7.3.0             h14c3975_1002    conda-forge
+xorg-xproto               7.0.31            h14c3975_1007    conda-forge
+xz                        5.2.4             h14c3975_1001    conda-forge
+zlib                      1.2.11            h14c3975_1004    conda-forge
+```
+#### `FUNannotate`
+```bash
+(super_funannotate) [isg4@farnam1 TRAIN]$ funannotate check --show-versions
+-------------------------------------------------------
+Checking dependencies for funannotate v1.5.0-12dd8c7
+-------------------------------------------------------
+You are running Python v 2.7.15. Now checking python packages...
+biopython: 1.73
+goatools: 0.8.12
+matplotlib: 2.2.3
+natsort: 6.0.0
+numpy: 1.16.3
+pandas: 0.24.2
+psutil: 5.6.2
+requests: 2.21.0
+scikit-learn: 0.20.3
+scipy: 1.2.1
+seaborn: 0.9.0
+All 11 python packages installed
+
+
+You are running Perl v 5.026002. Now checking perl modules...
+Bio::Perl: 1.007002
+Carp: 1.38
+Clone: 0.41
+DBD::SQLite: 1.60
+DBD::mysql: 4.046
+DBI: 1.642
+DB_File: 1.852
+Data::Dumper: 2.173
+File::Basename: 2.85
+File::Which: 1.23
+Getopt::Long: 2.5
+Hash::Merge: 0.300
+JSON: 4.00
+LWP::UserAgent: 6.36
+Logger::Simple: 2.0
+POSIX: 1.76
+Parallel::ForkManager: 2.02
+Pod::Usage: 1.69
+Scalar::Util::Numeric: 0.40
+Storable: 3.11
+Text::Soundex: 3.05
+Thread::Queue: 3.13
+Tie::File: 1.02
+URI::Escape: 3.31
+YAML: 1.27
+threads: 2.21
+threads::shared: 1.59
+All 27 Perl modules installed
+
+Checking external dependencies...
+CodingQuarry: 2.0
+RepeatMasker: RepeatMasker 4.0.8
+RepeatModeler: RepeatModeler version DEV
+Trinity: 2.5.1
+augustus: 3.2.3
+bamtools: bamtools 2.4.1
+bedtools: bedtools v2.28.0
+blat: BLAT v36
+diamond: diamond 0.9.24
+emapper.py: emapper-0.12.7
+ete3: 3.1.1
+exonerate: exonerate 2.4.0
+fasta: no way to determine
+gmap: 2018-07-04
+gmes_petap.pl: 4.38
+hisat2: 2.1.0
+hmmscan: HMMER 3.2.1 (June 2018)
+hmmsearch: HMMER 3.2.1 (June 2018)
+java: 11.0.1
+kallisto: 0.45.1
+mafft: v7.407 (2018/Jul/23)
+makeblastdb: makeblastdb 2.6.0+
+minimap2: 2.16-r922
+nucmer: 3.1
+pslCDnaFilter: no way to determine
+rmblastn: rmblastn 2.6.0+
+samtools: samtools 1.9
+stringtie: 1.3.6
+tRNAscan-SE: 2.0 (December 2017)
+tbl2asn: unknown, likely 25.3
+tblastn: tblastn 2.6.0+
+trimal: trimAl v1.4.rev15 build[2013-12-17]
+All 32 external dependencies are installed
+
+Checking Environmental Variables...
+$FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+$PASAHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline
+$TRINITYHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/opt/trinity-2.5.1
+$EVM_HOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/evidencemodeler
+$AUGUSTUS_CONFIG_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/config/
+$GENEMARK_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
+$BAMTOOLS_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin
+All 7 environmental variables are set
+-------------------------------------------------------
+```
