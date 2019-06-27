@@ -11,8 +11,8 @@ Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io
 So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working. In the future we'll hopefully have a `conda` environment that is easily accessible. For now, I'll go ahead with `conda activate super_funannotate`. There are a few loose ends that I had to clean up along the way, but all of the major parts are in working order. To test to see if all of the components of `FUNannotate` are installed and working, try `funannotate check --show-versions`. When I did this I had and error stating that `gmes_petap.pl` couldn't be found. This is because the GeneMark suite of `perl` modules has a hardcoded shebang that calls `/usr/bin/perl`. All of the `perl` modules can be changed by using the `change_path_in_perl_scripts.pl` script.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n10 ~]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c14n10 gmes_petap]$ perl change_path_in_perl_scripts.pl "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin/perl"
+(super_funannotate) [isg4@c14n10 ~]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
+(super_funannotate) [isg4@c14n10 gmes_petap]$ perl change_path_in_perl_scripts.pl "/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin/perl"
 ```
 
 ## 1. Downloading the data (again)
@@ -738,10 +738,10 @@ and forced a reconstruction of the database that was successful.
 (super_funannotate) [isg4@c20n11 TRAIN]$ export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
 ```
 
-Then `predict` was run from the `TRAIN` database to test is everything is working.
+Then `predict` was run to test is everything is working.
 
 ```bash
-funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --species "Portulaca amilis" --cpus 20 --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
+(super_funannotate) [isg4@c20n11 TRAIN]$ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --species "Portulaca amilis" --cpus 20 --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
 ```
 
 but I received the following error
@@ -774,18 +774,18 @@ After making all these adjustments everything ran to completion, although I did 
 
 Updating to `FUNannotate` version 1.6.0., which uses `snap` and `glimmerhmm`.
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda snap
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda glimmerhmm
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 funannotate]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ mv funannotate funannotate-1.5.0
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ git clone https://github.com/nextgenusfs/funannotate.git
+(super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda snap
+(super_funannotate) [isg4@c20n04 funannotate]$ conda install -c bioconda glimmerhmm
+(super_funannotate) [isg4@c20n04 funannotate]$ cd /gpfs/ysm/project/isg4/conda_envs/super_funannotate
+(super_funannotate) [isg4@c20n04 super_funannotate]$ mv funannotate funannotate-1.5.0
+(super_funannotate) [isg4@c20n04 super_funannotate]$ git clone https://github.com/nextgenusfs/funannotate.git
 ```
 Nothing else needed to be modified. Now
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 super_funannotate]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN/
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkES
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkET
+(super_funannotate) [isg4@c20n04 super_funannotate]$ cd ~/scratch60/Pamilis_FUNannotate/TRAIN/
+(super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkES
+(super_funannotate) [isg4@c20n04 TRAIN]$ mkdir GeneMarkET
 ```
 
 ```bash
@@ -812,14 +812,14 @@ I recovered slightly different protein coding gene models between runs. GeneMark
 
 Predictor  | ES  | ET | ES updated | ET updated
 --|---|--|--|--
-GeneMark  | 68629  |  73236 |  |  
-HiQ  | 5924  |  5924  |  |  
-pasa  | 17458  |  17458  |  |  
-Augustus  | 43618  |  43618  |  |
-GlimmerHMM  |  82988 |  83116  |  |  
-snap  |  63822 |  63822  |  |  
-Total  |  282439 |  287174  |  |  
-Final  | 49159  |  50344  |  |  
+GeneMark  | 68,629  |  73,236 | 68,629 |  
+HiQ  | 5,924  |  5,924  | 5,924 |  
+pasa  | 17,458  |  17,458  | 17,458 |  
+Augustus  | 43,618  |  43,618  | 43,618 |
+GlimmerHMM  |  82,988 |  83,116  | 83,050 |  
+snap  |  63,822 |  63,822  | 63,822 |  
+Total  |  282,439 |  287,174  | 282,501 |  
+Final  | 49,159  |  50,344  |  |  
 
 In hopes of reigning in the number of gene models I reran the code above with an updated `--weights` flag
 ```bash
@@ -832,7 +832,7 @@ that puts more emphasis on `augustus`, `pasa`, and my transcript evidence. `FUNa
 Now I'll remove the 3 gene models that were flagged for errors. In each analysis directory the list of models with errors are in `predict_results/Portulaca_amilis.models-need-fixing.txt`, which needs to be modified so that it contains only on gene model per line with no header or second column.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 predict_results]$ cp Portulaca_amilis.models-need-fixing.txt Portulaca_amilis.models-to-drop.txt
+(super_funannotate) [isg4@c13n05 predict_results]$ cp Portulaca_amilis.models-need-fixing.txt Portulaca_amilis.models-to-drop.txt
 ```
 
 Then I edited this file to look like
@@ -844,12 +844,33 @@ FUN_044740
 
 and ran `funannotate fix`
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n05 GeneMarkES]$ funannotate fix -i ./predict_results/Portulaca_amilis.gbk -t ./predict_results/Portulaca_amilis.tbl --drop ./predict_results/Portulaca_amilis.models-to-drop.txt
+(super_funannotate) [isg4@c13n05 GeneMarkES]$ funannotate fix -i ./predict_results/Portulaca_amilis.gbk -t ./predict_results/Portulaca_amilis.tbl --drop ./predict_results/Portulaca_amilis.models-to-drop.txt
 ```
 
 All the above steps were repeated to fix the models in `GeneMarkET`.
 
 ### 5.3 Updating gene models
+After removing the problematic models I updated the models using our RNAseq data.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=UPDATE
+#SBATCH --time=24:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=update-%j.out
+#SBATCH --error=update-%j.err
+#SBATCH --ntasks-per-node=1
+
+export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+
+funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../training/right.fq.gz --trinity ../training/funannotate_train.trinity-GG.fasta --jaccard_clip --species "Portulaca amilis" --out ./
+```
+
+## 6. Functional annotation
 
 
 ### Big to dos
