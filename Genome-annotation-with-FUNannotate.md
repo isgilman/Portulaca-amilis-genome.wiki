@@ -808,39 +808,8 @@ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftm
 funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff training/funannotate_train.pasa.gff3 --rna_bam training/funannotate_train.coordSorted.bam --transcript_evidence training/funannotate_train.trinity-GG.fasta --out ./GeneMarkET --species "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
 ```
 
-I recovered slightly different  gene models between runs.
+I recovered slightly different gene models between runs. In hopes of reigning in the number of gene models I reran the code above with an updated `--weights` flag
 
-Predictor  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
---|---|--|--|--|--
-GeneMark  |  68,629  |  73,236  |  68,629  |  73,236  |  68,629
-HiQ  |  5,924  |  5,924  |  5,924  |  5,924  |  5,924
-pasa  |  17,458  |  17,458  |  17,458  |  17,458  |  17,458
-Augustus  |  43,618  |  43,618  |  43,618  |  43,618  |  43,618
-GlimmerHMM  |  82,988  |  83,116  |  83,050  |  83,046  |  82,995
-snap  |  63,822  |  63,822  |  63,822  |  63,822  |  63,822
-Total  |  282,439  |  287,174  |  282,501  |  287,104  |  284,118
-EVM models  |  62,974  |  65,036  |  50,574  |  50,820  |  49,541
-Too short  |  27  |  25  |  5  |  5  |  6
-Gap spanning  |  238  |  221  |  628  |  621  |  597
-TEs  |  15,159  |  16,530  |  5,201  |  5,396  |  4,210
-tRNAs (valid)  |  1,369 (1,158)  |  1,369 (1,166)  |  1,369 (1,140)  |  1,369 (1,137)  |  1,369 (1,147)
-Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  
-Needed repair/drop  |  3  |  2  |  !!!  |  2   |   
-Pre-update  |  50,314  |  51,508  |  46,239   |  46,360  |  
-Protein coding  |  49,159  | 50,344  |  1,136  | 45,227  |  
-Non-coding  |  1,155  |  1,163  | !!!  |  1,133  |  
-New gene models  |  0  |  63  |  !!!  |  69  |  
-No change  |  50,314  |  39,068  |  !!!  |  34,407   |  
-Update UTRs  |  0  |  12,388  | !!!  |  11,908  |  
-Exons changed  |  0  |  28  | !!!  |  23  |  
-Exons/CDS changed  |  0  |  1  | !!!  |  1  |  
-Dropped models  |  0  |  0  | !!!  |  0  |  
-CDS AED  |  0.000  |  0.002  | !!!  |  0.002  |  
-mRNA AED  |  0.000  |  0.030  | !!!  |  0.032  |  
-Final gene models  |  50,314  |  51,548  |  !!!  |  46,408  |   
-
-
-In hopes of reigning in the number of gene models I reran the code above with an updated `--weights` flag
 ```bash
  --weights augustus:3 hiq:2 genemark:1 pasa:10 codingquarry:1 snap:1 glimmerhmm:1 proteins:1 transcripts:3
 ```
@@ -895,6 +864,40 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 ```
 
 and repeated the `update` step for the three other directories.
+
+### 5.4 Summary of gene models
+Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
+
+Predictor  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
+--|---|--|--|--|--
+_GeneMark  |  68,629  |  73,236  |  68,629  |  73,236  |  68,629
+HiQ  |  5,924  |  5,924  |  5,924  |  5,924  |  5,924
+pasa  |  17,458  |  17,458  |  17,458  |  17,458  |  17,458
+Augustus  |  43,618  |  43,618  |  43,618  |  43,618  |  43,618
+GlimmerHMM  |  82,988  |  83,116  |  83,050  |  83,046  |  82,995
+snap  |  63,822  |  63,822  |  63,822  |  63,822  |  63,822_
+Total  |  282,439  |  287,174  |  282,501  |  287,104  |  284,118
+**EVM models  |  62,974  |  65,036  |  50,574  |  50,820  |  49,541**
+_Too short  |  27  |  25  |  5  |  5  |  6_
+_Gap spanning  |  238  |  221  |  628  |  621  |  597_
+_TEs  |  15,159  |  16,530  |  5,201  |  5,396  |  4,210_
+_tRNAs (valid)  |  1,369 (1,158)  |  1,369 (1,166)  |  1,369 (1,140)  |  1,369 (1,137)  |  1,369 (1,147)_
+Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  
+**Post-`predict`  |  50,317  |  51,510 |  46,246  |  46,364  |  45,966**
+Needed repair/drop  |  3  |  2  |  4  |  4   |   4
+**Pre-update  |  50,314  |  51,508  |  46,239   |  46,360  |  45,966**
+_Protein coding  |  49,159  | 50,344  |  !!!  | 45,227  |  44,819
+Non-coding  |  1,155  |  1,163  | !!!  |  1,133  |  1,147_
+New gene models  |  0  |  63  |  !!!  |  69  |  
+No change  |  50,314  |  39,068  |  !!!  |  34,407   |  
+Update UTRs  |  0  |  12,388  | !!!  |  11,908  |  
+Exons changed  |  0  |  28  | !!!  |  23  |  
+Exons/CDS changed  |  0  |  1  | !!!  |  1  |  
+Dropped models  |  0  |  0  | !!!  |  0  |  
+CDS AED  |  0.000  |  0.002  | !!!  |  0.002  |  
+mRNA AED  |  0.000  |  0.030  | !!!  |  0.032  |  
+**Final gene models  |  50,314  |  51,548  |  !!!  |  46,408  |   **
+
 
 ## 6. Functional annotation
 The last step in genome annotation is just that, _annotation_. `funannotate` will find Pfam domains, CAZYmes, secreted proteins, proteases (MEROPS), and BUSCO groups by default, but additional databases will increase and bolster functional annotations. Specifically, [InterProScan](https://www.ebi.ac.uk/interpro/) and [eggNOG](http://eggnogdb.embl.de/#/app/home) data can be passed to `funannotate`, but are best run outside of the `funannotate` pipeline.
