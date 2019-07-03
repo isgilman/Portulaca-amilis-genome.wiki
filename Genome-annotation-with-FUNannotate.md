@@ -1,4 +1,4 @@
-necessary## 0. Installation
+## 0. Installation
 
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
@@ -866,9 +866,9 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 and repeated the `update` step for the three other directories.
 
 ### 5.4 Summary of gene models
-Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
+Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relavent.
 
-  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
+Analysis:  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
 --|---|--|--|--|--  
 **Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  
 _GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_
@@ -880,9 +880,9 @@ _snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_
 **Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**
 Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722    
 _Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_
-_Gap spanning  |  238  |  221  |  628  |  621  |  597_
-_TEs  |  15,159  |  16,530  |  5,201  |  5,396  |  4,210_
-_tRNAs (valid)  |  1,369 (1,158)  |  1,369 (1,166)  |  1,369 (1,140)  |  1,369 (1,137)  |  1,369 (1,147)_
+_Gap spanning_  |  _238_  |  _221_  |  _628_  |  _621_  |  _597_
+_TEs_  |  _15,159_  |  _16,530_  |  _5,201_  |  _5,396_  |  _4,210_
+_tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  _1,369 (1,137)_  |  _1,369 (1,147)_
 **Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**
 Needed repair/drop  |  3  |  2  |  4  |  4   |   4
 **Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**
@@ -898,6 +898,7 @@ Dropped models  |  0  |  0  | ?  |  0  |  ?
 CDS AED  |  0.000  |  0.002  | ?  |  0.002  |  ?
 mRNA AED  |  0.000  |  0.030  | ?  |  0.032  |  ?
 
+I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
 ## 6. Functional annotation
 The last step in genome annotation is just that, _annotation_. `funannotate` will find Pfam domains, CAZYmes, secreted proteins, proteases (MEROPS), and BUSCO groups by default, but additional databases will increase and bolster functional annotations. Specifically, [InterProScan](https://www.ebi.ac.uk/interpro/) and [eggNOG](http://eggnogdb.embl.de/#/app/home) data can be passed to `funannotate`, but are best run outside of the `funannotate` pipeline.
