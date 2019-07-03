@@ -1,4 +1,4 @@
-## 0. Installation
+necessary## 0. Installation
 
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
@@ -868,39 +868,41 @@ and repeated the `update` step for the three other directories.
 ### 5.4 Summary of gene models
 Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
-Predictor  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
---|---|--|--|--|--
-_GeneMark  |  68,629  |  73,236  |  68,629  |  73,236  |  68,629
-HiQ  |  5,924  |  5,924  |  5,924  |  5,924  |  5,924
-pasa  |  17,458  |  17,458  |  17,458  |  17,458  |  17,458
-Augustus  |  43,618  |  43,618  |  43,618  |  43,618  |  43,618
-GlimmerHMM  |  82,988  |  83,116  |  83,050  |  83,046  |  82,995
-snap  |  63,822  |  63,822  |  63,822  |  63,822  |  63,822_
-Total  |  282,439  |  287,174  |  282,501  |  287,104  |  284,118
-**EVM models  |  62,974  |  65,036  |  50,574  |  50,820  |  49,541**
-_Too short  |  27  |  25  |  5  |  5  |  6_
+  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
+--|---|--|--|--|--  
+**Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  
+_GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_
+_HiQ_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_
+_pasa_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_
+_Augustus_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_
+_GlimmerHMM_  |  _82,988_  |  _83,116_  |  _83,050_  |  _83,046_  |  _82,995_
+_snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_
+**Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**
+Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722    
+_Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_
 _Gap spanning  |  238  |  221  |  628  |  621  |  597_
 _TEs  |  15,159  |  16,530  |  5,201  |  5,396  |  4,210_
 _tRNAs (valid)  |  1,369 (1,158)  |  1,369 (1,166)  |  1,369 (1,140)  |  1,369 (1,137)  |  1,369 (1,147)_
-Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  
-**Post-`predict`  |  50,317  |  51,510 |  46,246  |  46,364  |  45,966**
+**Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**
 Needed repair/drop  |  3  |  2  |  4  |  4   |   4
-**Pre-update  |  50,314  |  51,508  |  46,239   |  46,360  |  45,966**
-_Protein coding  |  49,159  | 50,344  |  !!!  | 45,227  |  44,819
-Non-coding  |  1,155  |  1,163  | !!!  |  1,133  |  1,147_
-New gene models  |  0  |  63  |  !!!  |  69  |  
-No change  |  50,314  |  39,068  |  !!!  |  34,407   |  
-Update UTRs  |  0  |  12,388  | !!!  |  11,908  |  
-Exons changed  |  0  |  28  | !!!  |  23  |  
-Exons/CDS changed  |  0  |  1  | !!!  |  1  |  
-Dropped models  |  0  |  0  | !!!  |  0  |  
-CDS AED  |  0.000  |  0.002  | !!!  |  0.002  |  
-mRNA AED  |  0.000  |  0.030  | !!!  |  0.032  |  
-**Final gene models  |  50,314  |  51,548  |  !!!  |  46,408  |   **
+**Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**
+_Protein coding_  |  _49,159_  | _50,344_  |  _?_  | _45,227_  |  _44,819_
+_Non-coding_  |  _1,155_  |  _1,163_  | _?_  |  _1,133_  |  _1,143_
+**Final gene models**  |  **50,314**  |  **51,548**  |  **?**  |  **46,408**  | **?**
+New gene models  |  0  |  63  |  ?  |  69  |  ?
+No change  |  50,314  |  39,068  |  ?  |  34,407   |  ?
+Update UTRs  |  0  |  12,388  | ?  |  11,908  |  ?
+Exons changed  |  0  |  28  | ?  |  23  |  ?
+Exons/CDS changed  |  0  |  1  | ?  |  1  |  ?
+Dropped models  |  0  |  0  | ?  |  0  |  ?
+CDS AED  |  0.000  |  0.002  | ?  |  0.002  |  ?
+mRNA AED  |  0.000  |  0.030  | ?  |  0.032  |  ?
 
 
 ## 6. Functional annotation
 The last step in genome annotation is just that, _annotation_. `funannotate` will find Pfam domains, CAZYmes, secreted proteins, proteases (MEROPS), and BUSCO groups by default, but additional databases will increase and bolster functional annotations. Specifically, [InterProScan](https://www.ebi.ac.uk/interpro/) and [eggNOG](http://eggnogdb.embl.de/#/app/home) data can be passed to `funannotate`, but are best run outside of the `funannotate` pipeline.
+
+### 6.1 Installing eggNOG and InterProScan
 
 ```bash
 (super_funannotate) [isg4@farnam2 apps]$ git clone https://github.com/eggnogdb/eggnog-mapper.git
@@ -908,7 +910,7 @@ The last step in genome annotation is just that, _annotation_. `funannotate` wil
 (super_funannotate) [isg4@c13n07 eggnog-mapper]$ python download_eggnog_data.py
 ```
 
-Then go through the neccesary eggNOG prompts. Next, [installing InterProScan](https://github.com/ebi-pf-team/interproscan/wiki/HowToDownload).
+Then go through the necessary eggNOG prompts. I forgot that I had an install of eggNOG from my `conda` install of `funannotate` but the version I downloaded is much newer (v1.0.3 vs v0.12.7), so I'll stick with my more recent install. Next, [installing InterProScan](https://github.com/ebi-pf-team/interproscan/wiki/HowToDownload).
 
 ```bash
 (super_funannotate) [isg4@c13n07 apps]$ mkdir interproscan
@@ -985,17 +987,59 @@ Running `./interproscan.sh` from my InterProScan directory now shows that I have
 
 I added the `-dp` flag to disable precalculated lookup because the server is temporarily down (as of 3 July 2019 10:26AM) and I have not preconfigured a local server.
 
-Finally, we're ready to do some annotation with InterProScan and eggNOG.
+### 6.2 Annotation with InterProScan
+I'll create an annotation directory with a similar structure to the training/predicting directory.
 
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ cd ~/scratch60/Pamilis_FUNannotate/
 (/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ mkdir ANNOTATE
 (/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ cd ANNOTATE/
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 ANNOTATE]$ mkdir GeneMarkES
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 ANNOTATE]$ export IPS=~/project/apps/interproscan/interproscan-5.35-74.0/
+(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c15n11 ANNOTATE]$ mkdir -p GeneMarkES/InterProScan GeneMarkET/InterProScan GeneMarkES_updated_weights/InterProScan GeneMarkET_updated_weights/InterProScan GeneMarkES_updated_weights_repeats2evm/InterProScan
+```
 
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 ANNOTATE]$ $IPS/interproscan.sh -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -d GeneMarkES/ -dp -f XML -goterms -dra
+InterProScan doesn't currently support parallelization on with the SLURM scheduler, so many people split up their protein files into batches of 1,000 or so proteins per file using `split`. However, mine are interleaved and would require a little wrangling to divide them into even batches and combine the results, so I'll do the lazy thing and do a test run of InterProScan on my entire file in a batch file to gauge if it prohibitively slow.
 
+```bash
+#!/bin/bash
+#SBATCH --job-name=INTERPROSCAN
+#SBATCH --time=24:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=interproscan-%j.out
+#SBATCH --error=interproscan-%j.err
+#SBATCH --ntasks-per-node=1
+
+conda activate interproscan
+
+~/project/apps/interproscan/interproscan-5.35-74.0/interproscan.sh -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -d ./GeneMarkES/InterProScan -dp -f XML -goterms -dra
+```
+
+### 6.3 Annotation with eggNOG
+First set up the output directories,
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c15n11 ANNOTATE]$ mkdir GeneMarkES/eggNOG GeneMarkET/eggNOG GeneMarkES_updated_weights/eggNOG GeneMarkET_updated_weights/eggNOG GeneMarkES_updated_weights_repeats2evm/eggNOG
+```
+then run a similar batch file to InterProScan.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=EGGNOG
+#SBATCH --time=24:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=eggnog-%j.out
+#SBATCH --error=eggnog-%j.err
+#SBATCH --ntasks-per-node=1
+
+
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkES/eggNOG -m diamond --cpu 20
 ```
 
 ### Big to dos
