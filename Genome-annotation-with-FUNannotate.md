@@ -811,7 +811,7 @@ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftm
 I recovered slightly different  gene models between runs.
 
 Predictor  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
---|---|--|--|--
+--|---|--|--|--|--
 GeneMark  |  68,629  |  73,236  |  68,629  |  73,236  |  68,629
 HiQ  |  5,924  |  5,924  |  5,924  |  5,924  |  5,924
 pasa  |  17,458  |  17,458  |  17,458  |  17,458  |  17,458
