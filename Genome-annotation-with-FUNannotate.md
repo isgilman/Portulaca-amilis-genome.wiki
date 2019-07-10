@@ -934,7 +934,7 @@ Needed repair/drop  |  3  |  2  |  4  |  4   |   4
 **Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**
 _Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_
 _Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_
-**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  | **46,056**
+**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**
 New gene models  |  0  |  63  |  71  |  69  |  171
 No change  |  50,314  |  39,068  |  34,317  |  34,407   |  34,191
 Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663
@@ -1149,25 +1149,30 @@ Missing (M)  | 120  | 121  |   | 118  | 122  |  122
 
 ## Appendix
 ### A1: References
-- Abrusán G., Grundmann N., DeMester L., Makalowski W. 2009. TEclass--a tool for automated classification of unknown eukaryotic transposable elements. _Bioinformatics_. 25:1329–1330. | **TEclass**
-- Besemer J., Borodovsky M. 2005. GeneMark: web software for gene finding in prokaryotes, eukaryotes and viruses. _Nucleic Acids Res_. 33:W451–4. | **GeneMark**
+For pieces of software link multiple underlying analyses I'll only provide references to those pieces of software that I used, installed, and/or mentioned directly.
+
+- Abrusán G., Grundmann N., DeMester L., Makalowski W. 2009. TEclass--a tool for automated classification of unknown eukaryotic transposable elements. _Bioinformatics_. 25:1329–1330. **| TEclass**
+- Bao W., Kojima K.K., Kohany O. 2015. Repbase Update, a database of repetitive elements in eukaryotic genomes. _Mob DNA_. 6:11.
+- Besemer J., Borodovsky M. 2005. GeneMark: web software for gene finding in prokaryotes, eukaryotes and viruses. _Nucleic Acids Res_. 33:W451–4. **| GeneMark**
 - Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. _PLoS ONE_. 10:e0134170.
-- Haas B.J., Delcher A.L., Mount S.M., Wortman J.R., Smith R.K., Hannick L.I., Maiti R., Ronning C.M., Rusch D.B., Town C.D., Salzberg S.L., White O. 2003. Improving the Arabidopsis genome annotation using maximal transcript alignment assemblies. _Nucleic Acids Res_. 31:5654–5666. | **PASA**
-- Haas B.J., Salzberg S.L., Zhu W., Pertea M., Allen J.E., Orvis J., White O., Robin C.R., Wortman J.R. 2008. Automated eukaryotic gene structure annotation using EVidenceModeler and the Program to Assemble Spliced Alignments. _Genome Biology_. 9:R7. | **Evidence Modeler**
-- Huerta-Cepas J., Forslund K., Coelho L.P., Szklarczyk D., Jensen L.J., Mering von C., Bork P. 2017. Fast Genome-Wide Functional Annotation through Orthology Assignment by eggNOG-Mapper. _Mol. Biol. Evol_. 34:2115–2122. | **eggNOG-mapper**
-- Jones P., Binns D., Chang H.-Y., Fraser M., Li W., McAnulla C., McWilliam H., Maslen J., Mitchell A., Nuka G., Pesseat S., Quinn A.F., Sangrador-Vegas A., Scheremetjew M., Yong S.-Y., Lopez R., Hunter S. 2014. InterProScan 5: genome-scale protein function classification. _Bioinformatics_. 30:1236–1240. | **InterProScan 5**
-- Käll L., Krogh A., Sonnhammer E.L.L. 2004. A combined transmembrane topology and signal peptide prediction method. _J. Mol. Biol_. 338:1027–1036. | **Phobius**
+- Haas B.J., Delcher A.L., Mount S.M., Wortman J.R., Smith R.K., Hannick L.I., Maiti R., Ronning C.M., Rusch D.B., Town C.D., Salzberg S.L., White O. 2003. Improving the Arabidopsis genome annotation using maximal transcript alignment assemblies. _Nucleic Acids Res_. 31:5654–5666. **| PASA**
+- Haas B.J., Salzberg S.L., Zhu W., Pertea M., Allen J.E., Orvis J., White O., Robin C.R., Wortman J.R. 2008. Automated eukaryotic gene structure annotation using EVidenceModeler and the Program to Assemble Spliced Alignments. _Genome Biology_. 9:R7. **| Evidence Modeler**
+- Hubley R., Finn R.D., Clements J., Eddy S.R., Jones T.A., Bao W., Smit A.F.A., Wheeler T.J. 2016. The Dfam database of repetitive DNA families. _Nucleic Acids Res_. 44:D81–9.
+- Huerta-Cepas J., Forslund K., Coelho L.P., Szklarczyk D., Jensen L.J., Mering von C., Bork P. 2017. Fast Genome-Wide Functional Annotation through Orthology Assignment by eggNOG-Mapper. _Mol. Biol. Evol_. 34:2115–2122. **| eggNOG-mapper**
+- Jones P., Binns D., Chang H.-Y., Fraser M., Li W., McAnulla C., McWilliam H., Maslen J., Mitchell A., Nuka G., Pesseat S., Quinn A.F., Sangrador-Vegas A., Scheremetjew M., Yong S.-Y., Lopez R., Hunter S. 2014. InterProScan 5: genome-scale protein function classification. _Bioinformatics_. 30:1236–1240. **| InterProScan 5**
+- Käll L., Krogh A., Sonnhammer E.L.L. 2004. A combined transmembrane topology and signal peptide prediction method. _J. Mol. Biol_. 338:1027–1036. **| Phobius**
 - Konig S., Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
-- Korf I. 2004. Gene finding in novel genomes. _BMC Bioinformatics_. 5:59. | **SNAP**
-- Krogh A., Larsson B., Heijne von G., Sonnhammer E.L. 2001. Predicting transmembrane protein topology with a hidden Markov model: application to complete genomes. _J. Mol. Biol_. 305:567–580. | **TMHMM*
-- Majoros W.H., Pertea M., Salzberg S.L. 2004. TigrScan and GlimmerHMM: two open source ab initio eukaryotic gene-finders. _Bioinformatics_. 20:2878–2879. | **GlimmerHMM**
-- Petersen T.N., Brunak S., Heijne von G., Nielsen H. 2011. SignalP 4.0: discriminating signal peptides from transmembrane regions. _Nature Methods_. 8:785–786. | **SignalP 4.0**
-- Roach M.J., Schmidt S.A., Borneman A.R. 2018. Purge Haplotigs: allelic contig reassignment for third-gen diploid genome assemblies. _BMC Bioinformatics_. 19:1–10. | **Purge Haplotigs**
-- Simão F.A., Waterhouse R.M., Ioannidis P., Kriventseva E.V., Zdobnov E.M. 2015. BUSCO: assessing genome assembly and annotation completeness with single-copy orthologs. _Bioinformatics_. 31:3210–3212. | **BUSCO**
-- Smit A. F. A., R. Hubley, P. Green. RepeatMasker Open-4.0. 2013-2015 <http://www.repeatmasker.org>. | **Repeat masker**
-- Smit A. F. A., R. Hubley. RepeatModeler Open-1.0. 2008-2015 <http://www.repeatmasker.org>. | **Repeat modeler**
-- Stanke M., Diekhans M., Baertsch R., Haussler D. 2008. Using native and syntenically mapped cDNA alignments to improve de novo gene finding. _Bioinformatics_. 24:637–644. | **Augustus**
-- Thomas G.W.C., Hahn M.W. 2019. Referee: Reference assembly quality scores. _Genome Biol Evol_. 11:1483–1486. | **Referee**
+- Korf I. 2004. Gene finding in novel genomes. _BMC Bioinformatics_. 5:59. **| SNAP**
+- Krogh A., Larsson B., Heijne von G., Sonnhammer E.L. 2001. Predicting transmembrane protein topology with a hidden Markov model: application to complete genomes. _J. Mol. Biol_. 305:567–580. **| TMHMM**
+- Majoros W.H., Pertea M., Salzberg S.L. 2004. TigrScan and GlimmerHMM: two open source ab initio eukaryotic gene-finders. _Bioinformatics_. 20:2878–2879. **| GlimmerHMM**
+- Matasci N., Hung L.-H., Yan Z., Carpenter E.J., Wickett N.J., Mirarab S., Nguyen N., Warnow T., Ayyampalayam S., Barker M., Burleigh J.G., Gitzendanner M.A., Wafula E., Der J.P., dePamphilis C.W., Roure B., Philippe H., Ruhfel B.R., Miles N.W., Graham S.W., Mathews S., Surek B., Melkonian M., Soltis D.E., Soltis P.S., Rothfels C., Pokorny L., Shaw J.A., DeGironimo L., Stevenson D.W., Villarreal J.C., Chen T., Kutchan T.M., Rolf M., Baucom R.S., Deyholos M.K., Samudrala R., Tian Z., Wu X., Sun X., Zhang Y., Wang J., Leebens-Mack J., Wong G.K.-S. 2014. Data access for the 1,000 Plants (1KP) project. _Gigascience_. 3:17.
+- Petersen T.N., Brunak S., Heijne von G., Nielsen H. 2011. SignalP 4.0: discriminating signal peptides from transmembrane regions. _Nature Methods_. 8:785–786. **| SignalP 4.0**
+- Roach M.J., Schmidt S.A., Borneman A.R. 2018. Purge Haplotigs: allelic contig reassignment for third-gen diploid genome assemblies. _BMC Bioinformatics_. 19:1–10. **| Purge Haplotigs**
+- Simão F.A., Waterhouse R.M., Ioannidis P., Kriventseva E.V., Zdobnov E.M. 2015. BUSCO: assessing genome assembly and annotation completeness with single-copy orthologs. _Bioinformatics_. 31:3210–3212. **| BUSCO**
+- Smit A. F. A., R. Hubley, P. Green. RepeatMasker Open-4.0. 2013-2015 <http://www.repeatmasker.org>. **| Repeat masker**
+- Smit A. F. A., R. Hubley. RepeatModeler Open-1.0. 2008-2015 <http://www.repeatmasker.org>. **| Repeat modeler**
+- Stanke M., Diekhans M., Baertsch R., Haussler D. 2008. Using native and syntenically mapped cDNA alignments to improve de novo gene finding. _Bioinformatics_. 24:637–644. **| Augustus**
+- Thomas G.W.C., Hahn M.W. 2019. Referee: Reference assembly quality scores. _Genome Biol Evol_. 11:1483–1486. **| Referee**
 - Wang B., Tseng E., Regulski M., Clark T.A., Hon T., Jiao Y., Lu Z., Olson A., Stein J.C., Ware D. 2016. Unveiling the complexity of the maize transcriptome by single-molecule long-read sequencing. _Nature Communications_. 7:1–13.
 - Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. _Nat Rev Genet_. 13:1–14.
 

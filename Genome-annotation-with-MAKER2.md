@@ -1,8 +1,10 @@
+**Update:** I began the annotation process with MAKER2 and took it through a preliminary annotation, but did not continue with multiple rounds of reannotation to produce a stable, well-support set of annotations because [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate) was easier to install and run. The analyses are almost identical, but FUNannotate automates many steps (e.g. transcriptome processing with PASA), more easily incorporates evidence sources, and is more amenable to parallelization and is therefore much faster. I recommend using FUNannotate instead of MAKER2, and will not follow up on the analyses here.
+
 ```bash
 [isg4@farnam ~]$ conda create --name genome
 [isg4@farnam ~]$ conda activate genome
 ```
-## 0. Quality control
+## 0. Quality assessment
 I'm going to try a suite of somewhat redundant quality control packages, most of which focus metrics like contig and gap size and Benchmarking Universal Single Copy Orthologs ([BUSCOs](https://busco.ezlab.org)). Many of these same metrics are remeasured in later annotation and prediction steps (e.g. see [Training `Augustus`](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#2421-training-augustus)), but it's useful to recalculate these (in particular BUSCO stats) as our annotation improves. Furthermore, some of these pipelines have installation processes that are major headaches (for me, `circos` was a tough one), while others are simple webservers like [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). So it's good to know if they produce similar results, when possible, if you don't want to go through superfluous installs and configurations.
 
 ### 0.1 [`QUAST`](https://github.com/ablab/quast)
@@ -36,7 +38,7 @@ The final command should list the `perl` dependencies and their status. I instal
 ```bash
 /bin/sh: /tmp/build/80754af9/perl_1527832170752/_build_env/bin/x86_64-conda_cos6-linux-gnu-gcc: No such file or directory
 ```
-After so much digging around different forums I finally found a [solution](https://github.com/ContinuumIO/anaconda-issues/issues/10690); paths to some compilers seemed to be hardcoded, so they were being searched for in places that didn't exist. Switching to a different `perl` build fixed this issue.
+After digging around different forums I finally found a [solution](https://github.com/ContinuumIO/anaconda-issues/issues/10690); paths to some compilers seemed to be hardcoded, so they were being searched for in places that didn't exist. Switching to a different `perl` build fixed this issue.
 
 ```bash
 [isg4@farnam bin]$ conda install -c conda-forge perl=5.26.2=h470a237_0
@@ -87,7 +89,7 @@ The `circos` install guide says we'll need support for Freetype and Fontconfig. 
 ```
 This should create `circos.png` (below) and `circos.svg` if everything is in working order.
 
-<img src="https://github.com/isgilman/finalproject/blob/master/Figures/circos.png" align="middle" width="500"/>
+<img src="https://github.com/isgilman/finalproject/blob/master/Figures/circos.png" align="middle" width="350"/>
 
 **`QUAST` command format:**
 ```bash
@@ -136,16 +138,16 @@ Total number of core genes queried |	1440
 --|--
 Complete core genes detected | 1291 (89.65%)
 Complete + Partial core genes detected	| 1320 (91.67%)
+Complete and duplicated  |  63 (4.375%)
 Number of missing core genes	| 120 (8.33%)
 Average number of orthologs per core genes	| 1.06
-% of detected core genes that have more than 1 ortholog	| 4.88
 
 After the run finished I downloaded a compressed file containing to results because I'm not sure how long the link will last.
 
-## 1. Transcriptome analysis
+## 1. Genome-guided transcriptome assembly
 The functional annotation of a genome requires a set of expressed sequence tags (ESTs), which usually come in the form of an assembled and annotated transcriptome. I will be following [Ya Yang's pipeline](https://bitbucket.org/yanglab/phylogenomic_dataset_construction/) in part, but using the reference-guided version of `Trinity` to build my transcriptome.
 
-### 1.0 Data acquisition and software prerequisites
+### 1.1 Data acquisition and software prerequisites
 Fortunately for me, _Portulaca amilis_ has a leaf transcriptome in the [1KP Initiative](https://sites.google.com/a/ualberta.ca/onekp/) (reference ID: [ERR2040261](https://www.ncbi.nlm.nih.gov/sra/ERR2040261)), which I accessed using `fastaq-dump` (`Version: 2.9.4`) from the `SRA-Toolkit`.
 
 ```bash
@@ -211,7 +213,7 @@ I had trouble using `curl` to get his to work so I downloaded a copy from the [i
 [isg4@farnam ~]$ module load HISAT2/2.1.0-foss-2016b
 ```
 
-### 1.1 Read processing
+### 1.2 Read processing
 The Yang pipeline specifies that read files needs to be in the format `taxonID_1.fq` and `taxonID_2.fq`. I renamed my files `ERR2040261_1.fq` and `ERR2040261_2.fq`.
 
 **`filter_fq.py` command format:**
@@ -244,8 +246,7 @@ The above command will
 5. Run `FastQC` to check read quality and detect over-represented reads
 6. Remove over-represented sequences
 
-### 1.2 Guided transcriptome assembly
-#### 1.2.1 Indexing the _P. amilis_ genome and mapping transcriptome reads
+### 1.3 Indexing the _P. amilis_ genome and mapping transcriptome reads
 Downstream analyses with `Trinity` require a coordinate-sorted `.bam` file, which just means that the reads are sorted in the file by their position on the genome rather than randomly. These coordinates will be used to bin reads based on their location. We'll use `hisat2` to fix split out genome into multiple indices and then map reads to those indices.
 
 **`hisat2-build` command format:**
@@ -294,7 +295,7 @@ Overall alignment rate |  95.65%
 
 we can see that the majority of our reads mapped to unique regions of the genome.
 
-#### 1.2.2 Genome guided transcriptome assembly
+### 1.4 Assembly with Trinity
 Because I have an assembled genome I'll deviate from Ya Yang's pipeline here. We'll use the _P. amilis_ genome scaffolds for a [guided `Trinity` assembly](https://github.com/trinityrnaseq/trinityrnaseq/wiki/Genome-Guided-Trinity-Transcriptome-Assembly). The guided version of `Trinity` takes a hybrid approach to assembly: reads are first partitioned into bins based on their physical location on the genome, and then those bins undergo local _de novo_ assemblies. This means that the final transcripts are _not_ stitched together genomic sequences, as in some methods like [`cufflinks`](http://cole-trapnell-lab.github.io/cufflinks/). This is beneficial for two main reasons. First, my ESTs and reference genome sequences come from two different organisms, so they may not exactly match in sequence content. Second, this method has potential to retain more paralogs and isoforms, which can be collapsed into consensus sequences when constructing ESTs from genomic sequences. While some of these isoforms may artifacts of sequencing error, misassembly, etc., recent long-read sequencing of the maize transcriptome has shown that many of these are true ESTs ([Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)), and therefore should be retained for later estimation of gene models.
 
 **`Trinity` command format:**
@@ -325,9 +326,9 @@ See `/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.
 
 But I'm going to skip these for now because we guided our assembly with the genome, which should increase the quality of our assembly and decrease the chance of retaining chimeric sequences.
 
-## 1.3 Transcript translation
+### 1.5 Transcript translation
 **ISSUE**
-Currently my `MAKER` runs are using the _A. thaliana_ and _B. vulgaris_ proteomes as guides for building gene models. This probably isn't a good idea because these are fairly distantly related taxa. I'll need to work on getting a proteome for _Portulaca_
+Currently my MAKER2 runs are using the _A. thaliana_ and _B. vulgaris_ proteomes as guides for building gene models. This probably isn't a good idea because these are fairly distantly related taxa. I'll need to work on getting a proteome for _Portulaca_
 
 Fortunately for me, Dr. Yang also works on taxa in the Caryophyllales and uses the _A. thaliana_ and _B. vulgaris_ proteomes to build a `blast` database. I'll use the same file, `AthaBeta.fa`, which is packaged with the repository.
 
@@ -404,12 +405,12 @@ The output files we're mostly concerned with are `Trinity-GG.pep.fa` and `Trinit
 
 ###### To do list
 - Not critical: compare this transcriptome assembly with that in the 1KP database for [1kp_code QMUN](http://www.onekp.com/public_data.html)
-- Reassess the use of `TransDecoder` here. Right now I'm not using the translated coding sequences (`Trinity-GG.pep.fa`) in `MAKER`, rather I'm using the _Arabidopsis_ and _Beta_ proteomes from earlier.  
+- Reassess the use of `TransDecoder` here. Right now I'm not using the translated coding sequences (`Trinity-GG.pep.fa`) in MAKER2, rather I'm using the _Arabidopsis_ and _Beta_ proteomes from earlier.  
 
-## 2. Genome annotation
-I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER). Here are the software prerequisites with the versions he used with my notes on installation.
+## 2. Repeat analysis
+I'll be following [Daren Card's MAKER annotation pipeline](https://gist.github.com/darencard/bb1001ac1532dd4225b030cf0cd61ce2) and the [MAKER Tutorial for WGS Assembly and Annotation](http://weatherby.genetics.utah.edu/MAKER/wiki/index.php/MAKER_Tutorial_for_WGS_Assembly_and_Annotation_Winter_School_2018#About_MAKER).
 
-### 2.1 Repeat library construction with RepeatModeler
+### 2.1 Repeat modeling
 The first step in _de novo_ genome annotation is building a species specific repeat library for masking purposes. This is done in the MAKER pipeline with RepeatModeler. RepeatModeler collects sequences based on a threshold copy number and then classifies them based on similarity to known transposable elements (TEs). Note that low copy TEs will not be included by RepeatModeler. First we need to install `RepeatMasker` and `RepeatModeler`.
 
 **Installing [RepeatMasker](http://www.repeatmasker.org/RMDownload.html)** | [GitHub](https://github.com/rmhubley/RepeatMasker)
@@ -507,38 +508,9 @@ Next, as a batch job, run RepeatModeler using the `Portulaca_amilis` database.
 /home/isg4/project/apps/RepeatModeler/RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
 ```
 
-Here is the tail end of the resulting output:
-
-```BashDiscovery complete: 2130 families found
-Classifying Repeats...
-RepeatClassifier Version open-1.0.11
-===============================
-Search Engine = ncbi
-  - Looking for Simple and Low Complexity sequences..
-  - Looking for similarity to known repeat proteins..
-  - Looking for similarity to known repeat consensi..
-Classification Time: 01:49:18 (hh:mm:ss) Elapsed Time
-Program Time: 18:00:32 (hh:mm:ss) Elapsed Time
-Working directory:  /gpfs/ysm/scratch60/isg4/P_amilis_genome/RepeatModeler/RM_28676.MonMar41925222019
-may be deleted unless there were problems with the run.
-
-The results have been saved to:
-  Portulaca_amilis-families.fa  - Consensus sequences for each family identified.
-  Portulaca_amilis-families.stk - Seed alignments for each family identified.
-
-This version of RepeatModeler can upload families directly to the
-open repeat database - Dfam_consensus.  Please consider uploading your final
-curated library using the RepeatModeler "util/dfamConsensusTool.pl" script
-( details at http://www.repeatmasker.org/RepeatModeler/dfamConsensusTool ) or
-posting your raw (uncurated) RepeatModeler results to the TE Raw Dataset
-Repository ( http://www.repeatmasker.org/Dfam_consensus/#/public/repository ).
-```
 The main outputs from this run of `RepeatModeler` are in the directory `/home/isg4/scratch60/P_amilis_genome/RepeatModeler/RM_28676.MonMar41925222019`, which contains the following files of interest:
-- `1.6M Mar  5 11:36 consensi.fa`
-- `1.6M Mar  5 13:25 consensi.fa.classified`
-- `1.6M Mar  5 12:12 consensi.fa.masked`
-- `123M Mar  5 13:25 families-classified.stk`
-- `123M Mar  5 11:36 families.stk`
+- `consensi.fa`: Consensus sequences for each family identified
+- `families.stk`: Seed alignments for each family identified
 
 ###### To do list
 - Make sure to add data to above libraries when done
@@ -563,7 +535,7 @@ The output file `P_amilis.consensi.fa.classified-lib.txt` was reformatted for co
 
 It was saved as `P_amilis.consensi.classified.fa`.
 
-### 2.3 Mask repeats with `RepeatMasker`
+### 2.3 Repeat masking
 For an indepth overview of `RepeatMasker`, see [this chapter](http://sebastien.tempel.free.fr/Boulot/UsingRepeatMasker.pdf) from Sebastian Tempel. As in the _Boa_ annotation, we'll do multiple rounds of repeat masking, with the output of a given run then fed into the next round of masking as input.
 
 #### 2.3.1 _P. amilis_ custom library
@@ -655,7 +627,6 @@ To keep repeat libraries clearly labeled I've renamed most output files by remov
 [isg4@farnam P_amilis_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.align portulaca_26Nov2018_oK3Ko.Pamilis.align
 ```
 
-
 #### 2.3.2 Viridiplantae library
 We'll feed the masked output from custom library back into `repeatmasker` for the next round of masking instead of doing two separate masks on the same input scaffolds. For this run I'll use a Viridiplantae library assembled from plants on RepBase and output to directory `Pamilis_Viridiplantae_mask`. The repeat libraries for Viridiplantae come from grasses and _Arabidopsis thaliana_, so I don't expect too much to be added to our _ab initio_ library. Note that `-lib` has been substituted for `-species` to tell `RepeatMasker` to search RepBase for all Viridiplantae repeats instead of a custom library.
 
@@ -744,7 +715,7 @@ The outputs were again renamed to reflect both masks.
 [isg4@farnam Pamilis_Viridiplantae_mask]$ mv portulaca_26Nov2018_oK3Ko.fasta.masked.tbl portulaca_26Nov2018_oK3Ko.Pamilis_Viridiplantae_masked.tbl
 ```
 
-#### 2.3.3 Processing repeats for MAKER input
+### 2.4 Repeat processing
 Now we'll combine the results from the two repeat libraries and polish them with `ProcessRepeats`. From [Sebastian Tempel](http://sebastien.tempel.free.fr/Boulot/UsingRepeatMasker.pdf)
 >ProcessRepeats follows the RepeatMasker application. It organizes and processes the results by assembling and sorting the fragmented repeats. Many repeat subfamilies are similar to each other and could be close in the sequence, thus the main difficulty of ProcessRepeats algorithm is to merge fragmented repeats and to assign appropriate subfamily names to the search engine output.
 
@@ -868,10 +839,10 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i portulaca_26Nov20
 ###### To do
 - Generate final repeat landscape plot
 
-### 2.4 Genome annotation with `MAKER`
-I tried installing `MAKER` multiple times using `conda` builds and from source. The developers do not suggest using the `conda` build because there have been many issues posted, but the creator of the build claims it works when installed using the `bioconda/label/cf201901` channel versions of `MAKER` and its dependencies. In the end, I ended up using an installation of `MAKER` from the Yale HPC team (thanks Jason), although it wasn't configured for MPI use. Furthermore, I repeatedly had trouble with `symbol lookup error`s when running `MAKER` that stemmed from different packages used by `MAKER` trying to use different `perl`s. I worked around this by doing `unset PERL5LIB` before I'd call `MAKER`.
+### 3. Genome annotation
+I tried installing MAKER2 multiple times using `conda` builds and from source. The developers do not suggest using the `conda` build because there have been many issues posted, but the creator of the build claims it works when installed using the `bioconda/label/cf201901` channel versions of MAKER2 and its dependencies. In the end, I ended up using an installation of MAKER2 from the Yale HPC team (thanks Jason), although it wasn't configured for MPI use. Furthermore, I repeatedly had trouble with `symbol lookup error`s when running MAKER2 that stemmed from different packages used by MAKER2 trying to use different `perl`s. I worked around this by doing `unset PERL5LIB` before I'd call MAKER2.
 
-`MAKER` can utilize a number of different programs for identifying different genomic features. We'll install some of these later, like `SNAP` and `Augustus` for _ab initio_ gene finding, but I'll install `tRNA-scan` now. There are others that you may want to use depending on the data available and the organisms you're annotating.
+MAKER2 can utilize a number of different programs for identifying different genomic features. We'll install some of these later, like `SNAP` and `Augustus` for _ab initio_ gene finding, but I'll install `tRNA-scan` now. There are others that you may want to use depending on the data available and the organisms you're annotating.
 
 **Installing [`tRNA-scan`](http://lowelab.ucsc.edu/tRNAscan-SE/)**
 First, `tRNA-scan` requires a package called `infernal` that contains `cmscan`. I installed that with `conda` before
@@ -891,7 +862,7 @@ Then I had to edit the `infernal_dir: {bin_dir}` line of `tRNAscan-SE.conf` and 
 [isg4@farnam apps]$ make install
 ```
 
-#### 2.4.1 Initial MAKER analysis
+#### 3.1 Initial MAKER analysis
 We first need ot set up the `maker` control file. A template can be created with `maker -CTL`. This creates
 - `maker_exe.ctl`: contains the path information for the underlying executables
 - `maker_bopt.ctl`: contains filtering statistics for BLAST and Exonerate
@@ -1008,7 +979,7 @@ snoscan=/gpfs/ysm/project/isg4/conda_envs/genome/bin/snoscan #location of snosca
 probuild= #location of probuild executable (required for genemark)
 ```
 
-After testing `MAKER` in an interactive session, I ran `MAKER` as a batch file.
+After testing MAKER2 in an interactive session, I ran MAKER2 as a batch file.
 ```bash
 #!/bin/bash
 #SBATCH --job-name=MAKER
@@ -1026,8 +997,7 @@ After testing `MAKER` in an interactive session, I ran `MAKER` as a batch file.
 /ysm-gpfs/project/jsi3/maker2/maker/bin/maker -base P_amilis_R1 maker_opts.R1.ctl maker_bopts.ctl maker_exe.ycrc.ctl
 ```
 
-#### 2.4.2 Initial `MAKER` output
-`MAKER` took about 5 days too finish, see below.
+MAKER2 took about 5 days too finish, see below.
 
 Job metric  |   Usage
 --|--
@@ -1038,9 +1008,9 @@ Job Wall-clock time | 4-15:20:10
 Memory Utilized | 2.24 GB
 Memory Efficiency | 3.74% of 60.00 GB
 
-So it took up most of the time I allotted but didn't strain the memory limits I set. This is in line with previous results that show `MAKER`'s speed increasing proportionally to the number of cores given. Sorry for wasting space Farnam users...
+So it took up most of the time I allotted but didn't strain the memory limits I set. This is in line with previous results that show MAKER2's speed increasing proportionally to the number of cores given. Sorry for wasting space Farnam users...
 
- The `MAKER` outputs consists of the following for each scaffold:
+ The MAKER2 outputs consists of the following for each scaffold:
 - `run.log`: a log of the `maker` run for this scaffold
 - `<Scaffold>.maker.proteins.fasta`: protein sequences for MAKER annotations
 - `<Scaffold>.maker.transcripts.fasta`: transcript sequences for MAKER annotations
@@ -1062,10 +1032,10 @@ Now we need to combine all of the MAKER annotations together using the accessory
 ###### To do list
 -
 
-### 2.5 Training _ab initio_ gene predicters
-As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run, which maps our empirical data to our scaffolds, is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the `MAKER` output directory, for me this is `P_amilis_R1.maker.output`.
+### 3.2 Training _ab initio_ gene predicters
+As noted in the _Boa_ annotation walkthrough, the output of the initial MAKER run, which maps our empirical data to our scaffolds, is also an input for training gene prediction software like `snap` and `augustus`. The output from these predictors will then be used in subsequent MAKER analyses to refine gene models. For both trainings I'll work inside of the MAKER2 output directory, for me this is `P_amilis_R1.maker.output`.
 
-#### 2.5.1 Installing and training SNAP
+#### 3.2.1 Installing and training SNAP
 Before going forward I should note that I hit a roadblock for a few days trying to get SNAP to work. The initial weird behavior was the `genome.ann` and `genome.dna` files were missing the sequence data, and only contained metadata (headers, etc.). If you end up with a similar problem, take a look at a [possible bug with a possible solution]().
 
 **Installing [SNAP](https://github.com/KorfLab/SNAP)** `Version: 2006-07-28`
@@ -1112,7 +1082,7 @@ This will result in files that looks like `Acceptor*`, `Coding*`, `Donor*`, etc.
 [isg4@farnam round1]$ ~/project/apps/SNAP/hmm-assembler.pl genome params > P_amilis.length50.aed0.25.hmm
 ```
 
-#### 2.5.2 Possible bug with a possible solution
+#### 3.2.2 Possible bug with a possible solution
 If you're having the a problem where `genome.ann` and `genome.dna` files were missing the sequence data, this section may help resolve that issue. If not, continue to the [installing and training `Augustus`](). This problem can occur if your `gff` from MAKER doesn't contain any information about genes. I checked this by using a few `grep`s.
 ```bash
 [isg4@farnam P_amilis_R1.maker.output]$ grep "CDS" P_amilis_R1.all.maker.gff | wc -l
@@ -1152,7 +1122,7 @@ I also checked the original `.fasta` headers from the genome scaffolds and they 
 ###### To do list
 -
 
-#### 2.5.3 Installing and training `Augustus`
+#### 3.2.3 Installing and training `Augustus`
 **Installing [`Augustus`](http://bioinf.uni-greifswald.de/augustus/)**
 These next commands install and configure `Augustus` and `BUSCO` (this module contains both the BUSCO libraries and the script `run_BUSCO.py`), which may look a little different for me because I'm using a combination of Yale HPC- and self-installed software. This requires `SAMtools`, `BamTools`, `BCFtools`, and `HTSlib`, which we'll have to configure `Augustus` to find when we run our `make` command.
 
@@ -1238,7 +1208,7 @@ Feature (Scaffold_3845:0-1981) beyond the length of Scaffold_3845 size (1032 bp)
 that indicate that a certain feature couldn't be extracted because $$\pm$$1000bp on either end extends past the end of the scaffold. We could have more cleverly selected fragments to avoid this, but this is just for training `Augustus`, and as long as we end up with 100s of features we should be fine. Now, as Daren Card notes, we have a `.fasta` but no associated gene model information, which is what `Augustus` needs to train:
 >While we've only provided sequences from regions likely to contain genes, we've totally eliminated any existing annotation data about the starts/stops of gene elements. Augustus would normally use this as part of the training process. However, BUSCO will essentially do a reannotation of these regions using BLAST and built-in HMMs for a set of conserved genes (hundreds to thousands). This has the effect of recreating some version of our gene models for these conserved genes. We then leverage the internal training that BUSCO can perform (the `--long` argument) to optimize the HMM search model to train Augustus and produce a trained HMM for MAKER.
 
-Using `run_BUSCO.py` here additionally tells us some information about the quality of our initial `MAKER` annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $$\leq$$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set.
+Using `run_BUSCO.py` here additionally tells us some information about the quality of our initial MAKER2 annotation. We know our original BUSCO metrics from running our raw scaffolds through [gVolante](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#02-gvolante-completeness-assessment-of-genometranscriptome-sequences). Now we can compare how many of those have moderately high quality evidence (AED $$\leq$$ 0.25, minimum 50 amino acids) associated with them and therefore would have been extracted to build our `Augustus` training set.
 
 **Command format:**
 ```bash
@@ -1262,7 +1232,7 @@ This is giving me trouble as a batch file so I'll go the `tmux`+`srun` route. Fo
 ```
 You'll see a `-r` flag in there that tells `run_BUSCO.py` to pick up from a run that did not complete. The way I typically work through pipelines like this is to build up to a working final command in an interactive `bash` session on our cluster and then submit the working command as a batch file. Including `-r` here is convenient because it allows the progress that `run_BUSCO.py` had already made to be utilized.
 
-BUSCO  | Initial `MAKER`| Input scaffolds
+BUSCO  | Initial MAKER2| Input scaffolds
 --|--|--
 Complete BUSCOs | 1031 (71.6%) | 1291 (89.7%)
 Complete and single-copy BUSCOs | 814 (56.5%) | 1228 (85.3%)
@@ -1271,9 +1241,9 @@ Fragmented BUSCOs | 158 (11.0%) | 29 (2.0%)
 Missing BUSCOs | 251 (17.4%) | 120 (8.33%)
 Total BUSCO groups searched | 1440 | 1440
 
-It isn't surprising that our BUSCO scores were lower this time around; as I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO.py`+`Augustus`. These numbers are a bit on the low side though, and we'd ideally see the complete BUSCOs up around 80%. We also found almost four-fold as many duplicated BUSCOs than in our scaffolds. This is most likely due to isoforms that were annotated in `MAKER` but not filtered out before running `run_BUSCO.py`.
+It isn't surprising that our BUSCO scores were lower this time around; as I mentioned above, we only passed a subset of relatively high quality features to `run_BUSCO.py`+`Augustus`. These numbers are a bit on the low side though, and we'd ideally see the complete BUSCOs up around 80%. We also found almost four-fold as many duplicated BUSCOs than in our scaffolds. This is most likely due to isoforms that were annotated in MAKER2 but not filtered out before running `run_BUSCO.py`.
 
-All of my relevant output files are in `P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/sample_data/run_P_amilis_round1`; I'm not sure why they are in a directory called `sample_data`, which is empty except for `run_P_amilis_round1`, so I'll move it back a directory and get rid of `sample_data`. Then I'll rename the retraining parameters files (which look like `BUSCO_P_amilis_round1_4212217375_*`) in `run_P_amilis_round1/augustus_output/retraining_parameters/` for readability. Some of the retraining files reference other retraining files, so we need to change the file names within those parameter files using `sed`. If you don't do this last step you'll get error from `MAKER` saying that `Augustus` can't find things like rate matrices, etc.
+All of my relevant output files are in `P_amilis_genome/MAKER_single_core/P_amilis_R1.maker.output/Augustus/round1/sample_data/run_P_amilis_round1`; I'm not sure why they are in a directory called `sample_data`, which is empty except for `run_P_amilis_round1`, so I'll move it back a directory and get rid of `sample_data`. Then I'll rename the retraining parameters files (which look like `BUSCO_P_amilis_round1_4212217375_*`) in `run_P_amilis_round1/augustus_output/retraining_parameters/` for readability. Some of the retraining files reference other retraining files, so we need to change the file names within those parameter files using `sed`. If you don't do this last step you'll get error from MAKER2 saying that `Augustus` can't find things like rate matrices, etc.
 
 ```bash
 [isg4@farnam1 round1]$ mv sample_data/run_P_amilis_round1/ .
@@ -1294,8 +1264,8 @@ Now we need to copy the retraining files into our `Augustus` `config` directory.
 ###### To do list
 - Figure out the order of operations with `Augustus`--overall this whole section feels sloppy and hard to reproduce
 
-### 2.6 `MAKER` with _ab initio_ gene prediction
-With parameters for _ab initio_ gene prediction in hand, we're ready for another round of `MAKER`. This should consist of simply pointing `MAKER` towards our previously created `.gff` file from the initial run, our `SNAP` `.hmm` file, and the name of taxon for `Augustus` parameterization.
+### 3.3 Genome annotation with _ab initio_ gene predictions
+With parameters for _ab initio_ gene prediction in hand, we're ready for another round of MAKER2. This should consist of simply pointing MAKER2 towards our previously created `.gff` file from the initial run, our `SNAP` `.hmm` file, and the name of taxon for `Augustus` parameterization.
 
 ```bash
 [isg4@farnam1 MAKER_single_core]$ mkdir Round2
@@ -1303,7 +1273,7 @@ With parameters for _ab initio_ gene prediction in hand, we're ready for another
 [isg4@farnam1 MAKER_single_core]$ cd Round2/
 [isg4@farnam1 MAKER_single_core]$ mv maker_opts.R1.ctl maker_opts.R2.ctl
 ```
-I made sure to save my entire environment set up this time so that I can run `MAKER` in the future without having to figure out how I set it up originally; you can find copies of these in the [Appendix]()
+I made sure to save my entire environment set up this time so that I can run MAKER2 in the future without having to figure out how I set it up originally; you can find copies of these in the [Appendix]()
 ```bash
 [isg4@c18n12 Round2]$ module save MAKER
 [isg4@c18n12 Round2]$ env > env_MAKER.txt
@@ -1311,7 +1281,7 @@ I made sure to save my entire environment set up this time so that I can run `MA
 [isg4@c18n12 Round2]$ conda list > conda_MAKER.txt
 ```
 
-In his tutorial, Daren Card said that `MAKER` wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the `MAKER` `opts` file. I hit the same problem, and my initial run of `MAKER` with _ab initio_ gene prediction found no proteins or ESTs, so I followed his lead.
+In his tutorial, Daren Card said that MAKER2 wasn't recognizing his `.gff` from the original run, so he instead lifted the EST, protein, and repeat alignments using the commands below. Then he substituted them in the appropriate places in the MAKER2 `opts` file. I hit the same problem, and my initial run of MAKER2 with _ab initio_ gene prediction found no proteins or ESTs, so I followed his lead.
 
 ```bash
 # transcript alignments
@@ -1404,8 +1374,8 @@ TMP= #specify a directory other than the system default temporary directory for 
 ##### To do list
 -
 
-### 2.7 Iteratively running `MAKER` with _ab initio_ gene prediction
-As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multiple times to improve gene models. This involves combining the `MAKER` output from the last round (section [2.4.2]()) retraining `SNAP` and `Augustus` (section [2.5](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#25-training-ab-initio-gene-predicters)) to improve predictions, and then running `MAKER` again (section [2.6](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#26-maker-with-ab-initio-gene-prediction)). I also had a problem with an outdated install of `tRNA-scan` (I was using 1.4 but `MAKER` needs 2.x), so I needed to rerun `MAKER` to pick out tRNAs.
+### 3.4 Iteratively running MAKER2 with _ab initio_ gene prediction
+As noted in Daren Card's _Boa_ walk though, MAKER2 should ideally be run multiple times to improve gene models. This involves combining the MAKER2 output from the last round (section [2.4.2]()) retraining `SNAP` and `Augustus` (section [2.5](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#25-training-ab-initio-gene-predicters)) to improve predictions, and then running MAKER2 again (section [2.6](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-for-Portulaca-amilis#26-maker-with-ab-initio-gene-prediction)). I also had a problem with an outdated install of `tRNA-scan` (I was using 1.4 but MAKER2 needs 2.x), so I needed to rerun MAKER2 to pick out tRNAs.
 
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/genome) [isg4@c18n12 Round2]$ cd P_amilis_R2.maker.output
@@ -1416,76 +1386,45 @@ As noted in Daren Card's _Boa_ walk though, `MAKER` should ideally be run multip
 
 ```
 
-### 3.0 PEPC fishing trip
-As a quick proof of concept, I'm going to try to pull out the PEPC gene models of _P. amilis_ after the first round of `MAKER` to see if there's anything interesting going on. I'm using the _ppc-1E1_ alignment from [Moore _et al._ (2018)](https://academic.oup.com/sysbio/article/67/3/367/4222382) available on [Data Dryad](https://datadryad.org/resource/doi:10.5061/dryad.7h3f6), which I copied from my local machine to a directory called `PEPC_fishing`. I'm going to use `HMMER` to identify _ppc-1E1_ homologs; see the [manual](http://eddylab.org/software/hmmer/Userguide.pdf), which has a nice tutorial, if you aren't familiar with `HMMER`.
-
-```bash
-[isg4@farnam1 P_amilis_genome]$ mkdir PEPC_fishing
-[isg4@farnam1 P_amilis_genome]$ cd PEPC_fishing/
-[isg4@farnam1 PEPC_fishing]$ module load HMMER
-[isg4@farnam1 PEPC_fishing]$ hmmbuild --dna --cpu 20 ppc1E1.hmm Moore2018_ppc1E1.fasta
-[isg4@farnam1 PEPC_fishing]$ nhmmer --cpu 20 -o ppc1E1.nhmmer.log -A ppc1E1.nhmmer.sto --tblout ppc1E1.nhmmer.tbl ppc1E1.hmm ../Data/portulaca_26Nov2018_oK3Ko.fixed.fasta
-[isg4@farnam1 PEPC_fishing]$ esl-reformat fasta ppc1E1.nhmmer.sto > ppc1E1.nhmmer.fasta
-```
-
-The last line converts the output alignment from `HMMER`, which is in Stockholm format, to `.fasta`. Looking at the tabular output file we can see all of the fragments identified by `HMMER`. Of particular interest is the tabular output, for me: `ppc1E1.nhmmer.tbl`. I'll use this to extract
-
-```bash
-# target name        accession  query name           accession  hmmfrom hmm to  alifrom   ali to  envfrom   env to   sq len strand   E-value  score  bias  description of target
-#------------------- ---------- -------------------- ---------- ------- -------  -------  -------  -------  -------  ------- ------ --------- ------ ----- ---------------------
-Scaffold_4051        -          Moore2018_ppc1E1     -                1     924 25432831 25431908 25432831 25431897 45200182    -      2e-271  908.2   2.2  -
-Scaffold_2366        -          Moore2018_ppc1E1     -                1     924 34168050 34168973 34168050 34168980 41005119    +    3.3e-254  851.2   6.4  -
-Scaffold_2993        -          Moore2018_ppc1E1     -              442     925 30561859 30562342 30561843 30562352 42597560    +    3.6e-120  407.2  12.8  -
-Scaffold_2993        -          Moore2018_ppc1E1     -                1     453 30561016 30561468 30561016 30561486 42597560    +    1.8e-113  385.0   4.5  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              123     570  7132021  7131574  7132026  7131554 44979772    -    2.3e-112  381.4   3.6  -
-Scaffold_4051        -          Moore2018_ppc1E1     -              918    1311 25430578 25430185 25430598 25430165 45200182    -    1.3e-103  352.4   3.2  -
-Scaffold_2993        -          Moore2018_ppc1E1     -              899    1310 30563020 30563427 30563000 30563448 42597560    +     6.6e-98  333.5   3.6  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              558     925  7131348  7130981  7131368  7130974 44979772    -     1.4e-97  332.4   4.9  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              917    1310  7130313  7129918  7130333  7129898 44979772    -     3.3e-91  311.3   2.8  -
-Scaffold_2366        -          Moore2018_ppc1E1     -              919    1311 34169476 34169868 34169456 34169888 41005119    +     1.8e-89  305.5   3.4  -
-Scaffold_4051        -          Moore2018_ppc1E1     -             1307    1575 25429733 25429455 25429755 25429455 45200182    -     2.1e-56  196.0   0.5  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              670    1432 28272928 28272163 28272950 28272137 44979772    -     5.4e-54  188.0   2.3  -
-Scaffold_2366        -          Moore2018_ppc1E1     -             1305    1573 34169963 34170244 34169942 34170246 41005119    +     6.8e-52  181.1   0.7  -
-Scaffold_1695        -          Moore2018_ppc1E1     -             1282    1574  7128984  7128689  7129006  7128688 44979772    -     5.2e-50  174.9   4.1  -
-Scaffold_2993        -          Moore2018_ppc1E1     -             1287    1574 30565253 30565523 30565233 30565524 42597560    +     4.7e-47  165.0   3.1  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              474     681 28274334 28274127 28274356 28274112 44979772    -     1.3e-32  117.2   3.9  -
-Scaffold_1695        -          Moore2018_ppc1E1     -               51     201 28275858 28275708 28275878 28275690 44979772    -     5.4e-13   52.2   4.1  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              364     482 28274719 28274589 28274740 28274585 44979772    -        0.15   14.3   3.8  -
-Scaffold_2366        -          Moore2018_ppc1E1     -             1103    1244  4965024  4965152  4964998  4965179 41005119    +        0.34   13.1   1.8  -
-Scaffold_1695        -          Moore2018_ppc1E1     -              217     302 28275610 28275525 28275630 28275505 44979772    -        0.46   12.7   2.1  -
-Scaffold_2225        -          Moore2018_ppc1E1     -              312     406 37757920 37758033 37757900 37758054 45464428    +         1.6   11.0   0.0  -
-Scaffold_2366        -          Moore2018_ppc1E1     -             1105    1244  4919761  4919887  4919739  4919914 41005119    +         2.5   10.3   2.3  -
-```
-
-This shows the scaffold the fragment was identified on, where the alignment start
-
-Another way of pulling out the _ppc-1E1_ homologs are to check the `.gff` from `MAKER` for regions annotated with _Arabidopsis thaliana_ _ppc1_. I searched for phosphoenolpyruvate carboxylase on [EnsemblPlants](http://plants.ensembl.org/Arabidopsis_thaliana/Gene/Summary?db=core;g=AT1G53310;r=1:19883935-19888413) and found the protein annotation `AT1G53310`.
-
-On local machine
-
-```bash
-pip3 install pyGenomeTracks
-```
-
-### Big to dos
-- Syntenty stuff
-  - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
-  - See [Zao and Schranz (2019)](https://www.pnas.org/content/116/6/2165)
-
-
 ## Appendix
 ### A1: References
-- [Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)
-- Stefanie Konig, Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
-- Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. Nat Rev Genet. 13:1–14.
-- Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. PLoS ONE. 10:e0134170.
+For pieces of software link multiple underlying analyses I'll only provide references to those pieces of software that I used, installed, and/or mentioned directly.
+
+- Abrusán G., Grundmann N., DeMester L., Makalowski W. 2009. TEclass--a tool for automated classification of unknown eukaryotic transposable elements. _Bioinformatics_. 25:1329–1330. **| TEclass**
+- Andrews S. (2010). FastQC: a quality control tool for high throughput sequence data. <http://www.bioinformatics.babraham.ac.uk/projects/fastqc> **| FastQC**
+- Bao W., Kojima K.K., Kohany O. 2015. Repbase Update, a database of repetitive elements in eukaryotic genomes. _Mob DNA_. 6:11.
+- Benson G. 1999. Tandem repeats finder: a program to analyze DNA sequences. _Nucleic Acids Res_. 27:573–580. **| Tandem repeats finder**
+- Besemer J., Borodovsky M. 2005. GeneMark: web software for gene finding in prokaryotes, eukaryotes and viruses. _Nucleic Acids Res_. 33:W451–4. **| GeneMark**
+- Bolger A.M., Lohse M., Usadel B. 2014. Trimmomatic: a flexible trimmer for Illumina sequence data. _Bioinformatics_. 30:2114–2120. **| Trimmomatic**
+- Camacho C., Coulouris G., Avagyan V., Ma N., Papadopoulos J., Bealer K., Madden T.L. 2009. BLAST+: architecture and applications. _BMC Bioinformatics_. 10:421. **| BLAST+**
+- Chan, P.P. and Lowe, T. M. (2019) tRNAscan-SE: Searching for tRNA Genes in Genomic Sequences. _Methods Mol Biol_. 1962:1-14. **| tRNA-scan 2.0**
+- Grabherr M.G., Haas B.J., Yassour M., Levin J.Z., Thompson D.A., Amit I., Adiconis X., Fan L., Raychowdhury R., Zeng Q., Chen Z., Mauceli E., Hacohen N., Gnirke A., Rhind N., di Palma F., Birren B.W., Nusbaum C., Lindblad-Toh K., Friedman N., Regev A. 2011. Full-length transcriptome assembly from RNA-Seq data without a reference genome. _Nat Biotechnol_. 29:644–652. **| Trinity**
+- Gurevich A., Saveliev V., Vyahhi N., Tesler G. 2013. QUAST: quality assessment tool for genome assemblies. _Bioinformatics_. 29:1072–1075. **| QUAST**
+- Holt C., Yandell M. 2011. MAKER2: an annotation pipeline and genome- database management tool for second- generation genome projects. _BMC Bioinformatics_. 12:491. **| MAKER2**
+- Hubley R., Finn R.D., Clements J., Eddy S.R., Jones T.A., Bao W., Smit A.F.A., Wheeler T.J. 2016. The Dfam database of repetitive DNA families. _Nucleic Acids Res_. 44:D81–9.
+- Kim D., Langmead B., Salzberg S.L. 2015. HISAT: a fast spliced aligner with low memory requirements. _Nature Methods_. 12:357–360. **| HISAT**
+- Konig S., Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
+- Korf I. 2004. Gene finding in novel genomes. _BMC Bioinformatics_. 5:59. **| SNAP**
+- Krzywinski M., Schein J., Birol I., Connors J., Gascoyne R., Horsman D., Jones S.J., Marra M.A. 2009. Circos: an information aesthetic for comparative genomics. _Genome Research_. 19:1639–1645. **| Circos**
+- Langmead B., Salzberg S.L. 2012. Fast gapped-read alignment with Bowtie 2. _Nature Methods_. 9:357–359. **| Bowtie 2**
+- Li H., Handsaker B., Wysoker A., Fennell T., Ruan J., Homer N., Marth G., Abecasis G., Durbin R., 1000 Genome Project Data Processing Subgroup. 2009. The Sequence Alignment/Map format and SAMtools. _Bioinformatics_. 25:2078–2079. **| SAMtools**
+- Matasci N., Hung L.-H., Yan Z., Carpenter E.J., Wickett N.J., Mirarab S., Nguyen N., Warnow T., Ayyampalayam S., Barker M., Burleigh J.G., Gitzendanner M.A., Wafula E., Der J.P., dePamphilis C.W., Roure B., Philippe H., Ruhfel B.R., Miles N.W., Graham S.W., Mathews S., Surek B., Melkonian M., Soltis D.E., Soltis P.S., Rothfels C., Pokorny L., Shaw J.A., DeGironimo L., Stevenson D.W., Villarreal J.C., Chen T., Kutchan T.M., Rolf M., Baucom R.S., Deyholos M.K., Samudrala R., Tian Z., Wu X., Sun X., Zhang Y., Wang J., Leebens-Mack J., Wong G.K.-S. 2014. Data access for the 1,000 Plants (1KP) project. _Gigascience_. 3:17.
+- Nishimura O., Hara Y., Kuraku S. 2017. gVolante for standardizing completeness assessment of genome and transcriptome assemblies. _Bioinformatics_. 33:3635–3637. **| gVolante**
+- Simão F.A., Waterhouse R.M., Ioannidis P., Kriventseva E.V., Zdobnov E.M. 2015. BUSCO: assessing genome assembly and annotation completeness with single-copy orthologs. _Bioinformatics_. 31:3210–3212. **| BUSCO**
+- Smit A. F. A., R. Hubley, P. Green. RepeatMasker Open-4.0. 2013-2015 <http://www.repeatmasker.org>. **| Repeat masker**
+- Smit A. F. A., R. Hubley. RepeatModeler Open-1.0. 2008-2015 <http://www.repeatmasker.org>. **| Repeat modeler**
+- Smith-Unna R., Boursnell C., Patro R., Hibberd J.M., Kelly S. 2016. TransRate: reference-free quality assessment of de novo transcriptome assemblies. _Genome Research_. 26:1134–1144. **| TransRate**
+- Song L., Florea L. 2015. Rcorrector: efficient and accurate error correction for Illumina RNA-seq reads. _Gigascience_. 4:48. **| Rcorrector**
+- Stanke M., Diekhans M., Baertsch R., Haussler D. 2008. Using native and syntenically mapped cDNA alignments to improve de novo gene finding. _Bioinformatics_. 24:637–644. **| Augustus**
+- Trapnell C., Williams B.A., Pertea G., Mortazavi A., Kwan G., van Baren M.J., Salzberg S.L., Wold B.J., Pachter L. 2010. Transcript assembly and quantification by RNA-Seq reveals unannotated transcripts and isoform switching during cell differentiation. _Nature Biotechnol_. 28:511–515. **| Cufflinks**
+- Wang B., Tseng E., Regulski M., Clark T.A., Hon T., Jiao Y., Lu Z., Olson A., Stein J.C., Ware D. 2016. Unveiling the complexity of the maize transcriptome by single-molecule long-read sequencing. _Nature Communications_. 7:1–13.
+- Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. _Nat Rev Genet_. 13:1–14.
+- Yang Y., Smith S.A. 2014. Orthology inference in nonmodel organisms using transcriptomes and low-coverage genomes: improving accuracy and matrix occupancy for phylogenomics. _Mol. Biol. Evol_. 31:3081–3092. **| Phylogenomic dataset construction**
 
 ##### To do list
 - Gather references and format them appropriately
 ### A2: `conda` environment details
 ```bash
-# packages in environment at /gpfs/ysm/project/isg4/conda_envs/genome:
-#
 # Name                    Version                   Build  Channel
 backcall                  0.1.0                    py37_0
 blast                     2.5.0                hc0b0e79_3    bioconda
