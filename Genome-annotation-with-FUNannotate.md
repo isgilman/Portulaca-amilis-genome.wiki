@@ -619,7 +619,7 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean.sort.FINALmask.align --land 50,1 -v
 ```
 
-I created some code to create repeat landscapes that is available in the [Genome statistics notebook](https://github.com/isgilman/finalproject/blob/master/Notebooks/Genome_statistics.ipynb). Here's the _Portulaca amilis_ repeat landscape.
+I created some code to create repeat landscapes that is available in the [Genome statistics notebook](https://github.com/isgilman/finalproject/blob/master/Notebooks/Genome_statistics.ipynb). Here's the _Portulaca amilis_ repeat landscape, where the main figure shows the repeat families and the inset shows the broader repeat classes. The top left color in the legends refer to the top color of each stacked bar and proceed down each legend column from left to right. I find the easiest portion to see how the legend reads is from MULE-MuDR to Gypsy. Many of the current plotting command for creating repeat landscapes use sequencial color, which I think are very hard to differentiate when there are many segments to the stacked bars.  Instead, I use a random draw of colors that can be customized.
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/P_amilis.repeatlandscape.png" align="middle" width="750"/>
 
@@ -638,7 +638,9 @@ A few notes are needed to fully explain this figure out of context. See also Box
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Obbard_etal_2012_Table3.png" align="middle" width="750"/>
 
-The authors of `funannotate` suggest **avoiding proteins from closely related organisms**, see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate), because they will more often then not hurt your predictions.
+
+
+The authors of `funannotate` suggest **avoiding proteins from closely related organisms**, see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate), because they will more often then not hurt your predictions, as can be seen by the drop off in accuracy when using more distantly related _Drosophila_ species, above.
 
 I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command. First I'll create a new directory called `PASA` and then use the cleaning script provided.
 
@@ -750,7 +752,7 @@ and forced a reconstruction of the database that was successful.
 (super_funannotate) [isg4@c20n11 TRAIN]$ export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database
 ```
 
-Then `predict` was run to test is everything is working.
+Then `predict` was run interactively to test is everything was working
 
 ```bash
 (super_funannotate) [isg4@c20n11 TRAIN]$ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --species "Portulaca amilis" --cpus 20 --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other
@@ -782,7 +784,7 @@ The problem here is that I do not have the `scripts` subdirectory where `augustu
 (super_funannotate) [isg4@c21n02 super_funannotate]$ ln -s ~/project/apps/Augustus/scripts/ ./scripts
 ```
 
-After making all these adjustments everything ran to completion, although I did get an error that `CodyingQuarry` failed to run that has been already been reported in an [issue](https://github.com/nextgenusfs/funannotate/issues/289). Strangely, I recovered 54,630 protein coding gene models, which is insanely high. This is primarily driven by GeneMarkES, which found ~68,000 models. I'm going to update `funannotate` to version 1.6.0 (from 1.5.0) because more prediction software has been added and it's more straightforward to pass weights to EVidenceModeler (`EVM`). I also want to compare the results of GeneMarkES, which is evidence free, and GeneMarkET, which uses RNAseq data as hints. Hopefully GeneMarkET will produce more fewer models and GeneMark will have less weight as more predictors are given to `EVM`.
+After making all these adjustments everything ran to completion, although I did get an error that `CodyingQuarry` failed to run that has been already been reported in an [issue](https://github.com/nextgenusfs/funannotate/issues/289). I recovered 54,630 protein coding gene models, which seem high. This is primarily driven by GeneMarkES, which found ~68,000 models. I'm going to update `funannotate` to version 1.6.0 (from 1.5.0) because more prediction software has been added and it's more straightforward to pass weights to [EVidenceModeler](https://evidencemodeler.github.io) (EVM). I also want to compare the results of GeneMarkES, which is evidence free, and GeneMarkET, which uses RNAseq data as hints. Hopefully GeneMarkET will produce more fewer models and GeneMark will have less weight as more predictors are given to EVM.
 
 Updating to `funannotate` version 1.6.0., which uses `snap` and `glimmerhmm`.
 ```bash
@@ -864,11 +866,11 @@ I'm going to track the BUSCO counts throughout the annotate process for each ana
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
 --|---|---|---|---|---|---
-Complete (C) | 1291  | 1229  |   |   |   |    
-Complete single copy (S)  | 1228 | 1148  |   |   |   |    
-Complete duplicated (D) | 63 | 81  |   |   |   |    
-Fragmented (F)  | 29  | 90  |   |   |   |    
-Missing (M)  | 120  | 1440  |   |   |   |    
+Complete (C) | 1291  | 1229  | 1234  | 1229  | 1226  |  1215   
+Complete single copy (S)  | 1228 | 1148  | 1155  | 1153  | 1150  |  1140  
+Complete duplicated (D) | 63 | 81  | 79  | 76  | 76  |  75  
+Fragmented (F)  | 29  | 90  | 90  | 91  | 90  |  97  
+Missing (M)  | 120  | 121  | 116  | 120  | 124  |  128  
 
 ### 5.3 Updating gene models
 After removing the problematic models I updated the models using our RNAseq data,
@@ -910,7 +912,7 @@ Fragmented (F)  | 29  |   |   |   |   |
 Missing (M)  | 120  |   |   |   |   |
 
 ### 5.4 Summary of gene models
-Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relavent.
+Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relevant. Note that "HiQ" refers to high-quality Augustus models.
 
 Analysis:  |  ES  |  ET  |  ES + weights  |  ET + weights  |  ES + weights + repeats
 --|---|--|--|--|--  
@@ -1147,16 +1149,32 @@ Missing (M)  | 120  | 121  |   | 118  | 122  |  122
 
 ## Appendix
 ### A1: References
-- [Wang _et al._ 2016](https://www.nature.com/articles/ncomms11708)
-- Stefanie Konig, Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
-- Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. Nat Rev Genet. 13:1–14.
-- Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. PLoS ONE. 10:e0134170.
+- Abrusán G., Grundmann N., DeMester L., Makalowski W. 2009. TEclass--a tool for automated classification of unknown eukaryotic transposable elements. _Bioinformatics_. 25:1329–1330. | **TEclass**
+- Besemer J., Borodovsky M. 2005. GeneMark: web software for gene finding in prokaryotes, eukaryotes and viruses. _Nucleic Acids Res_. 33:W451–4. | **GeneMark**
+- Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. _PLoS ONE_. 10:e0134170.
+- Haas B.J., Delcher A.L., Mount S.M., Wortman J.R., Smith R.K., Hannick L.I., Maiti R., Ronning C.M., Rusch D.B., Town C.D., Salzberg S.L., White O. 2003. Improving the Arabidopsis genome annotation using maximal transcript alignment assemblies. _Nucleic Acids Res_. 31:5654–5666. | **PASA**
+- Haas B.J., Salzberg S.L., Zhu W., Pertea M., Allen J.E., Orvis J., White O., Robin C.R., Wortman J.R. 2008. Automated eukaryotic gene structure annotation using EVidenceModeler and the Program to Assemble Spliced Alignments. _Genome Biology_. 9:R7. | **Evidence Modeler**
+- Huerta-Cepas J., Forslund K., Coelho L.P., Szklarczyk D., Jensen L.J., Mering von C., Bork P. 2017. Fast Genome-Wide Functional Annotation through Orthology Assignment by eggNOG-Mapper. _Mol. Biol. Evol_. 34:2115–2122. | **eggNOG-mapper**
+- Jones P., Binns D., Chang H.-Y., Fraser M., Li W., McAnulla C., McWilliam H., Maslen J., Mitchell A., Nuka G., Pesseat S., Quinn A.F., Sangrador-Vegas A., Scheremetjew M., Yong S.-Y., Lopez R., Hunter S. 2014. InterProScan 5: genome-scale protein function classification. _Bioinformatics_. 30:1236–1240. | **InterProScan 5**
+- Käll L., Krogh A., Sonnhammer E.L.L. 2004. A combined transmembrane topology and signal peptide prediction method. _J. Mol. Biol_. 338:1027–1036. | **Phobius**
+- Konig S., Lars Romoth, and Mario Stanke. (2017). Comparative Genome Annotation. In Setubal J.C., Stoye J., and Stadler P.F. _Comparative Genomics_. New York, NY: Humana Press.
+- Korf I. 2004. Gene finding in novel genomes. _BMC Bioinformatics_. 5:59. | **SNAP**
+- Krogh A., Larsson B., Heijne von G., Sonnhammer E.L. 2001. Predicting transmembrane protein topology with a hidden Markov model: application to complete genomes. _J. Mol. Biol_. 305:567–580. | **TMHMM*
+- Majoros W.H., Pertea M., Salzberg S.L. 2004. TigrScan and GlimmerHMM: two open source ab initio eukaryotic gene-finders. _Bioinformatics_. 20:2878–2879. | **GlimmerHMM**
+- Petersen T.N., Brunak S., Heijne von G., Nielsen H. 2011. SignalP 4.0: discriminating signal peptides from transmembrane regions. _Nature Methods_. 8:785–786. | **SignalP 4.0**
+- Roach M.J., Schmidt S.A., Borneman A.R. 2018. Purge Haplotigs: allelic contig reassignment for third-gen diploid genome assemblies. _BMC Bioinformatics_. 19:1–10. | **Purge Haplotigs**
+- Simão F.A., Waterhouse R.M., Ioannidis P., Kriventseva E.V., Zdobnov E.M. 2015. BUSCO: assessing genome assembly and annotation completeness with single-copy orthologs. _Bioinformatics_. 31:3210–3212. | **BUSCO**
+- Smit A. F. A., R. Hubley, P. Green. RepeatMasker Open-4.0. 2013-2015 <http://www.repeatmasker.org>. | **Repeat masker**
+- Smit A. F. A., R. Hubley. RepeatModeler Open-1.0. 2008-2015 <http://www.repeatmasker.org>. | **Repeat modeler**
+- Stanke M., Diekhans M., Baertsch R., Haussler D. 2008. Using native and syntenically mapped cDNA alignments to improve de novo gene finding. _Bioinformatics_. 24:637–644. | **Augustus**
+- Thomas G.W.C., Hahn M.W. 2019. Referee: Reference assembly quality scores. _Genome Biol Evol_. 11:1483–1486. | **Referee**
+- Wang B., Tseng E., Regulski M., Clark T.A., Hon T., Jiao Y., Lu Z., Olson A., Stein J.C., Ware D. 2016. Unveiling the complexity of the maize transcriptome by single-molecule long-read sequencing. _Nature Communications_. 7:1–13.
+- Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. _Nat Rev Genet_. 13:1–14.
+
 
 ### A2: Environment details
 #### A2.1 `conda` environment `super_funannotate`
 ```bash
-# packages in environment at super_funannotate:
-#
 # Name                    Version                   Build  Channel
 argtable2                 2.13                          0    etetoolkit
 asn1crypto                0.24.0                py27_1003    conda-forge
@@ -1607,8 +1625,6 @@ zlib                      1.2.11            h14c3975_1004    conda-forge
 
 #### A2.2 `conda` environment `interproscan`
 ```bash
-# packages in environment at /gpfs/ysm/project/isg4/conda_envs/interproscan:
-#
 # Name                    Version                   Build  Channel
 _libgcc_mutex             0.1                        main
 asn1crypto                0.24.0                py37_1003    conda-forge
@@ -1691,7 +1707,113 @@ zlib                      1.2.11            h14c3975_1004    conda-forge
 ```
 
 #### A2.3 `conda` environment `purge_haplotigs`
-
+```bash
+# Name                    Version                   Build  Channel
+_r-mutex                  1.0.0               anacondar_1
+bedtools                  2.28.0               hdf88d34_0    bioconda
+binutils_impl_linux-64    2.31.1               h6176602_1
+binutils_linux-64         2.31.1               h6176602_3
+bwidget                   1.9.11                        1
+bzip2                     1.0.6             h14c3975_1002    conda-forge
+ca-certificates           2019.3.9             hecc5488_0    conda-forge
+cairo                     1.16.0            ha4e643d_1000    conda-forge
+curl                      7.64.1               hf8cf82a_0    conda-forge
+fontconfig                2.13.1            he4413a7_1000    conda-forge
+freetype                  2.10.0               he983fc9_0    conda-forge
+gcc_impl_linux-64         7.3.0                habb00fd_1    conda-forge
+gcc_linux-64              7.3.0                h553295d_3    conda-forge
+gettext                   0.19.8.1          hc5be6a0_1002    conda-forge
+gfortran_impl_linux-64    7.3.0                hdf63c60_1
+gfortran_linux-64         7.3.0                h553295d_3
+glib                      2.58.3            hf63aee3_1001    conda-forge
+graphite2                 1.3.13            hf484d3e_1000    conda-forge
+gsl                       2.4               h294904e_1006    conda-forge
+gxx_impl_linux-64         7.3.0                hdf63c60_1    conda-forge
+gxx_linux-64              7.3.0                h553295d_3    conda-forge
+harfbuzz                  2.4.0                h37c48d4_0    conda-forge
+icu                       58.2              hf484d3e_1000    conda-forge
+jpeg                      9c                h14c3975_1001    conda-forge
+krb5                      1.16.3            h05b26f9_1001    conda-forge
+libblas                   3.8.0                8_openblas    conda-forge
+libcblas                  3.8.0                8_openblas    conda-forge
+libcurl                   7.64.1               hda55be3_0    conda-forge
+libdeflate                1.0                  h14c3975_1    bioconda
+libedit                   3.1.20170329      hf8c457e_1001    conda-forge
+libffi                    3.2.1             he1b5a44_1006    conda-forge
+libgcc-ng                 8.2.0                hdf63c60_1
+libgfortran-ng            7.3.0                hdf63c60_0
+libiconv                  1.15              h516909a_1005    conda-forge
+libpng                    1.6.37               hed695b0_0    conda-forge
+libssh2                   1.8.2                h22169c7_2    conda-forge
+libstdcxx-ng              8.2.0                hdf63c60_1
+libtiff                   4.0.10            h648cc4a_1001    conda-forge
+libuuid                   2.32.1            h14c3975_1000    conda-forge
+libxcb                    1.13              h14c3975_1002    conda-forge
+libxml2                   2.9.9                h13577e0_0    conda-forge
+make                      4.2.1             h14c3975_2004    conda-forge
+minimap2                  2.17                 h84994c4_0    bioconda
+mummer4                   4.0.0beta2      pl526hf484d3e_4    bioconda
+ncurses                   6.1               hf484d3e_1002    conda-forge
+openblas                  0.3.6                h6e990d7_1    conda-forge
+openssl                   1.1.1b               h14c3975_1    conda-forge
+pango                     1.40.14           h4ea9474_1004    conda-forge
+pcre                      8.41              hf484d3e_1003    conda-forge
+perl                      5.26.2            h516909a_1006    conda-forge
+pixman                    0.34.0            h14c3975_1003    conda-forge
+pthread-stubs             0.4               h14c3975_1001    conda-forge
+purge_haplotigs           1.0.4                         0    bioconda
+r-assertthat              0.2.1            r351h6115d3f_0    conda-forge
+r-base                    3.5.1             h271c98b_1006    conda-forge
+r-cli                     1.1.0            r351h6115d3f_0    conda-forge
+r-colorspace              1.4_1            r351hcdcec82_0    conda-forge
+r-crayon                  1.3.4           r351h6115d3f_1001    conda-forge
+r-digest                  0.6.18          r351h96ca727_1000    conda-forge
+r-fansi                   0.4.0           r351h96ca727_1000    conda-forge
+r-ggplot2                 3.1.1            r351h6115d3f_0    conda-forge
+r-glue                    1.3.1            r351hcdcec82_0    conda-forge
+r-gtable                  0.3.0            r351h6115d3f_0    conda-forge
+r-labeling                0.3             r351h6115d3f_1001    conda-forge
+r-lattice                 0.20_38         r351h96ca727_1000    conda-forge
+r-lazyeval                0.2.2            r351hcdcec82_0    conda-forge
+r-magrittr                1.5             r351h6115d3f_1001    conda-forge
+r-mass                    7.3_51.4         r351hcdcec82_0    conda-forge
+r-matrix                  1.2_17           r351hcdcec82_0    conda-forge
+r-mgcv                    1.8_28           r351hcdcec82_0    conda-forge
+r-munsell                 0.5.0           r351h6115d3f_1001    conda-forge
+r-nlme                    3.1_139          r351h9bbef5b_0    conda-forge
+r-pillar                  1.3.1           r351h6115d3f_1000    conda-forge
+r-pkgconfig               2.0.2           r351h6115d3f_1001    conda-forge
+r-plyr                    1.8.4           r351h29659fb_1002    conda-forge
+r-r6                      2.4.0            r351h6115d3f_0    conda-forge
+r-rcolorbrewer            1.1_2           r351h6115d3f_1001    conda-forge
+r-rcpp                    1.0.1            r351h0357c0b_0    conda-forge
+r-reshape2                1.4.3           r351h29659fb_1003    conda-forge
+r-rlang                   0.3.4            r351hcdcec82_0    conda-forge
+r-scales                  1.0.0           r351h29659fb_1001    conda-forge
+r-stringi                 1.4.3            r351h0357c0b_0    conda-forge
+r-stringr                 1.4.0            r351h6115d3f_0    conda-forge
+r-tibble                  2.1.1            r351hcdcec82_0    conda-forge
+r-utf8                    1.1.4           r351h96ca727_1000    conda-forge
+r-viridislite             0.3.0           r351h6115d3f_1001    conda-forge
+r-withr                   2.1.2           r351h6115d3f_1000    conda-forge
+readline                  7.0               hf8c457e_1001    conda-forge
+samtools                  1.9                 h8571acd_11    bioconda
+tk                        8.6.9             h84994c4_1001    conda-forge
+tktable                   2.10                 h14c3975_0
+xorg-kbproto              1.0.7             h14c3975_1002    conda-forge
+xorg-libice               1.0.9             h516909a_1004    conda-forge
+xorg-libsm                1.2.3             h84519dc_1000    conda-forge
+xorg-libx11               1.6.7             h14c3975_1000    conda-forge
+xorg-libxau               1.0.9                h14c3975_0    conda-forge
+xorg-libxdmcp             1.1.3                h516909a_0    conda-forge
+xorg-libxext              1.3.4                h516909a_0    conda-forge
+xorg-libxrender           0.9.10            h516909a_1002    conda-forge
+xorg-renderproto          0.11.1            h14c3975_1002    conda-forge
+xorg-xextproto            7.3.0             h14c3975_1002    conda-forge
+xorg-xproto               7.0.31            h14c3975_1007    conda-forge
+xz                        5.2.4             h14c3975_1001    conda-forge
+zlib                      1.2.11            h14c3975_1004    conda-forge
+```
 
 #### A2.4 `funannotate` dependencies and environment
 ```bash
