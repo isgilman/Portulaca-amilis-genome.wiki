@@ -1,4 +1,4 @@
-**Update:** I began the annotation process with MAKER2 and took it through a preliminary annotation, but did not continue with multiple rounds of reannotation to produce a stable, well-support set of annotations because [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate) was easier to install and run. The analyses are almost identical, but FUNannotate automates many steps (e.g. transcriptome processing with PASA), more easily incorporates evidence sources, and is more amenable to parallelization and is therefore much faster. I recommend using FUNannotate instead of MAKER2, and will not follow up on the analyses here.
+**Update:** I began the annotation process with MAKER2 and took it through a preliminary annotation, but did not continue with multiple rounds of reannotation to produce a stable, well-support set of annotations because [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate) was easier to install and run. The analyses are similar, but FUNannotate automates many steps (e.g. transcriptome processing with PASA), more easily incorporates evidence sources, and is more amenable to parallelization and is therefore much faster. I recommend using FUNannotate instead of MAKER2, and will not follow up on the analyses here. Furthermore, I made the mistake of providing protein evidence from too distantly related species to MAKER2 (see [section 3.1](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#31-initial-maker-analysis) and [FUNannotate section 4](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#4-extracting-high-quality-gene-models)), so continuing with MAKER2 would be restarting the annotation process.
 
 ```bash
 [isg4@farnam ~]$ conda create --name genome
@@ -871,9 +871,11 @@ We first need ot set up the `maker` control file. A template can be created with
 Here are the sources of evidence we'll give to MAKER,
 - `portulaca_26Nov2018_oK3Ko.fasta`: the scaffolds of the _P. amilis_ genome
 - `Trinity-GG.fasta`: a _P. amilis_ transcriptome resulting from a reference-guided assembly in `Trinity`
-- `AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline
+- **`AthaBeta.fa`: a concatenated `.fasta` file of the _Arabidopsis thaliana_ and _Beta vulgaris_ proteomes from Ya Yang's transcriptomic pipeline**
 
-and below is the final `maker_opt.ctl` file, which I renamed `maker_opts.R1.ctl`,
+**Update** In this analysis I provide proteins from two, relatively unrelated species to MAKER2. This is likely a **bad idea**. See [my FUNannotate notes](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#4-extracting-high-quality-gene-models) on extracting high quality gene models. **TD;DR** Accuracy drops off sharply as protein evidence comes from more distant relatives than sister species.
+
+Below is the final `maker_opt.ctl` file, which I renamed `maker_opts.R1.ctl`,
 ```bash
 #-----Genome (these are always required)
 genome=/home/isg4/scratch60/P_amilis_genome/Data/portulaca_26Nov2018_oK3Ko.fasta #genome sequence (fasta file or fasta embeded in GFF3 file)
@@ -1421,8 +1423,6 @@ For pieces of software link multiple underlying analyses I'll only provide refer
 - Yandell M., Ence D. 2012. A beginner's guide to eukaryotic genome annotation. _Nat Rev Genet_. 13:1–14.
 - Yang Y., Smith S.A. 2014. Orthology inference in nonmodel organisms using transcriptomes and low-coverage genomes: improving accuracy and matrix occupancy for phylogenomics. _Mol. Biol. Evol_. 31:3081–3092. **| Phylogenomic dataset construction**
 
-##### To do list
-- Gather references and format them appropriately
 ### A2: `conda` environment details
 ```bash
 # Name                    Version                   Build  Channel
