@@ -840,7 +840,24 @@ and ran `funannotate fix`
 (super_funannotate) [isg4@c13n05 GeneMarkES]$ funannotate fix -i ./predict_results/Portulaca_amilis.gbk -t ./predict_results/Portulaca_amilis.tbl --drop ./predict_results/Portulaca_amilis.models-to-drop.txt
 ```
 
-All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES_updated_weights`, `GeneMarkET_updated_weights`, and `GeneMarkES_updated_weights_repeats2evm`.
+All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES_updated_weights`, `GeneMarkET_updated_weights`, and `GeneMarkES_updated_weights_repeats2evm`. The outputs of `predict` are two directories: `predict_results` and `predict_misc`. The results directory contains all of the primary results that will be carried forward in the annotation pipeline and the misc directory contains intermediate files from the software that was run during the `predict` step.
+
+#### BUSCOS
+I'm going to track the BUSCO counts throughout the annotate process for each analysis. Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ mkdir predict_misc/run_busco
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ cd predict_misc/run_busco
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 run_busco]$ python /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+```
+
+BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
+--|---|---|---|---|---|---
+Complete (C) | 1291  |   |   |   |   |    
+Complete single copy (S)  | 1228 |   |   |   |   |    
+Complete duplicated (D) | 63 |   |   |   |   |    
+Fragmented (F)  | 29  |   |   |   |   |    
+Missing (M)  | 120  |   |   |   |   |    
 
 ### 5.3 Updating gene models
 After removing the problematic models I updated the models using our RNAseq data,
@@ -865,10 +882,27 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 
 and repeated the `update` step for the three other directories.
 
+#### BUSCOS
+Repeating the BUSCO analysis from above but with the results from `update`
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ mkdir update_misc/run_busco
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ cd update_misc/run_busco
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 run_busco]$ python /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+```
+
+BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
+--|---|---|---|---|---|---
+Complete (C) | 1291  |   |   |   |   |    
+Complete single copy (S)  | 1228 |   |   |   |   |    
+Complete duplicated (D) | 63 |   |   |   |   |    
+Fragmented (F)  | 29  |   |   |   |   |    
+Missing (M)  | 120  |   |   |   |   |
+
 ### 5.4 Summary of gene models
 Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relavent.
 
-Analysis:  |  ES  |  ET  |  ES updated  |  ET updated  |  ES updated with repeats
+Analysis:  |  ES  |  ET  |  ES + weights  |  ET + weights  |  ES + weights + repeats
 --|---|--|--|--|--  
 **Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  
 _GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_
@@ -1083,20 +1117,23 @@ funannotate annotate -i ./ --eggnog ../../ANNOTATE/GeneMarkES_updated_weights/eg
 ```
 After `annotate` finished there is a BUSCO (protein) summary in `annotate_misc/run_busco/short_summary_busco.txt`.
 
-BUSCO (1440 total)  | Raw scaffolds  | GeneMarkES  | GeneMarkET  | GeneMarkES + weights  |  GeneMarkET + weights  |  GeneMarkES updated weights + repeats
+BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
 --|---|---|---|---|---|---
-Complete (C) | 1291  |   |   | 1232  | 1228  |  1224
-Complete single copy (S)  | 1228 |   |   | 1135  | 1134  |  1130
-Complete duplicated (D) | 63 |   |   | 97  | 94  |  94
-Fragmented (F)  | 29  |   |   | 90  | 90  |  94
-Missing (M)  | 120  |   |   | 118  | 122  |  122
+Complete (C) | 1291  | 1229  |   | 1232  | 1228  |  1224  
+Complete single copy (S)  | 1228 | 1148  |   | 1135  | 1134  |  1130  
+Complete duplicated (D) | 63 | 81  |   | 97  | 94  |  94  
+Fragmented (F)  | 29  | 90  |   | 90  | 90  |  94  
+Missing (M)  | 120  | 121  |   | 118  | 122  |  122  
 
 
-### Big to dos
+## To do list
 - Syntenty stuff
   - https://github.com/tanghaibao/jcvi/wiki/MCscan-(Python-version)
   - See [Zao and Schranz (2019)](https://www.pnas.org/content/116/6/2165)
-
+- Use `compare` feature of `funannotate` to compare _Portulaca_ to beet and pineapple genomes
+- Get into GenBank format for submission
+- Submit product report to `funannotate`
+-
 
 ## Appendix
 ### A1: References
