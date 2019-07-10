@@ -1,4 +1,6 @@
-[**FUNannotate**](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
+### [Home](https://github.com/isgilman/finalproject/wiki)
+
+### [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
 
 [0. Installation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#0-installation)
 
@@ -16,11 +18,11 @@
 
 [Appendices](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#appendix)
 
-1. [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a1-references)
+- [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a1-references)
 
-2. [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
+- [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
 
-[**MAKER2**](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
+### [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
 
 [0. Quality control](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#0-quality-control)
 
@@ -30,6 +32,6 @@
 
 [Appendices](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#appendix)
 
-[A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a1-references)
+- [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a1-references)
 
-[A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a2-conda-environment-details)
+- [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a2-conda-environment-details)
