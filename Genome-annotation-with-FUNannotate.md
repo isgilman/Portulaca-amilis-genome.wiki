@@ -886,17 +886,17 @@ _tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  
 **Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**
 Needed repair/drop  |  3  |  2  |  4  |  4   |   4
 **Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**
-_Protein coding_  |  _49,159_  | _50,344_  |  _?_  | _45,227_  |  _44,819_
-_Non-coding_  |  _1,155_  |  _1,163_  | _?_  |  _1,133_  |  _1,143_
-**Final gene models**  |  **50,314**  |  **51,548**  |  **?**  |  **46,408**  | **?**
-New gene models  |  0  |  63  |  ?  |  69  |  ?
-No change  |  50,314  |  39,068  |  ?  |  34,407   |  ?
-Update UTRs  |  0  |  12,388  | ?  |  11,908  |  ?
-Exons changed  |  0  |  28  | ?  |  23  |  ?
-Exons/CDS changed  |  0  |  1  | ?  |  1  |  ?
-Dropped models  |  0  |  0  | ?  |  0  |  ?
-CDS AED  |  0.000  |  0.002  | ?  |  0.002  |  ?
-mRNA AED  |  0.000  |  0.030  | ?  |  0.032  |  ?
+_Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_
+_Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_
+**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  | **46,056**
+New gene models  |  0  |  63  |  71  |  69  |  171
+No change  |  50,314  |  39,068  |  34,317  |  34,407   |  34,191
+Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663
+Exons changed  |  0  |  28  | 22  |  23  |  27
+Exons/CDS changed  |  0  |  1  |  2  |  1  |  4
+Dropped models  |  0  |  0  |  0  |  0  |  0
+CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003
+mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033
 
 I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
@@ -1015,8 +1015,10 @@ InterProScan doesn't currently support parallelization on with the SLURM schedul
 
 conda activate interproscan
 
-~/project/apps/interproscan/interproscan-5.35-74.0/interproscan.sh -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -d ./GeneMarkES/InterProScan -dp -f XML -goterms -dra
+~/project/apps/interproscan/interproscan-5.35-74.0/interproscan.sh -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -d GeneMarkES/InterProScan --tempdir GeneMarkES/InterProScan/tmp/ -dp -f XML -goterms -dra
 ```
+
+InterProScan too about a day to run, which isn't horrible, so I queued up four more jobs just as the one above for the remaining analyses. The main output from this is `Portulaca_amilis.proteins.fa.xml`, which contains our annotations. The `tmp` directories created should be empty if everything ran to completion.
 
 ### 6.3 Annotation with eggNOG
 First set up the output directories,
@@ -1029,10 +1031,10 @@ then run a similar batch file to InterProScan.
 ```bash
 #!/bin/bash
 #SBATCH --job-name=EGGNOG
-#SBATCH --time=24:00:00
-#SBATCH -c 20
+#SBATCH --time=2-00:00:00
+#SBATCH -c 12
 #SBATCH -p general
-#SBATCH --mem=36G
+#SBATCH --mem=16G
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=ian.gilman@yale.edu
 #SBATCH --output=eggnog-%j.out
@@ -1040,8 +1042,55 @@ then run a similar batch file to InterProScan.
 #SBATCH --ntasks-per-node=1
 
 
-python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkES/eggNOG -m diamond --cpu 20
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkES/eggNOG -m diamond --cpu 12
+
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkET/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkET/eggNOG/ -m diamond --cpu 12
+
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES_updated_weights/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkES_updated_weights/eggNOG/ -m diamond --cpu 12
+
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkET_updated_weights/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkET_updated_weights/eggNOG/ -m diamond --cpu 12
+
+python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES_updated_weights_repeats2evm/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./GeneMarkES_updated_weights_repeats2evm/eggNOG/ -m diamond --cpu 12
 ```
+
+The main output from these analyses the we're concerned about are the `eggNOG.emapper.annotations` files. We'll feed these into `funannotate annotate` next.
+
+### 6.4 Final annotation with FUNannotate
+Now that we have InterProScan and eggNOG annotations, we'll feed these into `funannotate annotate`, which will
+- parse the protein-coding models and identify Pfam domains, CAZYmes, secreted proteins, proteases (MEROPS), and BUSCO groups
+- generate additional InterPro terms and GO ontology
+- add Eggnog annotations and COGs will be added to the functional annotation
+- parse UniProtKb/SwissProt searches with Eggnog-mapper searches to generate gene names and product descriptions
+
+The behavior of this command is a little funny with respect to the directory hierarchy required of input and output locations, see  [issue 302](https://github.com/nextgenusfs/funannotate/issues/302). I ran each `annotate` step from the directory in which my `predict_results` and `update_results` directories exist because `annotate` relies on being able to find them. Here is one of the commands.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=ANNOTATE
+#SBATCH --time=6:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=36G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=annotate-%j.out
+#SBATCH --error=annotate-%j.err
+#SBATCH --ntasks-per-node=1
+
+export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+
+funannotate annotate -i ./ --eggnog ../../ANNOTATE/GeneMarkES_updated_weights/eggNOG/emapper.annotations --iprscan ../../ANNOTATE/GeneMarkES_updated_weights/InterProScan/Portulaca_amilis.proteins.fa.xml --busco_db embryophyta --cpus 20
+```
+After `annotate` finished there is a BUSCO (protein) summary in `annotate_misc/run_busco/short_summary_busco.txt`.
+
+BUSCO (1440 total)  | Raw scaffolds  | GeneMarkES  | GeneMarkET  | GeneMarkES + weights  |  GeneMarkET + weights  |  GeneMarkES updated weights + repeats
+--|---|---|---|---|---|---
+Complete (C) | 1291  |   |   | 1232  | 1228  |  1224
+Complete single copy (S)  | 1228 |   |   | 1135  | 1134  |  1130
+Complete duplicated (D) | 63 |   |   | 97  | 94  |  94
+Fragmented (F)  | 29  |   |   | 90  | 90  |  94
+Missing (M)  | 120  |   |   | 118  | 122  |  122
+
 
 ### Big to dos
 - Syntenty stuff
@@ -1057,9 +1106,8 @@ python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES/update_res
 - Ding S., Li X., Wang N., Cameron S.L., Mao M., Wang Y., Xi Y., Yang D. 2015. The Phylogeny and Evolutionary Timescale of Muscoidea (Diptera: Brachycera: Calyptratae) Inferred from Mitochondrial Genomes. PLoS ONE. 10:e0134170.
 
 ### A2: Environment details
-#### `conda`
+#### A2.1 `conda` environment `super_funannotate`
 ```bash
-(super_funannotate) [isg4@farnam1 TRAIN]$ conda list
 # packages in environment at super_funannotate:
 #
 # Name                    Version                   Build  Channel
@@ -1509,11 +1557,96 @@ xorg-xproto               7.0.31            h14c3975_1007    conda-forge
 xz                        5.2.4             h14c3975_1001    conda-forge
 zlib                      1.2.11            h14c3975_1004    conda-forge
 ```
-#### `funannotate`
+
+#### A2.2 `conda` environment `interproscan`
 ```bash
-(super_funannotate) [isg4@farnam1 TRAIN]$ funannotate check --show-versions
+# packages in environment at /gpfs/ysm/project/isg4/conda_envs/interproscan:
+#
+# Name                    Version                   Build  Channel
+_libgcc_mutex             0.1                        main
+asn1crypto                0.24.0                py37_1003    conda-forge
+biopython                 1.73             py37h14c3975_0    conda-forge
+bzip2                     1.0.6             h14c3975_1002    conda-forge
+ca-certificates           2019.6.16            hecc5488_0    conda-forge
+certifi                   2019.6.16                py37_0    conda-forge
+cffi                      1.12.3           py37h8022711_0    conda-forge
+chardet                   3.0.4                 py37_1003    conda-forge
+cryptography              2.7              py37h72c5cf5_0    conda-forge
+cycler                    0.10.0                     py_1    conda-forge
+dbus                      1.13.6               he372182_0    conda-forge
+expat                     2.2.5             he1b5a44_1003    conda-forge
+fontconfig                2.13.1            he4413a7_1000    conda-forge
+freetype                  2.10.0               he983fc9_0    conda-forge
+gettext                   0.19.8.1          hc5be6a0_1002    conda-forge
+glib                      2.58.3            h6f030ca_1001    conda-forge
+gst-plugins-base          1.14.5               h0935bb2_0    conda-forge
+gstreamer                 1.14.5               h36ae1b5_0    conda-forge
+icu                       58.2              hf484d3e_1000    conda-forge
+idna                      2.8                   py37_1000    conda-forge
+intel-openmp              2019.4                      243
+java-jdk                  8.0.112                       1    bioconda
+joblib                    0.13.2                     py_0    conda-forge
+jpeg                      9c                h14c3975_1001    conda-forge
+kiwisolver                1.1.0            py37hc9558a2_0    conda-forge
+libblas                   3.8.0                    10_mkl    conda-forge
+libcblas                  3.8.0                    10_mkl    conda-forge
+libffi                    3.2.1             he1b5a44_1006    conda-forge
+libgcc-ng                 9.1.0                hdf63c60_0
+libgfortran-ng            7.3.0                hdf63c60_0
+libiconv                  1.15              h516909a_1005    conda-forge
+liblapack                 3.8.0                    10_mkl    conda-forge
+libpng                    1.6.37               hed695b0_0    conda-forge
+libstdcxx-ng              9.1.0                hdf63c60_0
+libuuid                   2.32.1            h14c3975_1000    conda-forge
+libxcb                    1.13              h14c3975_1002    conda-forge
+libxml2                   2.9.9                h13577e0_0    conda-forge
+matplotlib                3.1.1                    py37_0    conda-forge
+matplotlib-base           3.1.1            py37hfd891ef_0    conda-forge
+mkl                       2019.4                      243
+natsort                   6.0.0                      py_0    conda-forge
+ncurses                   6.1               hf484d3e_1002    conda-forge
+numpy                     1.16.4           py37h95a1406_0    conda-forge
+openjdk                   8.0.112          zulu8.19.0.1_3    conda-forge
+openssl                   1.1.1b               h14c3975_1    conda-forge
+pandas                    0.24.2           py37hb3f55d8_0    conda-forge
+patsy                     0.5.1                      py_0    conda-forge
+pcre                      8.41              hf484d3e_1003    conda-forge
+pip                       19.1.1                   py37_0    conda-forge
+psutil                    5.6.3            py37h516909a_0    conda-forge
+pthread-stubs             0.4               h14c3975_1001    conda-forge
+pycparser                 2.19                     py37_1    conda-forge
+pyopenssl                 19.0.0                   py37_0    conda-forge
+pyparsing                 2.4.0                      py_0    conda-forge
+pyqt                      5.9.2            py37hcca6a23_0    conda-forge
+pysocks                   1.7.0                    py37_0    conda-forge
+python                    3.7.3                h33d41f4_1    conda-forge
+python-dateutil           2.8.0                      py_0    conda-forge
+pytz                      2019.1                     py_0    conda-forge
+qt                        5.9.7                h52cfd70_2    conda-forge
+readline                  8.0                  hf8c457e_0    conda-forge
+requests                  2.22.0                   py37_0    conda-forge
+scikit-learn              0.21.2           py37hcdab131_1    conda-forge
+scipy                     1.3.0            py37h921218d_0    conda-forge
+seaborn                   0.9.0                      py_1    conda-forge
+setuptools                41.0.1                   py37_0    conda-forge
+sip                       4.19.8          py37hf484d3e_1000    conda-forge
+six                       1.12.0                py37_1000    conda-forge
+sqlite                    3.28.0               hcee41ef_1    conda-forge
+statsmodels               0.10.0           py37hc1659b7_0    conda-forge
+tk                        8.6.9             hed695b0_1002    conda-forge
+tornado                   6.0.3            py37h516909a_0    conda-forge
+urllib3                   1.24.3                   py37_0    conda-forge
+wheel                     0.33.4                   py37_0    conda-forge
+xorg-libxau               1.0.9                h14c3975_0    conda-forge
+xorg-libxdmcp             1.1.3                h516909a_0    conda-forge
+xz                        5.2.4             h14c3975_1001    conda-forge
+zlib                      1.2.11            h14c3975_1004    conda-forge
+```
+
+#### A2.3 `funannotate` dependencies and environment
+```bash
 -------------------------------------------------------
-Checking dependencies for funannotate v1.5.0-12dd8c7
+Checking dependencies for funannotate v1.6.0-dfd805f
 -------------------------------------------------------
 You are running Python v 2.7.15. Now checking python packages...
 biopython: 1.73
@@ -1560,6 +1693,7 @@ threads: 2.21
 threads::shared: 1.59
 All 27 Perl modules installed
 
+
 Checking external dependencies...
 CodingQuarry: 2.0
 RepeatMasker: RepeatMasker 4.0.8
@@ -1597,12 +1731,12 @@ All 32 external dependencies are installed
 
 Checking Environmental Variables...
 $FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database
-$PASAHOME=super_funannotate/funannotate_deps/PASApipeline
-$TRINITYHOME=super_funannotate/opt/trinity-2.5.1
-$EVM_HOME=super_funannotate/funannotate_deps/evidencemodeler
-$AUGUSTUS_CONFIG_PATH=super_funannotate/config/
-$GENEMARK_PATH=super_funannotate/funannotate_deps/gmes_petap
-$BAMTOOLS_PATH=super_funannotate/bin
+$PASAHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline
+$TRINITYHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/opt/trinity-2.5.1
+$EVM_HOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/evidencemodeler
+$AUGUSTUS_CONFIG_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/config/
+$GENEMARK_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
+$BAMTOOLS_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin
 All 7 environmental variables are set
 -------------------------------------------------------
 ```
