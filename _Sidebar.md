@@ -24,11 +24,13 @@
 
 ### [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
 
-[0. Quality control](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#0-quality-control)
+[0. Quality assessment](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#0-quality-assessment)
 
-[1. Transcriptome analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#1-transcriptome-analysis)
+[1. Genome-guided transcriptome assembly](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#1-genome-guided-transcriptome-assembly)
 
-[2. Genome annotation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#2-genome-annotation)
+[2. Repeat analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#2-repeat-analysis)
+
+[3. Genome annotation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#3-genome-annotation)
 
 [Appendices](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#appendix)
 
