@@ -1,6 +1,6 @@
 ## 0. Installation
 
-Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installing procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
+Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
 **Update:** I was having some weird issues trying to install `threads`, below, and [here](https://superuser.com/questions/1431425/cpanm-no-c-compiler-found-to-build-module) for more information.
 
@@ -46,6 +46,7 @@ After adding all the files, here is what `data` contains.
 Dovetail includes this description of some files in `manifest.txt`.
 
 **The data**
+
 Portulaca Manifest
 November 26, 2018
 
@@ -61,13 +62,11 @@ November 26, 2018
       2. Input sequence name
       3. Starting base (zero-based) of the input sequence
       4. Ending base of the input sequence
-      5. Strand (- or +) of the input sequence in the scaffold
+      5. Strand (- or +) of the input sequence in the scaffold, where '-' in the strand column indicates that the sequence is reverse complemented relative to the input assembly
       6. Starting base (zero-based) in the HiRise scaffold
       7. Ending base in the HiRise scaffold
 
-      where '-' in the strand column indicates that the sequence is reverse complemented relative to the input assembly.
-
-Note that I changed the original file names to make them more discernible for what they contain with `rename "portulaca_26Nov2018_oK3Ko" "Pamilis_Final_HiRise" *`. The files they did not explain in `manifest.txt` are
+Note that I changed the original file names to make them more discernible for what they contain with `rename "portulaca_26Nov2018_oK3Ko" "Pamilis_Final_HiRise" *`. Dovetail did not explain the following files in `manifest.txt`, but I think I figured them out:
 
 - `lib_001.sorted.md.bam`
   - Sorted `bam` file of the original reads
@@ -76,8 +75,6 @@ Note that I changed the original file names to make them more discernible for wh
 - `md5sums.txt`
   - Hash table for `lib_001.sorted.md.bam`, `lib_002.sorted.md.bam`, and `Pamilis_Final_HiRise.fasta.gz`
 
-Unfortunately, my `bam` files contain references to the original scaffold names (which I changed because they were cumbersome and upsetting `Augustus`). I'll have to either change them in the file or generate new `bam` files.
-
 ## 2. Reducing low quality and redundant information
 I've taken excerpts from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
 
@@ -85,6 +82,7 @@ I've taken excerpts from the authors of [`funannotate`](https://funannotate.read
 - `funannotate`: When working with haploid assemblies, sometimes you want to remove some repetitive contigs that are contained in other scaffolds of the assembly. If the repeats are indeed unique, then we want to keep them in the assembly.
 - `referee`: Modern genome sequencing technologies provide a succinct measure of quality at each position in every read, however all of this information is lost in the assembly process.
 - `purge_haplotigs`: Some parts of a genome may have a very high degree of heterozygosity. This causes contigs for both haplotypes of that part of the genome to be assembled as separate primary contigs, rather than as a contig and an associated haplotig. This can be an issue for downstream analysis whether you're working on the haploid or phased-diploid assembly.
+
 **Solutions**
 - `funannotate`: Use a “leave one out” method (minimap2 or mummer (nucmer)), where the the shortest contigs/scaffolds are aligned to the rest of the assembly to determine if it is repetitive.
 - `referee`: Calculate the likelihoods of base calls from a pileup file to score and correct sites in the assembly.
@@ -93,7 +91,7 @@ I've taken excerpts from the authors of [`funannotate`](https://funannotate.read
 I'm not sure how Dovetail did this during the assembly process, but the previous run-through of `MAKER` produced sensible results, so I'm not overly concerned with the downstream influence heterozygosity, especially since _P. amilis_ is highly [cleistogamous](https://en.wikipedia.org/wiki/Cleistogamy). Regardless, it would be ideal to understand the degree of heterozygosity, correct base calls, and separate haplotigs.
 
 ### 2.1 Method 1: Using `funannotate`
-In my `data` directory I ran the follow batch file. _Note that_ `funannotate-contig_cleaner.py` _had to be edited to allow multithreading_ `minimap2`_. Threads are hard coded to 12 here._
+In my `data` directory I ran the follow batch file.
 
 ```bash
 #!/bin/bash
@@ -181,9 +179,7 @@ it looks like it's properly formatted (first line doesn't start with `@HQ`), so 
 (super_funannotate) [isg4@c19n05 Referee]$ samtools mpileup -d 999999999 -f Pamilis_Final_HiRise.clean.sorted.fasta -Q 0 -s -B -o Pamilis_Final_HiRise.clean.sorted-reads-mapped.pileup Pamilis_Final_HiRise.clean.sorted-reads-mapped.bam
 ```
 
-The above commands ended up taking longer than I anticipated to run so I each as a batch file.
-
-Finally, I'll run the last step of `Referee` that calculates the reference quality scores.
+The above commands ended up taking longer than I anticipated to run so I each as a batch file. Finally, I'll run the last step of `Referee` that calculates the reference quality scores.
 
 ```bash
 #!/bin/bash
@@ -286,9 +282,7 @@ Now to run `RepeatModeler` as a batch file.
 RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
 ```
 
-This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`.
-
-**Currently having an issue with RepeatModeler**. No output is being produced so I sent the output and logs to one of the developers. There is no update to `RepeatModeler` (still v1.0.11) but the new `RepeatMasker` (v4.0.9-p2) release contains the new databases so I think I'll try to reinstall a local verion outside of the funannotate pipeline because it worked that way before. Below I'll rename the old (and, later, new) `RepeatMasker` directories to reflect their versions, download the the new `RepeatMasker`, and add the RepBase libraries. At the end I reconfigure `RepeatModeler` and update the path the `RepeatMasker`.
+This produce the expected output files (`<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`), so I sent the output and logs to one of the developers. There is no update to `RepeatModeler` (still v1.0.11) but the new `RepeatMasker` (v4.0.9-p2) release contains the new databases so I think I'll try to reinstall a local verion outside of the funannotate pipeline because it worked that way before. Below I'll rename the old (and, later, new) `RepeatMasker` directories to reflect their versions, download the the new `RepeatMasker`, and add the RepBase libraries. At the end I reconfigure `RepeatModeler` and update the path the `RepeatMasker`.
 
 ```bash
 (base) [isg4@c13n11 ~]$ cd project/apps
@@ -334,7 +328,8 @@ and submitted `RepeatModeler` as a batch file.
 
 /home/isg4/project/apps/RepeatModeler/RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
 ```
-This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`. Checking the results,
+ Checking the results,
+
 ```bash
 (super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ grep ">" consensi.fa.classified | wc
   2092   37625  240749
@@ -342,16 +337,14 @@ This should `<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.transla
   1419   25515  162009
 ```
 
-~67.8% of our repeats were not classified. In my previous run of `RepeatModeler` as part of the `MAKER` pipeline I recovered slightly more repeat families (2130) but classified the same percentage of them. Net I'll put this consensus file (`consensi.fa.classified`) into [`TEclass`](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?lang=en) to aid in repeat family classification.
+~67.8% of our repeats were not classified. In my previous run of `RepeatModeler` as part of the `MAKER` pipeline I recovered slightly more repeat families (2130) but classified the same percentage of them. Next, I'll put this consensus file (`consensi.fa.classified`) into [TEclass](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?lang=en) to aid in repeat family classification.
 
 - `ID`: <blank>
 - `Title`: RM_7749.ThuMay160205052019
 - `File`: consensi.fa.classified
 - `Text`: <blank>
 
-Resulting `ID` is [TEclass 155809850939466](http://www.compgen.uni-muenster.de/tools/
-teclass/generate/index.pl?id=155809850939466&lang=en), and stats are below.
-
+Resulting `ID` is [TEclass 155809850939466](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?id=155809850939466&lang=en), and stats are below.
 
 Total | 2089
 --|--  
@@ -361,7 +354,7 @@ LINEs | 288
 SINEs | 71
 Unclear |  452
 
-I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opened it in a text editor so that I could change the format of the sequence names to match `RepeatModeler` (see [2.2](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#22-classify-unknown-tes-with-teclass) for more). Then I pushed it back to the cluster, and renamed it.
+I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opened it in a text editor so that I could change the format of the sequence names to match `RepeatModeler` (see [Genome annotation with MAKER2 2.2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#22-classify-unknown-tes-with-teclass) for more). Then I pushed it back to the cluster, and renamed it.
 
 ```bash
 # LOCAL MACHINE
@@ -371,7 +364,7 @@ I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opene
 ```
 
 ### 3.2 Repeat masking
-As [before](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#23-mask-repeats-with-repeatmasker), I'll first mask repeats using the custom library I made above and then use the Viridiplantae repeat library. I'll make a new directory for each analysis and run `RepeatMasker` in batch files.
+As [before](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#23-mask-repeats-with-repeatmasker), I'll first mask repeats using the custom library I made above and then use the Viridiplantae repeat library. I'll make a new directory for each analysis and run `RepeatMasker` in batch files.
 
 ```bash
 (super_funannotate) [isg4@c19n05 MASK]$ mkdir Pamilis_MASK
@@ -517,8 +510,8 @@ Low complexity:        115         6305 bp    0.00 %
 ==================================================
 ```
 
-### 3.2 Repeat processing
-See [previous analysis](https://github.com/isgilman/finalproject/wiki/Step-by-step-genome-annotation-of-Portulaca-amilis#233-processing-repeats-for-maker-input) on processing and parsing repeats for more information. In brief, we need to do a little tidying up of our repeats, because some of them may be fragmented, and then merge/update classifications. After that's done we can parse the repeats to build a repeat landscape.
+### 3.3 Repeat processing
+See [previous analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#233-processing-repeats-for-maker-input) on processing and parsing repeats for more information. In brief, we need to do a little tidying up of our repeats, because some of them may be fragmented, and then merge/update classifications. After that's done we can parse the repeats to build a repeat landscape.
 
 ```bash
 (super_funannotate) [isg4@c13n10 MASK]$ mkdir Final_MASK
@@ -626,6 +619,10 @@ perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean
 perl ~/project/apps/Parsing-RepeatMasker-Outputs/parseRM.pl -i Pamilis_FHR.clean.sort.FINALmask.align --land 50,1 -v
 ```
 
+I created some code to create repeat landscapes that is available in the [Genome statistics notebook](https://github.com/isgilman/finalproject/blob/master/Notebooks/Genome_statistics.ipynb). Here's the _Portulaca amilis_ repeat landscape.
+
+<img src="https://github.com/isgilman/finalproject/blob/master/Figures/P_amilis.repeatlandscape.png" align="middle" width="750"/>
+
 ## 4. Extracting high quality gene models
 The purpose of most genome annotation projects is ultimately, on some level, to produce a functional genome annotation; that is, to identify and name homologous genomic features. In particular, gene models are often what we are most interested in. Therefore, choosing which evidence to provide to the annotation pipeline is one of the most important decisions a user makes. At a minimum, a researcher should have a transcriptome from the same organism, but the addition of ESTs and protein models will greatly improve final gene models. Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use these data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
 
@@ -643,9 +640,8 @@ A few notes are needed to fully explain this figure out of context. See also Box
 
 The authors of `funannotate` suggest **avoiding proteins from closely related organisms**, see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate), because they will more often then not hurt your predictions.
 
-I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command.
+I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command. First I'll create a new directory called `PASA` and then use the cleaning script provided.
 
-First I'll create a new directory called `PASA` and then use the cleaning script provided.
 ```bash
 (super_funannotate) [isg4@c14n06 Pamilis_funannotate]$ mkdir TRAIN
 (super_funannotate) [isg4@c14n06 Pamilis_funannotate]$ cd TRAIN/
@@ -690,7 +686,7 @@ For some reason, although I had a `transdecoder` directory installed in `$PASAHO
 (super_funannotate) [isg4@c14n03 transdecoder]$ ln -s ~/project/apps/TransDecoder/ $PASAHOME/pasa-plugins/transdecoder
 ```
 
-Then I ran tried running `train` again step in a batch file
+Then I ran tried running `train` again step in an interactive session
 
 ```bash
 (super_funannotate) [isg4@c14n03 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALmask.fasta --out ./PASA --left /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_1.overep_filtered.fq --right /home/isg4/scratch60/P_amilis_genome/Transcriptomics/ERR2040261_2.overep_filtered.fq --trinity ~/scratch60/P_amilis_genome/Transcriptomics/Trinity-guided/trinity_out_dir/Trinity-GG.fasta --species "Portulaca amilis" --cpus 20 --memory 50G --no_trimmomatic
@@ -702,12 +698,28 @@ but in the logfile I noticed that I didn't recover any gene models
 [06/18/19 16:38:38]: Wrote 0 PASA gene models
 ```
 
-which is is related to hardmasking the genome.
+which I traced back to to hardmasking the genome.
 
 ```bash
 Error, feature_seq: XXXXXXXXXXXXCACTCAGTATGAGTACTACAA contains non-GATC chars... skipping
 ```
-So I ended up [going back]() to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks.
+So I ended up [going back](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#32-repeat-masking) to `RepeatMasker` and rerunning it (along with `ProcessRepeats`) with the flag `-x`, which hardmasks the genome, changed to `-xsmall`, which softmasks. Finally, the `train` command above ran to completion without any errors in a batch file.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=TRAIN
+#SBATCH --time=24:00:00
+#SBATCH -c 20
+#SBATCH -p general
+#SBATCH --mem=64G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=train-%j.out
+#SBATCH --error=train-%j.err
+#SBATCH --ntasks-per-node=1
+
+funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --left ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R1_.fastq --right ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 50G
+```
 
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
@@ -846,18 +858,17 @@ All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES
 I'm going to track the BUSCO counts throughout the annotate process for each analysis. Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ mkdir predict_misc/run_busco
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ cd predict_misc/run_busco
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 run_busco]$ python /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+(super_funannotate) [isg4@c16n02 GeneMarkES]$ cd predict_misc/
+(super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
 --|---|---|---|---|---|---
-Complete (C) | 1291  |   |   |   |   |    
-Complete single copy (S)  | 1228 |   |   |   |   |    
-Complete duplicated (D) | 63 |   |   |   |   |    
-Fragmented (F)  | 29  |   |   |   |   |    
-Missing (M)  | 120  |   |   |   |   |    
+Complete (C) | 1291  | 1229  |   |   |   |    
+Complete single copy (S)  | 1228 | 1148  |   |   |   |    
+Complete duplicated (D) | 63 | 81  |   |   |   |    
+Fragmented (F)  | 29  | 90  |   |   |   |    
+Missing (M)  | 120  | 1440  |   |   |   |    
 
 ### 5.3 Updating gene models
 After removing the problematic models I updated the models using our RNAseq data,
@@ -886,9 +897,8 @@ and repeated the `update` step for the three other directories.
 Repeating the BUSCO analysis from above but with the results from `update`
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ mkdir update_misc/run_busco
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 GeneMarkES]$ cd update_misc/run_busco
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n02 run_busco]$ python /gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+(super_funannotate) [isg4@c16n02 GeneMarkES]$ cd update_misc/
+(super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
@@ -971,7 +981,7 @@ It's a good idea to run the `md5sum` check on files this large, as noted in the 
 After install InterProScan and Panther, I realized that I'm using in an incompatible Java version from `funannotate`.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n03 interproscan-5.35-74.0]$ ./interproscan.sh
+(super_funannotate) [isg4@c16n03 interproscan-5.35-74.0]$ ./interproscan.sh
 Java version 1.8 is required to run InterProScan.
 Detected version 11.0
 Please install the correct version.
@@ -980,10 +990,10 @@ Please install the correct version.
 I'll need to create a new `conda` environment to run these programs.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c16n03 interproscan-5.35-74.0]$ conda activate base
+(super_funannotate) [isg4@c16n03 interproscan-5.35-74.0]$ conda activate base
 (base) [isg4@c16n03 interproscan-5.35-74.0]$ conda create --name interproscan python=3 numpy pandas scipy matplotlib seaborn natsort scikit-learn psutil biopython requests
 (base) [isg4@c16n03 interproscan-5.35-74.0]$ conda activate interproscan
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ conda install -c bioconda java-jdk
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ conda install -c bioconda java-jdk
 ```
 
 Now running `./interproscan.sh` from my InterProScan directory gives the help menu as expected. I'll add [Phobius](http://phobius.sbc.su.se/instructions.html). After locally downloading Phobius, I sent it to the appropriate directory within InterProScan, then extract it and move the resulting directory (which extracts to `tmp/tmpiymRSP/phobius/` for some strange reason) to where InterProScan can recognize it.
@@ -992,20 +1002,20 @@ Now running `./interproscan.sh` from my InterProScan directory gives the help me
 # On my Mac
 ➜  ~ $ rsync -av ~/Downloads/phobius101_linux.tar.gz isg4@farnam.hpc.yale.edu:/home/isg4/project/apps/interproscan/interproscan-5.35-74.0/bin
 # On Yale HPC farnam
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 signalp]$ cd ..
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 bin]$ tar -xzvf phobius101_linux.tar.gz
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 bin]$ cp tmp/tmpiymRSP/phobius/* phobius/1.01/
+(interproscan) [isg4@c16n03 signalp]$ cd ..
+(interproscan) [isg4@c16n03 bin]$ tar -xzvf phobius101_linux.tar.gz
+(interproscan) [isg4@c16n03 bin]$ cp tmp/tmpiymRSP/phobius/* phobius/1.01/
 ```
 
 And I'll create symlinks to eukaryotic [SignalP 4](http://www.cbs.dtu.dk/services/SignalP-4.0/background/) and [TMHMM](http://www.cbs.dtu.dk/services/TMHMM/), which I've previsouly installed.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 bin]$ cd signalp
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 signalp]$ rm -r 4.1/
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 signalp]$ ln -s ~/project/apps/signalp-4.1/ 4.1
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 signalp]$ cd ../../
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ln -s ~/project/apps/tmhmm-2.0c/bin/decodeanhmm.Linux_x86_64 bin/tmhmm/2.0c/decodeanhmm
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ln -s ~/project/apps/tmhmm-2.0c/lib/TMHMM2.0.model data/tmhmm/2.0c/TMHMM2.0c.model
+(interproscan) [isg4@c16n03 bin]$ cd signalp
+(interproscan) [isg4@c16n03 signalp]$ rm -r 4.1/
+(interproscan) [isg4@c16n03 signalp]$ ln -s ~/project/apps/signalp-4.1/ 4.1
+(interproscan) [isg4@c16n03 signalp]$ cd ../../
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ln -s ~/project/apps/tmhmm-2.0c/bin/decodeanhmm.Linux_x86_64 bin/tmhmm/2.0c/decodeanhmm
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ln -s ~/project/apps/tmhmm-2.0c/lib/TMHMM2.0.model data/tmhmm/2.0c/TMHMM2.0c.model
 ```
 
 If you're installing SignalP for the first time, remember to edit line 13 in `signalp` so that it reflects your path to SignalP; for me this became
@@ -1017,7 +1027,7 @@ If you're installing SignalP for the first time, remember to edit line 13 in `si
 Running `./interproscan.sh` from my InterProScan directory now shows that I have all available analyses, but I'll run the test datasets to verify that it's working.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ./interproscan.sh -i test_proteins.fasta -f tsv -dp
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ ./interproscan.sh -i test_proteins.fasta -f tsv -dp
 ```
 
 I added the `-dp` flag to disable precalculated lookup because the server is temporarily down (as of 3 July 2019 10:26AM) and I have not preconfigured a local server.
@@ -1026,10 +1036,10 @@ I added the `-dp` flag to disable precalculated lookup because the server is tem
 I'll create an annotation directory with a similar structure to the training/predicting directory.
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ cd ~/scratch60/Pamilis_FUNannotate/
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ mkdir ANNOTATE
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ cd ANNOTATE/
-(/gpfs/ysm/project/isg4/conda_envs/interproscan) [isg4@c15n11 ANNOTATE]$ mkdir -p GeneMarkES/InterProScan GeneMarkET/InterProScan GeneMarkES_updated_weights/InterProScan GeneMarkET_updated_weights/InterProScan GeneMarkES_updated_weights_repeats2evm/InterProScan
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ cd ~/scratch60/Pamilis_FUNannotate/
+(interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ mkdir ANNOTATE
+(interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ cd ANNOTATE/
+(interproscan) [isg4@c15n11 ANNOTATE]$ mkdir -p GeneMarkES/InterProScan GeneMarkET/InterProScan GeneMarkES_updated_weights/InterProScan GeneMarkET_updated_weights/InterProScan GeneMarkES_updated_weights_repeats2evm/InterProScan
 ```
 
 InterProScan doesn't currently support parallelization on with the SLURM scheduler, so many people split up their protein files into batches of 1,000 or so proteins per file using `split`. However, mine are interleaved and would require a little wrangling to divide them into even batches and combine the results, so I'll do the lazy thing and do a test run of InterProScan on my entire file in a batch file to gauge if it prohibitively slow.
@@ -1058,7 +1068,7 @@ InterProScan too about a day to run, which isn't horrible, so I queued up four m
 First set up the output directories,
 
 ```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c15n11 ANNOTATE]$ mkdir GeneMarkES/eggNOG GeneMarkET/eggNOG GeneMarkES_updated_weights/eggNOG GeneMarkET_updated_weights/eggNOG GeneMarkES_updated_weights_repeats2evm/eggNOG
+(super_funannotate) [isg4@c15n11 ANNOTATE]$ mkdir GeneMarkES/eggNOG GeneMarkET/eggNOG GeneMarkES_updated_weights/eggNOG GeneMarkET_updated_weights/eggNOG GeneMarkES_updated_weights_repeats2evm/eggNOG
 ```
 then run a similar batch file to InterProScan.
 
@@ -1680,7 +1690,10 @@ xz                        5.2.4             h14c3975_1001    conda-forge
 zlib                      1.2.11            h14c3975_1004    conda-forge
 ```
 
-#### A2.3 `funannotate` dependencies and environment
+#### A2.3 `conda` environment `purge_haplotigs`
+
+
+#### A2.4 `funannotate` dependencies and environment
 ```bash
 -------------------------------------------------------
 Checking dependencies for funannotate v1.6.0-dfd805f
@@ -1768,12 +1781,12 @@ All 32 external dependencies are installed
 
 Checking Environmental Variables...
 $FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database
-$PASAHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/PASApipeline
-$TRINITYHOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/opt/trinity-2.5.1
-$EVM_HOME=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/evidencemodeler
-$AUGUSTUS_CONFIG_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/config/
-$GENEMARK_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/funannotate_deps/gmes_petap
-$BAMTOOLS_PATH=/gpfs/ysm/project/isg4/conda_envs/super_funannotate/bin
+$PASAHOME=super_funannotate/funannotate_deps/PASApipeline
+$TRINITYHOME=super_funannotate/opt/trinity-2.5.1
+$EVM_HOME=super_funannotate/funannotate_deps/evidencemodeler
+$AUGUSTUS_CONFIG_PATH=super_funannotate/config/
+$GENEMARK_PATH=super_funannotate/funannotate_deps/gmes_petap
+$BAMTOOLS_PATH=super_funannotate/bin
 All 7 environmental variables are set
 -------------------------------------------------------
 ```
