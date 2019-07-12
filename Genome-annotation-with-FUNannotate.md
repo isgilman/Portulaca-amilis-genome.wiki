@@ -639,7 +639,6 @@ A few notes are needed to fully explain this figure out of context. See also Box
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Obbard_etal_2012_Table3.png" align="middle" width="750"/>
 
 
-
 The authors of `funannotate` suggest **avoiding proteins from closely related organisms**, see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate), because they will more often then not hurt your predictions, as can be seen by the drop off in accuracy when using more distantly related _Drosophila_ species, above.
 
 I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command. First I'll create a new directory called `PASA` and then use the cleaning script provided.
@@ -722,6 +721,24 @@ So I ended up [going back](https://github.com/isgilman/finalproject/wiki/Genome-
 
 funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --left ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R1_.fastq --right ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 50G
 ```
+
+#### BUSCOS
+I'm going to track the BUSCO counts throughout the annotation process using the resulting proteins for each step of the analysis.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 TRAIN]$ cd training/pasa
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+```
+
+BUSCO (1440 total)  |  count
+--|---
+Complete (C) |  773  
+Complete single copy (S)  |  643
+Complete duplicated (D) |  130
+Fragmented (F)  |  192
+Missing (M)  |  475
+
+So it looks like the translated assemblies from PASA are missing a lot of what the genome contains.
 
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
@@ -857,7 +874,7 @@ and ran `funannotate fix`
 All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES_updated_weights`, `GeneMarkET_updated_weights`, and `GeneMarkES_updated_weights_repeats2evm`. The outputs of `predict` are two directories: `predict_results` and `predict_misc`. The results directory contains all of the primary results that will be carried forward in the annotation pipeline and the misc directory contains intermediate files from the software that was run during the `predict` step.
 
 #### BUSCOS
-I'm going to track the BUSCO counts throughout the annotate process for each analysis. Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
+Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
 
 ```bash
 (super_funannotate) [isg4@c16n02 GeneMarkES]$ cd predict_misc/
@@ -899,8 +916,20 @@ and repeated the `update` step for the three other directories.
 Repeating the BUSCO analysis from above but with the results from `update`
 
 ```bash
-(super_funannotate) [isg4@c16n02 GeneMarkES]$ cd update_misc/
-(super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+
+cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkET/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+
+cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES_updated_weights/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+
+cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkET_updated_weights/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+
+cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES_updated_weights_repeats2evm/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
@@ -1131,11 +1160,11 @@ After `annotate` finished there is a BUSCO (protein) summary in `annotate_misc/r
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
 --|---|---|---|---|---|---
-Complete (C) | 1291  | 1229  |   | 1232  | 1228  |  1224  
-Complete single copy (S)  | 1228 | 1148  |   | 1135  | 1134  |  1130  
-Complete duplicated (D) | 63 | 81  |   | 97  | 94  |  94  
-Fragmented (F)  | 29  | 90  |   | 90  | 90  |  94  
-Missing (M)  | 120  | 121  |   | 118  | 122  |  122  
+Complete (C) | 1291  | 1229  | 1235  | 1232  | 1228  |  1224  
+Complete single copy (S)  | 1228 | 1148  | 1140  | 1135  | 1134  |  1130  
+Complete duplicated (D) | 63 | 81  |  95 | 97  | 94  |  94  
+Fragmented (F)  | 29  | 90  |  91 | 90  | 90  |  94  
+Missing (M)  | 120  | 121  | 114  | 118  | 122  |  122  
 
 
 ## To do list
