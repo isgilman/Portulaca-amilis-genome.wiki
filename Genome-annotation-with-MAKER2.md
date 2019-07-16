@@ -1390,7 +1390,7 @@ As noted in Daren Card's _Boa_ walk though, MAKER2 should ideally be run multipl
 
 ## Appendix
 ### A1: References
-For pieces of software link multiple underlying analyses I'll only provide references to those pieces of software that I used, installed, and/or mentioned directly.
+For pieces of software that link multiple underlying analyses I'll only provide references to those pieces of software that I used, installed, and/or mentioned directly.
 
 - Abrusán G., Grundmann N., DeMester L., Makalowski W. 2009. TEclass--a tool for automated classification of unknown eukaryotic transposable elements. _Bioinformatics_. 25:1329–1330. **| TEclass**
 - Andrews S. (2010). FastQC: a quality control tool for high throughput sequence data. <http://www.bioinformatics.babraham.ac.uk/projects/fastqc> **| FastQC**
