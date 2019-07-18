@@ -913,24 +913,14 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 and repeated the `update` step for the three other directories.
 
 #### BUSCOS
-Repeating the BUSCO analysis from above but with the results from `update`
+Repeating the BUSCO analysis from above but with the results from `update`,
 
 ```bash
 cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results
 python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
-
-cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkET/update_results
-python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
-
-cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES_updated_weights/update_results
-python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
-
-cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkET_updated_weights/update_results
-python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
-
-cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES_updated_weights_repeats2evm/update_results
-python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
+
+which was done for every `predict` directory.
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
 --|---|---|---|---|---|---
@@ -963,17 +953,17 @@ Needed repair/drop  |  3  |  2  |  4  |  4   |  4  |  4
 **Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**  |  **45,765**
 _Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_  |  _44,638_
 _Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_  |  _1,127_
-**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  
-New gene models  |  0  |  63  |  71  |  69  |  171  |  
-No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  
-Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  
-Exons changed  |  0  |  28  | 22  |  23  |  27  |  
-Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  
-Dropped models  |  0  |  0  |  0  |  0  |  0  |  
-CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  
-mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  
+**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  **45,381**
+New gene models  |  0  |  63  |  71  |  69  |  171  |  77
+No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  33,949
+Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  11,782
+Exons changed  |  0  |  28  | 22  |  23  |  27  |  22
+Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  1
+Dropped models  |  0  |  0  |  0  |  0  |  0  |  0
+CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  0.002
+mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  0.033
 
-I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
+Note that after running `update` with the ES + weights 2 settings I had to drop 2 more models. This resulted in 45,059 protein coding and 1,125 tRNA genes. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
 ## 6. Functional annotation
 The last step in genome annotation is just that, _annotation_. `funannotate` will find Pfam domains, CAZYmes, secreted proteins, proteases (MEROPS), and BUSCO groups by default, but additional databases will increase and bolster functional annotations. Specifically, [InterProScan](https://www.ebi.ac.uk/interpro/) and [eggNOG](http://eggnogdb.embl.de/#/app/home) data can be passed to `funannotate`, but are best run outside of the `funannotate` pipeline.
@@ -1093,7 +1083,7 @@ conda activate interproscan
 ~/project/apps/interproscan/interproscan-5.35-74.0/interproscan.sh -i ../TRAIN/GeneMarkES/update_results/Portulaca_amilis.proteins.fa -d GeneMarkES/InterProScan --tempdir GeneMarkES/InterProScan/tmp/ -dp -f XML -goterms -dra
 ```
 
-InterProScan too about a day to run, which isn't horrible, so I queued up four more jobs just as the one above for the remaining analyses. The main output from this is `Portulaca_amilis.proteins.fa.xml`, which contains our annotations. The `tmp` directories created should be empty if everything ran to completion.
+InterProScan took about a day to run, which isn't horrible, so I queued up four more jobs just as the one above for the remaining analyses. The main output from this is `Portulaca_amilis.proteins.fa.xml`, which contains our annotations. The `tmp` directories created should be empty if everything ran to completion.
 
 ### 6.3 Annotation with eggNOG
 First set up the output directories,

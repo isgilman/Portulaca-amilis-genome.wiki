@@ -1,5 +1,5 @@
 ## 1. Selecting an annotation
-Looking at the final number of gene models and BUSCO results show that the different annotations produced similar results, so which should we use going forward? I'll use the `funannotate compare` feature to do deeper and more expansive comparisons of a few of the annotations.
+After producing multiple [annotations with funannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate), we'll have to move forward using just one set of annotations. The final number of gene models and BUSCO results show that the different annotations produced similar results, which makes selecting one in particular difficult, but also mean that there are only minor difference between them. I'll use the `funannotate compare` feature to do deeper and more expansive comparisons of a few of the annotations.
 
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 Pamilis_FUNannotate]$ mkdir COMPARE
@@ -28,3 +28,24 @@ I downloaded **version 5** from [here](http://www.bioinf.uni-leipzig.de/Software
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 proteinortho_v5.16b]$ export PATH=$PATH:$PWD
 ```
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n10 COMPARE]$ funannotate compare -i ../TRAIN/GeneMarkES/annotate_results/ ../TRAIN/GeneMarkES_updated_weights_repeats2evm/ --cpus 20 --run_dnds full --ml_method iqtree -o foo
+
+## 2. Comparing to the pineapple (_Ananas comosus_)
+Download data from [Phytozome](https://phytozome.jgi.doe.gov/pz/portal.html#) for _A. comosus_ v3. Because JGI hosts the data, which is publicly available after you've created an account, I won't host the data on GitHub. I do have a modified, MarkDown version of the README that describes the files, naming conventions, etc. that can be found [here](https://github.com/isgilman/finalproject/blob/master/Data/Ananas_comosus_v3/Acomosus_321_v3.readme.md).
+
+```bash
+# On my local machine
+➜  ~ $ rsync -av ~/Downloads/Acomosus isg4@farnam.hpc.yale.edu:/home/isg4/scratch60/Pamilis_FUNannotate/data/Acomosus
+# back on HPC
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@farnam1 ~]$ cd scratch60/Pamilis_FUNannotate/data/Acomosus/v3/
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@farnam1 v3]$ gunzip annotation/*.gz
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@farnam1 v3]$ gunzip assembly/*gz
+```
+
+## 3. PEPC
+- Build gene tree
+  - Protein sequences
+  - Could try entire intron + exon region
+- Look for differences in domain structure
+  - Pfam gets domain scan
+  - Pannzer
+-
