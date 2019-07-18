@@ -40,3 +40,4 @@
 
 ### [Comparative genomics](https://github.com/isgilman/finalproject/wiki/Comparative-genomics)
 
+### [Genome visualization](https://github.com/isgilman/finalproject/wiki/Genome-visualization)
