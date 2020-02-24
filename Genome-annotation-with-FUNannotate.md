@@ -1,4 +1,4 @@
-## 0. Installation
+physiologically## 0. Installation
 
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
@@ -74,6 +74,35 @@ Note that I changed the original file names to make them more discernible for wh
   - Sorted `bam` file of the HiRise reads
 - `md5sums.txt`
   - Hash table for `lib_001.sorted.md.bam`, `lib_002.sorted.md.bam`, and `Pamilis_Final_HiRise.fasta.gz`
+
+
+### \*_Update 20 February 2020_
+Since the original annotation using the 1KP transcriptomes, I have generated dozens of new _P. amilis_  transcriptomes for a differential expression experiment and had time to adjust a number of the `funannoate` parameters to see their effects on the final annotation. I'm going to do a final annotation using the new transcriptomes that encompass a suite of physiologically states that should provide evidence for many more genome models, and, furthermore, are from _P. amilis_ lines directly from the individual who's genome we had sequences.
+
+**Experiment and data**
+_P. amilis_ transcriptomes from a differential expression experiment that induced facultative CAM photosynthesis. These plants were grown in a growth chamber with 14 hour days and a maximum PAR of ~385 $mol/(m^{2}\cdot s)$. Temperature and lighting were as follows:
+
+- 00:00 lights off, 22.0°
+- 06:00 lights on, 25°C
+- 20:00 lights off, 22.0°
+
+Plants were allowed to grow for 4-6 weeks until they had begun to flower, fruit, and had developed sufficient branching and leaves for repeated sampling. At which point RNA was sampled from six replicates at the following time points:
+
+- 10:00, a few hours into the light period plants are rapidly photosynthesizing; CAM plants are decarboxylating over-night malate stores
+- 16:00, in the late afternoon photosynthetic rates tend to slow, especially in CAM plants that have used much of their stored malate
+- 22:00, a few hours into the dark period photosynthesis has halted and CAM plants ramp up malate production
+- 04:00, malate production is showing in CAM plants
+
+water was then withheld for ~10 days and induction of CAM was monitored in a sample of designated indicator plants that were subject to repeated tests of nocturnal acid accumulation. After significant changes in nocturnal acid accumulation were found in the indicator samples, all test plants were considered as undergoing CAM and again sampled at the above time points. This resulted in 4 time points x 6 replicates x 2 conditions (well-water vs. drought) = 48 samples. We also include two populations of _P. oleracea_ in this experiment, but those data won't be considered here. Library preparation and sequencing was done at the [Yale Center for Genome Analysis (YCGA)](https://medicine.yale.edu/keck/ycga/). Our libraries were done with poly-A tailing and sequenced on an Illumina HiSeq (100bp PE) in pools such are each sample received ~25M reads.
+
+For annotation purposes, we're only concerned with capturing _diversity_ of transcripts to provide evidence to gene models. To this end, I'll concatenate all of the `fastq.gz` files and use those for annotation. Note that there will be overlap between this part of the wiki and the [differential expression analysis]().
+
+```bash
+(base) [isg4@c19n09 scratch60]$ conda activate super_funannotate
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 scratch60]$ cd drought-diff-exp/data
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 data]$ cat ./*/*R1_001*.fastq.gz > P-amilis_concatenated_R1_001.fastq.gz
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 data]$ cat ./*/*R2_001*.fastq.gz > P-amilis_concatenated_R2_001.fastq.gz
+```
 
 ## 2. Reducing low quality and redundant information
 I've taken excerpts from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
@@ -727,7 +756,7 @@ I'm going to track the BUSCO counts throughout the annotation process using the 
 
 ```bash
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 TRAIN]$ cd training/pasa
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 BUSCO (1440 total)  |  count
@@ -739,6 +768,49 @@ Fragmented (F)  |  192
 Missing (M)  |  475
 
 So it looks like the translated assemblies from PASA are missing a lot of what the genome contains.
+
+### \*Update 10 February 2020
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ cd /home/isg4/scratch60/Pamilis_funannotate/TRAIN
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ mkdir final-train-20Feb2020
+```
+
+In line with the above `train` scripts, I submitted the following script as a batch file on our cluster node:
+```bash
+funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./final-train-20Feb2020/ --left ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R1_001.fastq.gz --right ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R2_001.fastq.gz --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 50G
+```
+
+This is again yielded an error during read normalization that I opened as [issue #377](https://github.com/nextgenusfs/funannotate/issues/377) on GitHub. The issue traces back to an unrecognized flag (`--min_cov 5`) that funannotate is passing to Trinity's read normalization script (`insilico_read_normalization.pl`). I got around this by running normalization in a standalone script
+
+```bash
+$ /gpfs/ysm/project/isg4/conda_envs/super_funannotate/opt/trinity-2.5.1/util/insilico_read_normalization.pl --PARALLEL_STATS --JM 50G --max_cov 50 --seqType fq --output ./normalize/ --CPU 20 --pairs_together --left ./trimmomatic/trimmed_left.fastq.gz --right ./trimmomatic/trimmed_right.fastq.gz
+```
+One quick thing beore we run `train` again. I originally thought that producing these normalized reads _exactly_ where funannotate does would be the best idea because it would preserve the directory structure so that funannotate knows where to find all of the ingredients and leave output files. However, when you pass reads to funannotate it creates a symlink to the original data such that if things don't go the way you expect, or if you want to rerun analyses, the orginal files are preserved. So, when I originally placed my new `left.norm.fq` and `right.norm.fq` in `training/normalize`, it created a symlink to itself, which throws an error. So, to fix this mistake I moved the normalized reads to a new dirctory: `training/backup/`. Then I ran `train` again, but now with a slight amended set of flags that skip normalization by declaring my reads are already normalized.
+
+```bash
+funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./final-train-20Feb2020/ --left_norm ./final-train-20Feb2020/training/backup/left.norm.fq --right_norm ./final-train-20Feb2020/training/backup/right.norm.fq --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 50G
+```
+
+Taking a quick look at the mapping rates from HISAT2,
+```bash
+[02/14/20 08:28:39]: 28174951 reads; of these:
+  28174951 (100.00%) were paired; of these:
+    5030930 (17.86%) aligned concordantly 0 times
+    23015930 (81.69%) aligned concordantly exactly 1 time
+    128091 (0.45%) aligned concordantly >1 times
+    ----
+    5030930 pairs aligned concordantly 0 times; of these:
+      208918 (4.15%) aligned discordantly 1 time
+    ----
+    4822012 pairs aligned 0 times concordantly or discordantly; of these:
+      9644024 mates make up the pairs; of these:
+        6884290 (71.38%) aligned 0 times
+        2704744 (28.05%) aligned exactly 1 time
+        54990 (0.57%) aligned >1 times
+87.78% overall alignment rate
+```
+
+we end up with ~90% of reads aligning.
 
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
@@ -852,6 +924,31 @@ that puts more emphasis on `augustus`, `pasa`, and my transcript evidence. Final
 (super_funannotate) [isg4@farnam2 TRAIN]$ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff training/funannotate_train.pasa.gff3 --rna_bam training/funannotate_train.coordSorted.bam --transcript_evidence training/funannotate_train.trinity-GG.fasta --out ./GeneMarkES_updated_weights_repeats2evm --species "Portulaca amilis" --cpus 20 --genemark_mode ES --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --repeats2evm --weights augustus:3 hiq:2 genemark:1 pasa:10 codingquarry:1 snap:1 glimmerhmm:1 proteins:1 transcripts:3
 ```
 
+### \*Update 18 February 2020
+I needed to export my `FUNANNOTATE_DB` and reinstall the repeat databases before running `predict`.
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c15n02 TRAIN]$ export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c15n02 TRAIN]$ funannotate setup -i repeats
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c15n02 TRAIN]$ funannotate setup -b embryophyta
+```
+
+Then I ran the batch script above with the following command:
+```bash
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff final-train-20Feb2020/training/funannotate_train.pasa.gff3 --rna_bam final-train-20Feb2020/training/funannotate_train.coordSorted.bam --transcript_evidence final-train-20Feb2020/training/funannotate_train.trinity-GG.fasta --out ./final-train-20Feb2020/ --species "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --weights augustus:1 hiq:1 genemark:1 pasa:10 codingquarry:0 snap:1 glimmerhmm:1 proteins:1 transcripts:1
+```
+
+I altered the weights a bit to reflect what I've found in the EVM manual and what other users have tried. It seems like most users give a lot of weight (i.e. 10) to PASA models because they are direct evidence of gene models, while _ab initio_ predictors are weighted lightly (i.e. usually 1).
+
+  | Augustus  | HiQ  |  GeneMark | PASA  | CodingQuarry  | SNAP  |  GlimmerHMM | Proteins  |  Transcripts | Max intron size | Repeats
+--|---|---|---|---|---|---|---|---|---|---|--
+GeneMarkES  | 1  | 2  | 1 (ES)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded  
+GeneMarkET  | 1  | 2  | 1 (ET)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded
+GeneMarkES + weights 1  | 3  | 2  | 1 (ES)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded 
+GeneMarkET + weights 1  | 3  | 2  | 1 (ET)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded
+GeneMarkES + weights 2  | 3  | 5  | 1 (ES) | 10  | 0  |  1 |  0 |  1 | 3  | 3000  |  excluded
+GeneMarkET + weights 2 + repeats  | 3  |  5 | 1 (ET) | 10  | 0  | 1  | 0  | 1  | 3  | 10000  |  included
+Final annotation  | 1  | 1  | 1 (ET)  | 10  | 0  | 1  | 1  | 1  | 1  | 3000  |  excluded
+
 ### 5.2 Fixing/dropping gene models
 Now I'll remove the 3 gene models that were flagged for errors. In each analysis directory the list of models with errors are in `predict_results/Portulaca_amilis.models-need-fixing.txt`, which needs to be modified so that it contains only on gene model per line with no header or second column.
 
@@ -873,12 +970,34 @@ and ran `funannotate fix`
 
 All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES_updated_weights`, `GeneMarkET_updated_weights`, and `GeneMarkES_updated_weights_repeats2evm`. The outputs of `predict` are two directories: `predict_results` and `predict_misc`. The results directory contains all of the primary results that will be carried forward in the annotation pipeline and the misc directory contains intermediate files from the software that was run during the `predict` step.
 
+### \*Update 19 February 2020
+After `predict` finished I had three gene models that needed to be fixed
+```bash
+#GeneID	Error Message
+FUN_025728	Feature begins or ends in gap starting at 4468020
+FUN_025730	Feature begins or ends in gap starting at 4469294
+FUN_045878	Feature begins or ends in gap starting at 36649341
+```
+ so I'll download `Pamilis_funannotate/TRAIN/final-train-20Feb2020/predict_results/Portulaca_amilis.gff3` and take a look at these models in [mygenomebrowser](https://bbric-pipelines.toulouse.inra.fr/myGenomeBrowser?).
+
+ We can see that `FUN_025728` runs into a gap spanned with `N`s, so I'll drop this model.
+ <img src="https://github.com/isgilman/finalproject/blob/master/Figures/FUN_025728-broken.png" align="middle" width="750"/>
+
+Both `FUN_025730` and `FUN_045878`are similar, and I also dropped them.
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n06 TRAIN]$ cd final-train-20Feb2020/predict_results/
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n06 predict_results]$ printf "FUN_025728\nFUN_025730\nFUN_045878" > Portulaca_amilis.models-to-drop.txt
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n06 predict_results]$ cd ..
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n06 final-train-20Feb2020]$ funannotate fix -i ./predict_results/Portulaca_amilis.gbk -t ./predict_results/Portulaca_amilis.tbl --drop ./predict_results/Portulaca_amilis.models-to-drop.txt
+```
+
 #### BUSCOS
 Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
 
 ```bash
 (super_funannotate) [isg4@c16n02 GeneMarkES]$ cd predict_misc/
-(super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+(super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights 1 |  ET + weights 1 |  ES + weights 1 + repeats  | ES + weights 2
@@ -912,12 +1031,18 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 
 and repeated the `update` step for the three other directories.
 
+### \*Update 19 February 2020
+I updated my models after dropping three with
+```bash
+funannotate update -i final-train-20Feb2020/ --cpus 20 --left final-train-20Feb2020/training/left.fq.gz --right final-train-20Feb2020/training/right.fq.gz --trinity final-train-20Feb2020/training/funannotate_train.trinity-GG.fasta --jaccard_clip --species "Portulaca amilis" --out final-train-20Feb2020/
+```
+
 #### BUSCOS
 Repeating the BUSCO analysis from above but with the results from `update`,
 
 ```bash
-cd /home/isg4/scratch60/Pamilis_FUNannotate/TRAIN/GeneMarkES/update_results
-python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+cd /home/isg4/scratch60/Pamilis_funannotate/TRAIN/GeneMarkES/update_results
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
 which was done for every `predict` directory.
@@ -933,35 +1058,35 @@ Missing (M)  | 120  | 121  | 114  |  118  |  122  |  122
 ### 5.4 Summary of gene models
 Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relevant. Note that "HiQ" refers to high-quality Augustus models.
 
-Analysis:  |  ES  |  ET  |  ES + weights 1  |  ET + weights 1  |  ES + weights 1 + repeats  | ES + weights 2
+Analysis:  |  ES  |  ET  |  ES + weights 1  |  ET + weights 1  |  ES + weights 1 + repeats  | ES + weights 2 | ET + large intron + repeats
 --|---|--|--|--|--|--
-**Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  |  **199,464**  
-_GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_  |  _68,629_
-_HiQ_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  | _5,924_
-_pasa_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_
-_Augustus_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_
-_GlimmerHMM_  |  _82,988_  |  _83,116_  |  _83,050_  |  _83,046_  |  _82,995_  |  _0_
-_snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,835_  
-**Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**  | **49,376**
-Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  |  4,738
-_Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_  |  _4_
-_Gap spanning_  |  _238_  |  _221_  |  _628_  |  _621_  |  _597_  |  _632_
-_TEs_  |  _15,159_  |  _16,530_  |  _5,201_  |  _5,396_  |  _4,210_  |  _4,212_
-_tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  _1,369 (1,137)_  |  _1,369 (1,147)_  |  _(1,131)_
-**Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**  |  **45,769**
-Needed repair/drop  |  3  |  2  |  4  |  4   |  4  |  4
-**Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**  |  **45,765**
-_Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_  |  _44,638_
-_Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_  |  _1,127_
-**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  **45,381**
-New gene models  |  0  |  63  |  71  |  69  |  171  |  77
-No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  33,949
-Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  11,782
-Exons changed  |  0  |  28  | 22  |  23  |  27  |  22
-Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  1
-Dropped models  |  0  |  0  |  0  |  0  |  0  |  0
-CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  0.002
-mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  0.033
+**Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  |  **199,464**  |  **?**
+_GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_  |  _68,629_  | _71,132_
+_HiQ_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  | _5,924_  | _6,340_
+_pasa_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _16,769_
+_Augustus_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _?_
+_GlimmerHMM_  |  _82,988_  |  _83,116_  |  _83,050_  |  _83,046_  |  _82,995_  |  _0_  |  _0_
+_snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,835_  |  _59,681_
+**Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**  | **49,376**  |  **48,341**
+Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  |  4,738  |  4,556  
+_Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_  |  _4_  |  _3_
+_Gap spanning_  |  _238_  |  _221_  |  _628_  |  _621_  |  _597_  |  _632_  |  _579_
+_TEs_  |  _15,159_  |  _16,530_  |  _5,201_  |  _5,396_  |  _4,210_  |  _4,212_  |  _4,059  
+_tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  _1,369 (1,137)_  |  _1,369 (1,147)_  |  _(1,131)_  |  _1,369 (1,138)_
+**Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**  |  **45,769**  |  **43,785**
+Needed repair/drop  |  3  |  2  |  4  |  4   |  4  |  4  |  3
+**Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**  |  **45,765**  | **44,920**
+_Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_  |  _44,638_  |  _43,785_
+_Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_  |  _1,127_  |  _1,135_
+**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  **45,381**  |  **45,149**
+New gene models  |  0  |  63  |  71  |  69  |  171  |  77  |  347
+No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  33,949  |  33,232
+Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  11,782  |  11,543
+Exons changed  |  0  |  28  | 22  |  23  |  27  |  22  |  27
+Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  1  |  0
+Dropped models  |  0  |  0  |  0  |  0  |  0  |  0  |  0
+CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  0.002  |  0.004
+mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  0.033  |  0.037
 
 Note that after running `update` with the ES + weights 2 settings I had to drop 2 more models. This resulted in 45,059 protein coding and 1,125 tRNA genes. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
@@ -1057,9 +1182,9 @@ I added the `-dp` flag to disable precalculated lookup because the server is tem
 I'll create an annotation directory with a similar structure to the training/predicting directory.
 
 ```bash
-(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ cd ~/scratch60/Pamilis_FUNannotate/
-(interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ mkdir ANNOTATE
-(interproscan) [isg4@c16n03 Pamilis_FUNannotate]$ cd ANNOTATE/
+(interproscan) [isg4@c16n03 interproscan-5.35-74.0]$ cd ~/scratch60/Pamilis_funannotate/
+(interproscan) [isg4@c16n03 Pamilis_funannotate]$ mkdir ANNOTATE
+(interproscan) [isg4@c16n03 Pamilis_funannotate]$ cd ANNOTATE/
 (interproscan) [isg4@c15n11 ANNOTATE]$ mkdir -p GeneMarkES/InterProScan GeneMarkET/InterProScan GeneMarkES_updated_weights/InterProScan GeneMarkET_updated_weights/InterProScan GeneMarkES_updated_weights_repeats2evm/InterProScan
 ```
 
@@ -1142,7 +1267,7 @@ The behavior of this command is a little funny with respect to the directory hie
 #SBATCH --error=annotate-%j.err
 #SBATCH --ntasks-per-node=1
 
-export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database
+export FUNANNOTATE_DB=/gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database
 
 funannotate annotate -i ./ --eggnog ../../ANNOTATE/GeneMarkES_updated_weights/eggNOG/emapper.annotations --iprscan ../../ANNOTATE/GeneMarkES_updated_weights/InterProScan/Portulaca_amilis.proteins.fa.xml --busco_db embryophyta --cpus 20
 ```
@@ -1406,7 +1531,7 @@ perl-encode-locale        1.05                    pl526_6    bioconda
 perl-error                0.17027                 pl526_1    bioconda
 perl-eval-closure         0.14            pl526h6bb024c_4    bioconda
 perl-exception-class      1.44                    pl526_0    bioconda
-perl-exporter             5.72                    pl526_1    bioconda
+perl-qer             5.72                    pl526_1    bioconda
 perl-exporter-tiny        1.002001                pl526_0    bioconda
 perl-extutils-cbuilder    0.280230                pl526_1    bioconda
 perl-extutils-makemaker   7.36                    pl526_1    bioconda
