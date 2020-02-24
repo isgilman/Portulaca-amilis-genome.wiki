@@ -939,7 +939,7 @@ funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftm
 
 I altered the weights a bit to reflect what I've found in the EVM manual and what other users have tried. It seems like most users give a lot of weight (i.e. 10) to PASA models because they are direct evidence of gene models, while _ab initio_ predictors are weighted lightly (i.e. usually 1).
 
-  | Augustus  | HiQ  |  GeneMark | PASA  | CodingQuarry  | SNAP  |  GlimmerHMM | Proteins  |  Transcripts | Max intron size | Repeats
+Analysis name  | Augustus  | HiQ  |  GeneMark | PASA  | CodingQuarry  | SNAP  |  GlimmerHMM | Proteins  |  Transcripts | Max intron size | Repeats
 --|---|---|---|---|---|---|---|---|---|---|--
 GeneMarkES  | 1  | 2  | 1 (ES)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded  
 GeneMarkET  | 1  | 2  | 1 (ET)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded
