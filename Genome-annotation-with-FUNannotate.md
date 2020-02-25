@@ -1,4 +1,4 @@
-physiologically## 0. Installation
+## 0. Installation
 
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
@@ -750,7 +750,6 @@ So I ended up [going back](https://github.com/isgilman/finalproject/wiki/Genome-
 
 funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --left ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R1_.fastq --right ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 50G
 ```
-
 #### BUSCOS
 I'm going to track the BUSCO counts throughout the annotation process using the resulting proteins for each step of the analysis.
 
@@ -758,16 +757,6 @@ I'm going to track the BUSCO counts throughout the annotation process using the 
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 TRAIN]$ cd training/pasa
 (/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
-
-BUSCO (1440 total)  |  count
---|---
-Complete (C) |  773  
-Complete single copy (S)  |  643
-Complete duplicated (D) |  130
-Fragmented (F)  |  192
-Missing (M)  |  475
-
-So it looks like the translated assemblies from PASA are missing a lot of what the genome contains.
 
 ### \*Update 10 February 2020
 ```bash
@@ -810,7 +799,22 @@ Taking a quick look at the mapping rates from HISAT2,
 87.78% overall alignment rate
 ```
 
-we end up with ~90% of reads aligning.
+we end up with ~90% of reads aligning. We can also compare the BUSCOs of the 1KP transcriptome to the combined experimental transcriptomes.
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c14n02 TRAIN]$ cd final-train-20Feb2020/training/pasa
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c14n02 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+```
+
+BUSCO (1440 total)  |  1KP transcriptome  |  Experimental transcriptomes
+--|---|--
+Complete (C) |  773  |  1311
+Complete single copy (S)  |  643 |  621
+Complete duplicated (D) |  130  |  690
+Fragmented (F)  |  192  |  42
+Missing (M)  |  475  |  87
+
+So it looks like the 1KP library is missing a lot of what the genome contains.
 
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
@@ -943,7 +947,7 @@ Analysis name  | Augustus  | HiQ  |  GeneMark | PASA  | CodingQuarry  | SNAP  | 
 --|---|---|---|---|---|---|---|---|---|---|--
 GeneMarkES  | 1  | 2  | 1 (ES)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded  
 GeneMarkET  | 1  | 2  | 1 (ET)  | 6  | 2  | 1  | 1  | 1  | 1  | 3000  |  excluded
-GeneMarkES + weights 1  | 3  | 2  | 1 (ES)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded 
+GeneMarkES + weights 1  | 3  | 2  | 1 (ES)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded
 GeneMarkET + weights 1  | 3  | 2  | 1 (ET)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded
 GeneMarkES + weights 2  | 3  | 5  | 1 (ES) | 10  | 0  |  1 |  0 |  1 | 3  | 3000  |  excluded
 GeneMarkET + weights 2 + repeats  | 3  |  5 | 1 (ET) | 10  | 0  | 1  | 0  | 1  | 3  | 10000  |  included
@@ -981,7 +985,8 @@ FUN_045878	Feature begins or ends in gap starting at 36649341
  so I'll download `Pamilis_funannotate/TRAIN/final-train-20Feb2020/predict_results/Portulaca_amilis.gff3` and take a look at these models in [mygenomebrowser](https://bbric-pipelines.toulouse.inra.fr/myGenomeBrowser?).
 
  We can see that `FUN_025728` runs into a gap spanned with `N`s, so I'll drop this model.
- <img src="https://github.com/isgilman/finalproject/blob/master/Figures/FUN_025728-broken.png" align="middle" width="750"/>
+
+ <img src="https://github.com/isgilman/finalproject/blob/master/Figures/FUN_025728-broken.png" align="middle" width="500"/>
 
 Both `FUN_025730` and `FUN_045878`are similar, and I also dropped them.
 
@@ -1000,13 +1005,13 @@ Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting pr
 (super_funannotate) [isg4@c16n02 run_busco]$ python super_funannotate/funannotate/util/funannotate-BUSCO2.py -i /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/GeneMarkES/predict_results/Portulaca_amilis.proteins.fa -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
 ```
 
-BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights 1 |  ET + weights 1 |  ES + weights 1 + repeats  | ES + weights 2
---|---|---|---|---|---|---|---
-Complete (C) | 1291  | 1229  | 1234  | 1229  | 1226  |  1215  |  
-Complete single copy (S)  | 1228 | 1148  | 1155  | 1153  | 1150  |  1140  |  
-Complete duplicated (D) | 63 | 81  | 79  | 76  | 76  |  75  |  
-Fragmented (F)  | 29  | 90  | 90  | 91  | 90  |  97  |  
-Missing (M)  | 120  | 121  | 116  | 120  | 124  |  128  |  
+BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights 1 |  ET + weights 1 |  ES + weights 1 + repeats  | ES + weights 2  |  ET + weights 2 + repeats  |  Final annotation
+--|---|---|---|---|---|---|---|---|--
+Complete (C) | 1291  | 1229  | 1234  | 1229  | 1226  |  1215  |  |  |
+Complete single copy (S)  | 1228 | 1148  | 1155  | 1153  | 1150  |  1140  |  |  |  
+Complete duplicated (D) | 63 | 81  | 79  | 76  | 76  |  75  |  |  |  
+Fragmented (F)  | 29  | 90  | 90  | 91  | 90  |  97  |  |  |  
+Missing (M)  | 120  | 121  | 116  | 120  | 124  |  128  |  |  |  
 
 ### 5.3 Updating gene models
 After removing the problematic models I updated the models using our RNAseq data,
@@ -1047,46 +1052,46 @@ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.
 
 which was done for every `predict` directory.
 
-BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights  |  ET + weights  |  ES + weights + repeats  
---|---|---|---|---|---|---
-Complete (C) | 1291  | 1229  |  1235  |  1232  | 1228  |  1224  
-Complete single copy (S)  | 1228 | 1148  | 1140  | 1135  |  1134  |  1130  
-Complete duplicated (D) | 63 | 81  | 95  |  97  |  94  |  94  
-Fragmented (F)  | 29  | 90  | 91  |  90  |  90  |  94   
-Missing (M)  | 120  | 121  | 114  |  118  |  122  |  122  
+BUSCO (1440 total)  | Raw scaffolds  | ES  | ET  | ES + weights 1 |  ET + weights 1 |  ES + weights 1 + repeats  | ES + weights 2  |  ET + weights 2 + repeats  |  Final annotation
+--|---|---|---|---|---|---|---|---|--
+Complete (C) | 1291  | 1229  |  1235  |  1232  | 1228  |   |  1224  |  
+Complete single copy (S)  | 1228 | 1148  | 1140  | 1135  |  1134  |   | 1130  |  
+Complete duplicated (D) | 63 | 81  | 95  |  97  |  94  |  |  94  |  
+Fragmented (F)  | 29  | 90  | 91  |  90  |  90  |  |  94  |  
+Missing (M)  | 120  | 121  | 114  |  118  |  122  |  |  122  |   
 
 ### 5.4 Summary of gene models
 Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relevant. Note that "HiQ" refers to high-quality Augustus models.
 
-Analysis:  |  ES  |  ET  |  ES + weights 1  |  ET + weights 1  |  ES + weights 1 + repeats  | ES + weights 2 | ET + large intron + repeats
---|---|--|--|--|--|--
-**Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  |  **199,464**  |  **?**
-_GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_  |  _68,629_  | _71,132_
-_HiQ_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  | _5,924_  | _6,340_
-_pasa_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _16,769_
-_Augustus_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _?_
-_GlimmerHMM_  |  _82,988_  |  _83,116_  |  _83,050_  |  _83,046_  |  _82,995_  |  _0_  |  _0_
-_snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,835_  |  _59,681_
-**Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**  | **49,376**  |  **48,341**
-Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  |  4,738  |  4,556  
-_Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_  |  _4_  |  _3_
-_Gap spanning_  |  _238_  |  _221_  |  _628_  |  _621_  |  _597_  |  _632_  |  _579_
-_TEs_  |  _15,159_  |  _16,530_  |  _5,201_  |  _5,396_  |  _4,210_  |  _4,212_  |  _4,059  
-_tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  _1,369 (1,137)_  |  _1,369 (1,147)_  |  _(1,131)_  |  _1,369 (1,138)_
-**Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**  |  **45,769**  |  **43,785**
-Needed repair/drop  |  3  |  2  |  4  |  4   |  4  |  4  |  3
-**Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**  |  **45,765**  | **44,920**
-_Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_  |  _44,638_  |  _43,785_
-_Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_  |  _1,127_  |  _1,135_
-**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  **45,381**  |  **45,149**
-New gene models  |  0  |  63  |  71  |  69  |  171  |  77  |  347
-No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  33,949  |  33,232
-Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  11,782  |  11,543
-Exons changed  |  0  |  28  | 22  |  23  |  27  |  22  |  27
-Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  1  |  0
-Dropped models  |  0  |  0  |  0  |  0  |  0  |  0  |  0
-CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  0.002  |  0.004
-mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  0.033  |  0.037
+Analysis:  |  ES  |  ET  |  ES + weights 1  |  ET + weights 1  |  ES + weights 1 + repeats  | ES + weights 2 | ET + weights 2 + repeats |  Final annotation
+--|---|---|---|---|---|---|---|--
+**Pre-`EVM`**  |  **282,439**  |  **287,174**  |  **282,501**  |  **287,104**  |  **284,118**  |  **199,464**  |  **?**  |  
+_GeneMark_  |  _68,629_  |  _73,236_  |  _68,629_  |  _73,236_  |  _68,629_  |  _68,629_  | _71,132_  |  
+_HiQ_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  |  _5,924_  | _5,924_  | _6,340_  |  
+_pasa_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _17,458_  |  _16,769_  |  
+_Augustus_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _43,618_  |  _?_  |  
+_GlimmerHMM_  |  _82,988_  |  _83,116_  |  _83,050_  |  _83,046_  |  _82,995_  |  _0_  |  _0_  |  
+_snap_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,822_  |  _63,835_  |  _59,681_  |  
+**Post-`EVM`**  |  **62,974**  |  **65,036**  |  **50,574**  |  **50,820**  |  **49,541**  | **49,376**  |  **48,341**  |  
+Removed  |  13,815  |  14,692  |  5,468  |  5,593  |  4,722  |  4,738  |  4,556  |  
+_Too short_  |  _27_  |  _25_  |  _5_  |  _5_  |  _6_  |  _4_  |  _3_  |  
+_Gap spanning_  |  _238_  |  _221_  |  _628_  |  _621_  |  _597_  |  _632_  |  _579_  |  
+_TEs_  |  _15,159_  |  _16,530_  |  _5,201_  |  _5,396_  |  _4,210_  |  _4,212_  |  _4,059_  |  
+_tRNAs (valid)_  |  _1,369 (1,158)_  |  _1,369 (1,166)_  |  _1,369 (1,140)_  |  _1,369 (1,137)_  |  _1,369 (1,147)_  |  _(1,131)_  |  _1,369 (1,138)_  |  
+**Post-`predict`**  |  **50,317**  |  **51,510** |  **46,246**  |  **46,364**  |  **45,966**  |  **45,769**  |  **43,785**  |  
+Needed repair/drop  |  3  |  2  |  4  |  4   |  4  |  4  |  3  |  
+**Pre-`update`**  |  **50,314**  |  **51,508**  |  **46,239**   |  **46,360**  |  **45,962**  |  **45,765**  | **44,920**  |  
+_Protein coding_  |  _49,159_  | _50,344_  |  _45,106_  | _45,227_  |  _44,819_  |  _44,638_  |  _43,785_  |  
+_Non-coding_  |  _1,155_  |  _1,163_  | _1,136_  |  _1,133_  |  _1,143_  |  _1,127_  |  _1,135_  |  
+**Final gene models**  |  **50,314**  |  **51,548**  |  **46,291**  |  **46,408**  |  **46,056**  |  **45,381**  |  **45,149**  |  
+New gene models  |  0  |  63  |  71  |  69  |  171  |  77  |  347  |  
+No change  |  50,314  |  39,068  |  34,317  |  34,407  |  34,191  |  33,949  |  33,232  |  
+Update UTRs  |  0  |  12,388  |  11,879  |  11,908  |  11,663  |  11,782  |  11,543  |  
+Exons changed  |  0  |  28  | 22  |  23  |  27  |  22  |  27  |  
+Exons/CDS changed  |  0  |  1  |  2  |  1  |  4  |  1  |  0  |  
+Dropped models  |  0  |  0  |  0  |  0  |  0  |  0  |  0  |  
+CDS AED  |  0.000  |  0.002  |  0.002  |  0.002  |  0.003  |  0.002  |  0.004  |  
+mRNA AED  |  0.000  |  0.030  |  0.032  |  0.032  |  0.033  |  0.033  |  0.037  |  
 
 Note that after running `update` with the ES + weights 2 settings I had to drop 2 more models. This resulted in 45,059 protein coding and 1,125 tRNA genes. I was mainly interested in how the inclusion/exclusion of transcripts to GeneMark would affect the number of models recovered, as well as the weights passed to EvidenceModeler. Overall, the various analyses find ~45,000-50,000 gene models, although there is variation in which stage of the pipeline drops more models. For example, many more models are found when running `predict` with the default weights than with my updated weights, but many more of those models (~2/3) are then removed after being classified as transposable elements. However, I have not been able to figure out why the `update` step of the GeneMarkES with default weights did not make a single edit to any model; this seems suspicious.
 
