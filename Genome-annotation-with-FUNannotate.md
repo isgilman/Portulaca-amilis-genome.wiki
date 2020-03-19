@@ -1,5 +1,4 @@
 ## 0. Installation
-
 Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
 **Update:** I was having some weird issues trying to install `threads`, below, and [here](https://superuser.com/questions/1431425/cpanm-no-c-compiler-found-to-build-module) for more information.
@@ -14,9 +13,16 @@ So, thankfully, Ben Evans was able to get a working installation of `funannotate
 (super_funannotate) [isg4@c14n10 ~]$ cd super_funannotate/funannotate_deps/gmes_petap
 (super_funannotate) [isg4@c14n10 gmes_petap]$ perl change_path_in_perl_scripts.pl "super_funannotate/bin/perl"
 ```
+### \*Update 10 February 2020
+Going to try to install funannotate with `conda` again since the funannotate team has created a recipe. See differential gene expression page for installation.
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c23n08 training]$ conda activate funannotate
+```
 
 ## 1. Downloading the data (again)
 I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds and such each on in the process. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_funannotate`, unless otherwise noted.
+
 ```bash
 (super_funannotate) [isg4@c15n09 scratch60]$ mkdir Pamilis_funannotate
 (super_funannotate) [isg4@c15n09 scratch60]$ cd Pamilis_funannotate/
@@ -76,7 +82,7 @@ Note that I changed the original file names to make them more discernible for wh
   - Hash table for `lib_001.sorted.md.bam`, `lib_002.sorted.md.bam`, and `Pamilis_Final_HiRise.fasta.gz`
 
 
-### \*_Update 20 February 2020_
+### \*_Update 10 February 2020_
 Since the original annotation using the 1KP transcriptomes, I have generated dozens of new _P. amilis_  transcriptomes for a differential expression experiment and had time to adjust a number of the `funannoate` parameters to see their effects on the final annotation. I'm going to do a final annotation using the new transcriptomes that encompass a suite of physiologically states that should provide evidence for many more genome models, and, furthermore, are from _P. amilis_ lines directly from the individual who's genome we had sequences.
 
 **Experiment and data**
@@ -95,14 +101,41 @@ Plants were allowed to grow for 4-6 weeks until they had begun to flower, fruit,
 
 water was then withheld for ~10 days and induction of CAM was monitored in a sample of designated indicator plants that were subject to repeated tests of nocturnal acid accumulation. After significant changes in nocturnal acid accumulation were found in the indicator samples, all test plants were considered as undergoing CAM and again sampled at the above time points. This resulted in 4 time points x 6 replicates x 2 conditions (well-water vs. drought) = 48 samples. We also include two populations of _P. oleracea_ in this experiment, but those data won't be considered here. Library preparation and sequencing was done at the [Yale Center for Genome Analysis (YCGA)](https://medicine.yale.edu/keck/ycga/). Our libraries were done with poly-A tailing and sequenced on an Illumina HiSeq (100bp PE) in pools such are each sample received ~25M reads.
 
-For annotation purposes, we're only concerned with capturing _diversity_ of transcripts to provide evidence to gene models. To this end, I'll concatenate all of the `fastq.gz` files and use those for annotation. Note that there will be overlap between this part of the wiki and the [differential expression analysis]().
+For annotation purposes, we're only concerned with capturing _diversity_ of transcripts to provide evidence to gene models. To this end, I'll concatenate all of the `.fastq` files that made it through filter with [PRINSEQ]() and use those for annotation. Note that there will be overlap between this part of the wiki and the [differential expression analysis]().
+
+I was hitting some walls in Trinity related to how read headers were formatted, which was solved by using the reformatting [suggested by Brian Haas](https://github.com/trinityrnaseq/trinityrnaseq/issues/481#issuecomment-500486118) and [implemented by izabelcavassim](https://github.com/trinityrnaseq/trinityrnaseq/issues/481#issuecomment-500547978). I used her solution to reformat each set of reads, and also to concatenate those reformatted reads into a single file for annotation purposes.
 
 ```bash
-(base) [isg4@c19n09 scratch60]$ conda activate super_funannotate
-(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 scratch60]$ cd drought-diff-exp/data
-(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 data]$ cat ./*/*R1_001*.fastq.gz > P-amilis_concatenated_R1_001.fastq.gz
-(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 data]$ cat ./*/*R2_001*.fastq.gz > P-amilis_concatenated_R2_001.fastq.gz
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c23n08 training]$ cd ~/scratch60/drought-diff-exp/quality_control/PRINSEQ/
 ```
+
+Then, within a batch file I ran
+```bash
+for f in *amilis*/*.G_1.fastq
+do
+        STEM=$(basename "${f}" .fastq)
+        DIR=$(basename "${STEM}" .G_1)
+        echo $STEM
+        echo $DIR
+        cat $f | sed '/^@/ s/ .*//' > ./${DIR}/${STEM}.RFT.fastq.tmp
+        awk '{ if (NR%4==1) { print $1""$2"/1" } else { print } }' ./${DIR}/${STEM}.RFT.fastq.tmp > ./${DIR}/${STEM}.RFT.fastq
+        rm ./${DIR}/${STEM}.RFT.fastq.tmp
+        cat ./${DIR}/${STEM}.RFT.fastq >> P-amilis-concat.RFT.G_1.fastq
+done
+
+for f in *amilis*/*.G_2.fastq
+do
+       	STEM=$(basename "${f}" .fastq)
+	DIR=$(basename "${STEM}" .G_2)
+        echo $STEM
+        echo $DIR
+        cat $f | sed '/^@/ s/ .*//' > ./${DIR}/${STEM}.RFT.fastq.tmp
+        awk '{ if (NR%4==1) { print $1""$2"/2" } else { print } }' ./${DIR}/${STEM}.RFT.fastq.tmp > ./${DIR}/${STEM}.RFT.fastq
+	rm ./${DIR}/${STEM}.RFT.fastq.tmp
+	cat ./${DIR}/${STEM}.RFT.fastq >> P-amilis-concat.RFT.G_2.fastq
+done
+```
+
 
 ## 2. Reducing low quality and redundant information
 I've taken excerpts from the authors of [`funannotate`](https://funannotate.readthedocs.io/en/latest/prepare.html#prepare), [`referee`](https://gwct.github.io/referee/index.html), and [`purge_haplotigs`](https://bitbucket.org/mroachawri/purge_haplotigs) that describe some of the problems faced when taking an assembly in the form of contigs and preparing it for haploid genome annotation.
@@ -759,14 +792,13 @@ I'm going to track the BUSCO counts throughout the annotation process using the 
 ```
 
 ### \*Update 10 February 2020
-```bash
-(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ cd /home/isg4/scratch60/Pamilis_funannotate/TRAIN
-(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ mkdir final-train-20Feb2020
-```
+For the final annotation I'll create a new directory, `Portulaca-amilis.v0`, and start training.
+
 
 In line with the above `train` scripts, I submitted the following script as a batch file on our cluster node:
+
 ```bash
-funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./final-train-20Feb2020/ --left ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R1_001.fastq.gz --right ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R2_001.fastq.gz --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 50G
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c13n05 TRAIN]$ funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./final-train-20Feb2020/ --left ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R1_001.fastq.gz --right ~/scratch60/drought-diff-exp/data/P-amilis_concatenated_R2_001.fastq.gz --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 50G
 ```
 
 This is again yielded an error during read normalization that I opened as [issue #377](https://github.com/nextgenusfs/funannotate/issues/377) on GitHub. The issue traces back to an unrecognized flag (`--min_cov 5`) that funannotate is passing to Trinity's read normalization script (`insilico_read_normalization.pl`). I got around this by running normalization in a standalone script
@@ -774,7 +806,8 @@ This is again yielded an error during read normalization that I opened as [issue
 ```bash
 $ /gpfs/ysm/project/isg4/conda_envs/super_funannotate/opt/trinity-2.5.1/util/insilico_read_normalization.pl --PARALLEL_STATS --JM 50G --max_cov 50 --seqType fq --output ./normalize/ --CPU 20 --pairs_together --left ./trimmomatic/trimmed_left.fastq.gz --right ./trimmomatic/trimmed_right.fastq.gz
 ```
-One quick thing beore we run `train` again. I originally thought that producing these normalized reads _exactly_ where funannotate does would be the best idea because it would preserve the directory structure so that funannotate knows where to find all of the ingredients and leave output files. However, when you pass reads to funannotate it creates a symlink to the original data such that if things don't go the way you expect, or if you want to rerun analyses, the orginal files are preserved. So, when I originally placed my new `left.norm.fq` and `right.norm.fq` in `training/normalize`, it created a symlink to itself, which throws an error. So, to fix this mistake I moved the normalized reads to a new dirctory: `training/backup/`. Then I ran `train` again, but now with a slight amended set of flags that skip normalization by declaring my reads are already normalized.
+
+One quick thing beore we run `train` again. I originally thought that producing these normalized reads _exactly_ where funannotate does would be the best idea because it would preserve the directory structure so that funannotate knows where to find all of the ingredients and leave output files. However, when you pass reads to funannotate it creates a symlink to the original data such that if things don't go the way you expect, or if you want to rerun analyses, the orginal files are preserved. So, when I originally placed my new `left.norm.fq` and `right.norm.fq` in `training/normalize`, it created a symlink to itself, which throws an error. So, to fix this mistake I moved the normalized reads to a new dirctory: `training/backup/`. Then I ran `train` again, but now with a slightly amended set of flags that skip normalization by declaring my reads are already normalized.
 
 ```bash
 funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./final-train-20Feb2020/ --left_norm ./final-train-20Feb2020/training/backup/left.norm.fq --right_norm ./final-train-20Feb2020/training/backup/right.norm.fq --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 50G
@@ -815,6 +848,73 @@ Fragmented (F)  |  192  |  42
 Missing (M)  |  475  |  87
 
 So it looks like the 1KP library is missing a lot of what the genome contains.
+
+### \*Update 19 March 2020
+We ended hit a wall with our server storage that interrupted a number of runs and forced me to delete a lot of the larger, often temporary directories that are made throughout the funannotate pipeline (which are cleaned eventually). I thought this would be a good time to update funannotate and rerun our annotation with the reads that had correctly trimmed poly-A/T tails. I still hit the problem above and had to run read normalization outside of funannotate for some reason.
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c23n08 TRAIN]$ cd Portulaca-amilis.v0/training/
+
+```
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ cd /home/isg4/scratch60/Pamilis_funannotate/TRAIN
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c13n05 TRAIN]$ mkdir Portulaca-amilis.v0
+```
+
+Then, in a batch file with a _huge_ memory footprint:
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=normalize
+#SBATCH --time=3-00:00:00
+#SBATCH -c 20
+#SBATCH -p bigmem
+#SBATCH --mem=512G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=normalize-%j.out
+#SBATCH --error=normalize-%j.err
+#SBATCH --ntasks-per-node=1
+
+
+#/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/opt/trinity-2.8.5/util/insilico_read_normalization.pl --PARALLEL_STATS --JM 500G --max_cov 50 --seqType fq --output ./normalize/ --CPU 20 --pairs_together --left ./left.fq.gz --right ./right.fq.gz
+
+/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/opt/trinity-2.8.5/util/insilico_read_normalization.pl --PARALLEL_STATS --JM 500G --max_cov 50 --seqType fq --output ./normalize/ --CPU 20 --pairs_together --left ~/scratch60/drought-diff-exp/quality_control/PRINSEQ/P-amilis-concat.RFT.G_1.fastq --right ~/scratch60/drought-diff-exp/quality_control/PRINSEQ/P-amilis-concat.RFT.G_2.fastq
+```
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/super_funannotate) [isg4@c19n09 TRAIN]$ cd /home/isg4/scratch60/Pamilis_funannotate/TRAIN
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c13n05 TRAIN]$ mkdir Portulaca-amilis.v0
+```
+
+Then, in a batch file with a _huge_ memory footprint:
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=normalize
+#SBATCH --time=3-00:00:00
+#SBATCH -c 20
+#SBATCH -p bigmem
+#SBATCH --mem=512G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=normalize-%j.out
+#SBATCH --error=normalize-%j.err
+#SBATCH --ntasks-per-node=1
+
+/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/opt/trinity-2.8.5/util/insilico_read_normalization.pl --PARALLEL_STATS --JM 500G --max_cov 50 --seqType fq --output ./normalize/ --CPU 20 --pairs_together --left ~/scratch60/drought-diff-exp/quality_control/PRINSEQ/P-amilis-concat.RFT.G_1.fastq --right ~/scratch60/drought-diff-exp/quality_control/PRINSEQ/P-amilis-concat.RFT.G_2.fastq
+```
+
+Now to move these over to a backup location because funannotate will not rerun `train` if there already exists a `normalize` directory,
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c23n08 TRAIN]$ mv Portulaca-amilis.v0/training/normalize Portulaca-amilis.v0/training/backup
+```
+
+and run train (in a batch file).
+
+```bash
+funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out /ysm-gpfs/scratch60/isg4/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0/ --left_norm /ysm-gpfs/scratch60/isg4/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0/training/tmp_normalize/P-amilis-concat.RFT.G_1.fastq.normalized_K25_maxC50_minC0_maxCV10000.fq --right_norm /ysm-gpfs/scratch60/isg4/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0/training/tmp_normalize/P-amilis-concat.RFT.G_2.fastq.normalized_K25_maxC50_minC0_maxCV10000.fq --max_intronlen 10000 --species  "Portulaca amilis" --cpus 20 --memory 55G --no_normalize_reads
+```
 
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
