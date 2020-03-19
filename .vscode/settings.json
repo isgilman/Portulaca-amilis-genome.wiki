@@ -1,0 +1,6 @@
+{
+    "vim.cursorStylePerMode.insert": "block-outline",
+    "vim.cursorStylePerMode.normal": "block",
+    "vim.cursorStylePerMode.visual": "block",
+    "vim.experimentalOptimizations": true
+}
