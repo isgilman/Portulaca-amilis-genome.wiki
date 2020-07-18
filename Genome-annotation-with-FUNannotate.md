@@ -1,5 +1,5 @@
 ## 0. Installation
-Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
+Zack has had some success with [funnannotate](https://funannotate.readthedocs.io/en/latest/index.html), and it seems like it could be a more user-friendly annotation pipeline than `MAKER`. I'm going to try setting it up and annotating our genome. I'll be able to compare annotations between it and `MAKER` to see if there are any quantitative differences in terms of annotation quality as well as gauge the ease of use. I'll be following the [installation procedures](https://github.com/dunnlab/genome_annotation/blob/master/funannotate_install.txt) outlined by Zack and Ben (note that these instructions may be private, sorry).
 
 **Update:** I was having some weird issues trying to install `threads`, below, and [here](https://superuser.com/questions/1431425/cpanm-no-c-compiler-found-to-build-module) for more information.
 
@@ -7,7 +7,7 @@ Zack has had some success with [Funnannotate](https://funannotate.readthedocs.io
 (funannotate) [isg4@c20n07 ~]$ cpanm threads threads::shared
 ```
 
-So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working. In the future we'll hopefully have a `conda` environment that is easily accessible. For now, I'll go ahead with `conda activate super_funannotate`. There are a few loose ends that I had to clean up along the way, but all of the major parts are in working order. To test to see if all of the components of `funannotate` are installed and working, try `funannotate check --show-versions`. When I did this I had and error stating that `gmes_petap.pl` couldn't be found. This is because the GeneMark suite of `perl` modules has a hardcoded shebang that calls `/usr/bin/perl`. All of the `perl` modules can be changed by using the `change_path_in_perl_scripts.pl` script.
+So, thankfully, Ben Evans was able to get a working installation of `funannotate`, called `super_funannotate` on my cluster account. Unfortunately, this means I can't go over the details of _how_ he got it working (**the funannotate developers have since created a [`conda` package](https://anaconda.org/bioconda/funannotate) that is easily accessible**). For now, I'll go ahead with `conda activate super_funannotate`. There are a few loose ends that I had to clean up along the way, but all of the major parts are in working order. To test to see if all of the components of `funannotate` are installed and working, try `funannotate check --show-versions`. When I did this I had and error stating that `gmes_petap.pl` couldn't be found. This is because the GeneMark suite of `perl` modules has a hardcoded shebang that calls `/usr/bin/perl`. All of the `perl` modules can be changed by using the `change_path_in_perl_scripts.pl` script.
 
 ```bash
 (super_funannotate) [isg4@c14n10 ~]$ cd super_funannotate/funannotate_deps/gmes_petap
@@ -15,7 +15,7 @@ So, thankfully, Ben Evans was able to get a working installation of `funannotate
 ```
 
 ## 1. Downloading the data (again)
-I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds and such each on in the process. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_funannotate`, unless otherwise noted.
+I'm going to try a few new things here, like reducing heterozygosity, and I also want to fix the names of the scaffolds to be more human-readable. So I'll pull all of the data from Dovetail Genomics again. Note that the base working directory for the rest of this section will be `~/scratch60/Pamilis_funannotate`, unless otherwise noted.
 
 ```bash
 (super_funannotate) [isg4@c15n09 scratch60]$ mkdir Pamilis_funannotate
@@ -47,8 +47,7 @@ Dovetail includes this description of some files in `manifest.txt`.
 
 **The data**
 
-Portulaca Manifest
-November 26, 2018
+_Portulaca_ Manifest | November 26, 2018
 
 - `Pamilis_Final_HiRise.fasta.gz`
   - FASTA file containing the final Hirise scaffolds.
@@ -77,10 +76,9 @@ Note that I changed the original file names to make them more discernible for wh
 
 
 ### \*_Update 10 February 2020_
-Since the original annotation using the 1KP transcriptomes, I have generated dozens of new _P. amilis_  transcriptomes for a differential expression experiment and had time to adjust a number of the `funannoate` parameters to see their effects on the final annotation. I'm going to do a final annotation using the new transcriptomes that encompass a suite of physiologically states that should provide evidence for many more genome models, and, furthermore, are from _P. amilis_ lines directly from the individual who's genome we had sequences.
+Since the original annotation using the 1KP transcriptomes, I have generated dozens of new _P. amilis_  transcriptomes for a differential expression experiment and had time to adjust a number of the `funannoate` parameters to see their effects on the final annotation. I'm going to do a final annotation using the new transcriptomes that encompass a suite of physiologically states that should provide evidence for many more genome models, and, furthermore, are from _P. amilis_ lines directly from the individual who's genome we had sequences. Note that there will be overlap between this part of the wiki and the [differential expression analysis]().
 
-**Experiment and data**
-_P. amilis_ transcriptomes from a differential expression experiment that induced facultative CAM photosynthesis. These plants were grown in a growth chamber with 14 hour days and a maximum PAR of ~385 (mol)(m^-2)(s^-1). Temperature and lighting were as follows:
+**Experiment** | _P. amilis_ transcriptomes from a differential expression experiment that induced facultative CAM photosynthesis. These plants were grown in a growth chamber with 14 hour days and a maximum PAR of ~385 (mol)(m^-2)(s^-1). Temperature and lighting were as follows:
 
 - 00:00 lights off, 22.0°
 - 06:00 lights on, 25°C
@@ -93,9 +91,11 @@ Plants were allowed to grow for 4-6 weeks until they had begun to flower, fruit,
 - 22:00, a few hours into the dark period photosynthesis has halted and CAM plants ramp up malate production
 - 04:00, malate production is showing in CAM plants
 
-water was then withheld for ~10 days and induction of CAM was monitored in a sample of designated indicator plants that were subject to repeated tests of nocturnal acid accumulation. After significant changes in nocturnal acid accumulation were found in the indicator samples, all test plants were considered as undergoing CAM and again sampled at the above time points. This resulted in 4 time points x 6 replicates x 2 conditions (well-water vs. drought) = 48 samples. We also include two populations of _P. oleracea_ in this experiment, but those data won't be considered here. Library preparation and sequencing was done at the [Yale Center for Genome Analysis (YCGA)](https://medicine.yale.edu/keck/ycga/). Our libraries were done with poly-A tailing and sequenced on an Illumina HiSeq (100bp PE) in pools such are each sample received ~25M reads.
+Water was then withheld for ~10 days and induction of CAM was monitored in a sample of designated indicator plants that were subject to repeated tests of nocturnal acid accumulation. After significant changes in nocturnal acid accumulation were found in the indicator samples, all test plants were considered to be exhibiting CAM, and again sampled at the above time points. This resulted in 4 time points x 6 replicates x 2 conditions (well-water vs. drought) = 48 samples. We also included two populations of _P. oleracea_ in this experiment, but those data won't be considered here.
 
-For annotation purposes, we're only concerned with capturing _diversity_ of transcripts to provide evidence to gene models. To this end, I'll concatenate all of the `.fastq` files that made it through filter with [PRINSEQ]() and use those for annotation. Note that there will be overlap between this part of the wiki and the [differential expression analysis]().
+**Data** |  Library preparation and sequencing was done at the [Yale Center for Genome Analysis (YCGA)](https://medicine.yale.edu/keck/ycga/). Our libraries were done with poly-A tailing and sequenced on an Illumina HiSeq (100bp PE) in pools such that each sample received ~25M reads.
+
+For annotation purposes, we're only concerned with capturing _diversity_ of transcripts to provide evidence to gene models. To this end, I'll concatenate all of the `.fastq` files that made it through filter with [PRINSEQ]() and use those for annotation.
 
 I was hitting some walls in Trinity related to how read headers were formatted, which was solved by using the reformatting [suggested by Brian Haas](https://github.com/trinityrnaseq/trinityrnaseq/issues/481#issuecomment-500486118) and [implemented by izabelcavassim](https://github.com/trinityrnaseq/trinityrnaseq/issues/481#issuecomment-500547978). I used her solution to reformat each set of reads, and also to concatenate those reformatted reads into a single file for annotation purposes. This problem is supposed to be addressed in newer versions of Trinity, but I was still having trouble somewhere between an updated version of funannotate (I tried v1.7.4) and the version of Trinity is used (v.2.8.5), so I remained on funannotate v1.6.0, which uses Trinity v2.5.1.
 
@@ -166,7 +166,7 @@ In my `data` directory I ran the follow batch file.
 funannotate clean --input Pamilis_Final_HiRise.fasta --out Pamilis_Final_HiRise.clean.fasta
 ```
 
-Next I used the sort and rename function of `funannotate` to rename scaffolds that have names that make `Augustus` unhappy and sort scaffolds by size. Then, to keep track of which files were generated by which steps, I put all of the `clean`-related files into a directory called `CLEAN`
+Next I used the sort and rename function of `funannotate` to rename scaffolds that have names that make `Augustus` unhappy and sorted scaffolds by size. Then, to keep track of which files were generated by which steps, I put all of the `clean`-related files into a directory called `CLEAN`
 ```bash
 (super_funannotate) [isg4@c20n01 data]$ funannotate sort -b scaffold -i Pamilis_Final_HiRise.clean.fasta -o Pamilis_Final_HiRise.clean.sorted.fasta
 (super_funannotate) [isg4@c20n01 Pamilis_funannotate]$ mkdir -p ../CLEAN
@@ -174,7 +174,7 @@ Next I used the sort and rename function of `funannotate` to rename scaffolds th
 ```
 
 ### 2.2 Method 2: Using `referee`
-First I'll clone `referee` to my applications, grab `bwa` from Anaconda, and then move to a new directory. Note that we already have a `.fai` file (made in Step 1 of Referee walkthrough) from the above `funannotate clean` step.
+First I'll clone `referee` to my applications, grab `bwa` from Anaconda, and then move to a new directory. Note that we already have a `.fai` file (Step 1 of Referee walkthrough) from the above `funannotate clean` step.
 
 ```bash
 (super_funannotate) [isg4@c14n11 Pamilis_funannotate]$ cd ~/project/apps/
@@ -316,29 +316,22 @@ First, we need to build the database for a custom `repeatmodeler` run.
 
 ```bash
 (super_funannotate) [isg4@c20n01 MASK]$ BuildDatabase -name Portulaca_amilis -engine ncbi ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
-Building database Portulaca_amilis:
-  Adding ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta to database
-Number of sequences (bp) added to database: 4053 ( 403885173 bp )
-```
-Now to run `RepeatModeler` as a batch file.
-
-```bash
-#!/bin/bash
-#SBATCH --job-name=repeat_modeler
-#SBATCH --time=144:00:00
-#SBATCH -c 20
-#SBATCH -p general
-#SBATCH --mem=36G
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=ian.gilman@yale.edu
-#SBATCH --output=repeatmodeler-%j.out
-#SBATCH --error=repeatmodeler-%j.err
-#SBATCH --ntasks-per-node=1
-
-RepeatModeler -pa 36 -engine ncbi -database Portulaca_amilis
+>>> Building database Portulaca_amilis:
+>>>  Adding ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta to database
+>>> Number of sequences (bp) added to database: 4053 ( 403885173 bp )
 ```
 
-This produce the expected output files (`<prefix>.nhr`,  `<prefix>.nnd`,  `<prefix>.nog`,  `<prefix>.translation`, `<prefix>.nin`,  `<prefix>.nni`,  `<prefix>.nsq`, and something that looks like `RM_18698.WedMay80847052019`), so I sent the output and logs to one of the developers. There is no update to `RepeatModeler` (still v1.0.11) but the new `RepeatMasker` (v4.0.9-p2) release contains the new databases so I think I'll try to reinstall a local verion outside of the funannotate pipeline because it worked that way before. Below I'll rename the old (and, later, new) `RepeatMasker` directories to reflect their versions, download the the new `RepeatMasker`, and add the RepBase libraries. At the end I reconfigure `RepeatModeler` and update the path the `RepeatMasker`.
+This produced the expected output files 
+- `<prefix>.nhr`
+- `<prefix>.nnd`
+- `<prefix>.nog`
+- `<prefix>.translation`
+- `<prefix>.nin`
+-  `<prefix>.nni`
+-  `<prefix>.nsq`
+- something that looks like `RM_18698.WedMay80847052019`
+
+ There is no update to `RepeatModeler` (still v1.0.11) but the new `RepeatMasker` (v4.0.9-p2) release contains the new databases so I think I'll try to reinstall a local verion outside of the funannotate pipeline because it worked that way before. Below I'll rename the old `RepeatMasker` directories to reflect their versions, download the the new `RepeatMasker`, and add the RepBase libraries. At the end I reconfigure `RepeatModeler` and update the path the `RepeatMasker`.
 
 ```bash
 (base) [isg4@c13n11 ~]$ cd project/apps
@@ -419,6 +412,122 @@ I downloaded the resulting file (`RM_7749.ThuMay160205052019-lib.txt`) and opene
 (super_funannotate) [isg4@c19n05 RM_7749.ThuMay160205052019]$ mv RM_7749.ThuMay160205052019-lib.txt consensi.TEclass.fa.classified
 ```
 
+### \* Update 18 May 2020
+I've tried multiple times to rerun RepeatModeler because my original files were purged from `scratch60` when it was converted to `scratch30` during the COVID-19 outbreak. It keeps getting hung up and rerunning rounds (reached round-6), which is concerning. Before I fixed this by doing a clean install of the most updated packages. To be safe I'll try this again in the `genome` environment so that I don't disrupt my funannotate environments.
+
+```bash
+(genome) [isg4@c13n11 project]$ cd ~/project/apps/
+(genome) [isg4@c13n11 apps]$ curl -O http://www.repeatmasker.org/RepeatMasker-4.1.0.tar.gz
+(genome) [isg4@c13n11 apps]$ gunzip RepeatMasker-4.1.0.tar.gz
+(genome) [isg4@c13n11 apps]$ tar xvf RepeatMasker-4.1.0.tar
+(genome) [isg4@c13n11 apps]$ mv RepeatMasker/ RepeatMasker-4.1.0
+(genome) [isg4@c13n11 apps]$ cd RepeatMasker-4.1.0/
+(genome) [isg4@c13n11 RepeatMasker-4.1.0]$ curl -O https://www.girinst.org/server/RepBase/protected/repeatmaskerlibraries/RepBaseRepeatMaskerEdition-20181026.tar.gz
+(genome) [isg4@c13n11 RepeatMasker-4.1.0]$ gunzip RepBaseRepeatMaskerEdition-20181026.tar.gz
+(genome) [isg4@c13n11 RepeatMasker-4.1.0]$ tar xvf RepBaseRepeatMaskerEdition-20181026.tar
+(genome) [isg4@c13n11 RepeatMasker-4.1.0]$ cd Libraries
+# Remove Dfam version 2 and copy version 3 files
+(genome) [isg4@c13n11 Libraries]$ rm Dfam*
+(genome) [isg4@c13n11 Libraries]$ cp ../../RepeatMasker4.0.9-p2/Libraries/Dfam.* .
+(genome) [isg4@c13n11 Libraries]$ cd ..
+# Run configuration
+(genome) [isg4@c13n11 Libraries]$ perl ./configure
+(genome) [isg4@c13n11 RepeatMasker-4.1.]$ cd ~/project/apps/
+(genome) [isg4@c13n11 apps]$ mv RepeatModeler/ RepeatModeler-1.0.10
+(genome) [isg4@c13n11 apps]$ curl -O http://www.repeatmasker.org/RepeatModeler/RepeatModeler-2.0.1.tar.gz
+(genome) [isg4@c13n11 apps]$ gunzip RepeatModeler-2.0.1.tar.gz
+(genome) [isg4@c13n11 apps]$ tar xvf RepeatModeler-2.0.1.tar
+(genome) [isg4@c13n11 apps]$ cd RepeatModeler-2.0.1
+```
+
+Note that the deletion and copy of Dfam file was to remove version 2 and copy previously downloaded version 3 data. Then I had to go through the configuration of RepeatModeler, which involved adding some missing perl modules, and updated version of RepeatScout, LTR_retriever (a new feature for this version RepeatModeler), MAFFT, the NINJA phylogenetic package, and an updated version of RMBLAST.
+
+```bash
+(genome) [isg4@c13n11 RepeatModeler-2.0.1]$ conda install perl-json perl-file-which perl-uri perl-lwp-protocol-https
+(genome) [isg4@farnam2 apps]$ curl -O http://www.repeatmasker.org/RepeatScout-1.0.6.tar.gz
+(genome) [isg4@farnam2 apps]$ tar -zxvf RepeatScout-1.0.6.tar.gz
+(genome) [isg4@farnam2 apps]$ conda install ltr_retriever mafft
+(genome) [isg4@farnam2 apps]$ curl -O https://github.com/TravisWheelerLab/NINJA/archive/0.95-cluster_only.tar.gz
+(genome) [isg4@farnam2 apps]$ tar -xzvf 0.95-cluster_only.tar.gz
+(genome) [isg4@farnam2 apps]$ cd NINA-0.95-cluster_only/NINJA
+(genome) [isg4@farnam2 NINJA]$ make
+(genome) [isg4@farnam2 NINJA]$ cd ~/project/apps
+(genome) [isg4@c13n11 apps]$ curl -O http://repeatmasker.org/rmblast-2.10.0+-x64-linux.tar.gz
+(genome) [isg4@c13n11 apps]$ tar xzvf rmblast-2.10.0+-x64-linux.tar.gz
+```
+
+Now to build the database,
+
+```bash
+(genome) [isg4@c13n11 MASK]$ ~/project/apps/RepeatModeler-2.0.1/BuildDatabase -name Portulaca_amilis -engine ncbi ~/project/Pamilis_funannotate/CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
+Building database Portulaca_amilis:
+  Reading /home/isg4/project/Pamilis_funannotate/CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta...
+Number of sequences (bp) added to database: 4053 ( 403885173 bp )
+```
+
+and submit the modeling job:
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_modeler
+#SBATCH --time=1-00:00:00
+#SBATCH -c 32
+#SBATCH -p bigmem
+#SBATCH --mem=256G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmodeler-%j.out
+#SBATCH --error=repeatmodeler-%j.err
+#SBATCH --ntasks-per-node=1
+
+~/project/apps/RepeatModeler-2.0.1/RepeatModeler -pa 32 -engine ncbi -database Portulaca_amilis -LTRStruct
+```
+
+Checking the number of unknown elements,
+
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c14n11 RM_247923.WedMay202032242020]$ grep ">" consensi.fa | wc -l
+3143
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c14n11 RM_247923.WedMay202032242020]$ grep "rnd" consensi.fa | wc -l
+2561
+```
+ we have ~80% unclassified elements. I'll download the `consensi.fa` file and run TEclass through the webservice.
+
+ ```bash
+ ## LOCAL MACHINE
+ (base) ➜  MASK git:(master) ✗ $ rsync -av isg4@farnam.hpc.yale.edu:/home/isg4/scratch60/Pamilis_funannotate/MASK/RM_247923.WedMay202032242020/consensi.fa .
+ ```
+
+- `ID`: <blank>
+- `Title`: [Portulaca-amilis-v1](http://www.compgen.uni-muenster.de/tools/teclass/generate/index.pl?id=159191271029471)
+- `File`: consensi.fa.classified
+- `Text`: <blank>
+
+Repeat statistics:
+Type | Count
+--|--
+DNA transposons | 898 (28.8%)
+LTRs |  1071 (34.3%)
+LINEs | 466 (14.9%)
+SINEs | 87 (2.8%)
+Unclear |  600 (19.2%)
+Total | 3122
+
+After downloading the results I renamed them and sent them back to the cluster.
+
+```bash
+## LOCAL MACHINE
+(base) ➜  MASK git:(master) ✗ $ mv ~/Downloads/Portulaca-amilis-v1-lib.txt ./consensi.TEclass.fa
+(base) ➜  MASK git:(master) ✗ $ rsync -av consensi.TEclass.fa isg4@farnam.hpc.yale.edu:/home/isg4/scratch60/Pamilis_funannotate/MASK/RM_247923.WedMay202032242020/
+```
+
+Now save a copy in `project` for long term use.
+
+```bash
+(genome) [isg4@farnam2 MASK]$ mkdir -p ~/project/Pamilis_funannotate/Portulaca-amilis.v1/MASK
+(genome) [isg4@farnam2 MASK]$ cp -r * ~/project/Pamilis_funannotate/Portulaca-amilis.v1/MASK/
+```
+
 ### 3.2 Repeat masking
 As [before](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#23-mask-repeats-with-repeatmasker), I'll first mask repeats using the custom library I made above and then use the Viridiplantae repeat library. I'll make a new directory for each analysis and run `RepeatMasker` in batch files.
 
@@ -443,6 +552,7 @@ As [before](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with
 
 ~/project/apps/RepeatMasker4.0.9-p2/RepeatMasker -a -gff -x -pa 20 -e ncbi -lib ../RM_7749.ThuMay160205052019/consensi.TEclass.fa.classified -dir ./ ../../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
 ```
+
  The results are below, and follow very closely to the previous analysis.
 
  ```bash
@@ -493,9 +603,7 @@ Because the file names keep growing in length, I'll rename all of the `RepeatMas
 (super_funannotate) [isg4@c13n10 Pamilis_MASK]$ rename Pamilis_Final_HiRise.clean.sorted.fasta Pamilis_FHR.clean.sort.PAMmask.fasta *
 ```
 
-Here, `FHR` stands for `Final_HiRise` and `PAMmask` refers to the _P. amilis_ custom library mask.
-
-Now I'll use the output from the custom library repeat masking (`Pamilis_FHR.clean.sort.PAMmask.fasta.masked`) as the input into the next round of `RepeatMasker` with the Viridiplantae library.
+Here, `FHR` stands for `Final_HiRise` and `PAMmask` refers to the _P. amilis_ custom library mask. Now I'll use the output from the custom library repeat masking (`Pamilis_FHR.clean.sort.PAMmask.fasta.masked`) as the input into the next round of `RepeatMasker` with the Viridiplantae library.
 
 ```bash
 (super_funannotate) [isg4@c13n10 MASK]$ mkdir Viridiplantae_MASK
@@ -565,6 +673,92 @@ Simple repeats:        467        23079 bp    0.01 %
 Low complexity:        115         6305 bp    0.00 %
 ==================================================
 ```
+
+### _**\*Update 11 June 2020**_
+```bash
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c14n11 MASK]$ mkdir Portulaca-amilis-MASK
+(/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate) [isg4@c14n11 MASK]$ cd Portulaca-amilis-MASK/
+```
+Adapted batch file from above:
+```bash
+#!/bin/bash
+#SBATCH --job-name=repeat_masker
+#SBATCH --time=72:00:00
+#SBATCH -c 16
+#SBATCH -p pi_edwards
+#SBATCH --mem=48G
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=ian.gilman@yale.edu
+#SBATCH --output=repeatmasker-%j.out
+#SBATCH --error=repeatmasker-%j.err
+#SBATCH --ntasks-per-node=1
+
+ ~/project/apps/RepeatMasker-4.1.0/RepeatMasker -a -gff -xsmall -pa 20 -e ncbi -lib ./RM_247923.WedMay202032242020/consensi.TEclass.fa -dir ./Portulaca-amilis-MASK ../CLEAN/Pamilis_Final_HiRise.clean.sorted.fasta
+```
+
+Looking at the output,
+
+```bash
+(base) [isg4@farnam2 Portulaca-amilis-MASK]$ cat Pamilis_Final_HiRise.clean.sorted.fasta.tbl
+==================================================
+file name: Pamilis_Final_HiRise.clean.sorted.fasta
+sequences:          4053
+total length:  403885173 bp  (400444544 bp excl N/X-runs)
+GC level:         37.05 %
+bases masked:  202692783 bp ( 50.19 %)
+==================================================
+               number of      length   percentage
+               elements*    occupied  of sequence
+--------------------------------------------------
+Retroelements            0            0 bp    0.00 %
+   SINEs:                0            0 bp    0.00 %
+   Penelope              0            0 bp    0.00 %
+   LINEs:                0            0 bp    0.00 %
+    CRE/SLACS            0            0 bp    0.00 %
+     L2/CR1/Rex          0            0 bp    0.00 %
+     R1/LOA/Jockey       0            0 bp    0.00 %
+     R2/R4/NeSL          0            0 bp    0.00 %
+     RTE/Bov-B           0            0 bp    0.00 %
+     L1/CIN4             0            0 bp    0.00 %
+   LTR elements:         0            0 bp    0.00 %
+     BEL/Pao             0            0 bp    0.00 %
+     Ty1/Copia           0            0 bp    0.00 %
+     Gypsy/DIRS1         0            0 bp    0.00 %
+       Retroviral        0            0 bp    0.00 %
+
+DNA transposons          0            0 bp    0.00 %
+   hobo-Activator        0            0 bp    0.00 %
+   Tc1-IS630-Pogo        0            0 bp    0.00 %
+   En-Spm                0            0 bp    0.00 %
+   MuDR-IS905            0            0 bp    0.00 %
+   PiggyBac              0            0 bp    0.00 %
+   Tourist/Harbinger     0            0 bp    0.00 %
+   Other (Mirage,        0            0 bp    0.00 %
+    P-element, Transib)
+
+Rolling-circles          0            0 bp    0.00 %
+
+Unclassified:       868755    196908283 bp   48.75 %
+
+Total interspersed repeats:   196908283 bp   48.75 %
+
+
+Small RNA:               0            0 bp    0.00 %
+
+Satellites:              0            0 bp    0.00 %
+Simple repeats:     140963      5784500 bp    1.43 %
+Low complexity:          0            0 bp    0.00 %
+==================================================
+
+* most repeats fragmented by insertions or deletions
+  have been counted as one element
+
+
+RepeatMasker Combined Database: Dfam_3.0, RepBase-20181026
+```
+more bases were masked (now ~50% of the genome), but almost none of the repeats were classified. Not sure what's going on.
+
+
 
 ### 3.3 Repeat processing
 See [previous analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#233-processing-repeats-for-maker-input) on processing and parsing repeats for more information. In brief, we need to do a little tidying up of our repeats, because some of them may be fragmented, and then merge/update classifications. After that's done we can parse the repeats to build a repeat landscape.
@@ -682,7 +876,7 @@ I created some code to create repeat landscapes that is available in the [Genome
 ## 4. Extracting high quality gene models
 The purpose of most genome annotation projects is ultimately, on some level, to produce a functional genome annotation; that is, to identify and name homologous genomic features. In particular, gene models are often what we are most interested in. Therefore, choosing which evidence to provide to the annotation pipeline is one of the most important decisions a user makes. At a minimum, a researcher should have a transcriptome from the same organism, but the addition of ESTs and protein models will greatly improve final gene models. 
 
-Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use these data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
+Most non-model systems will not have EST data or sets of manually curated proteins for annotation. It's tempting to use the giant repositories online to pull ESTs and protein models from other organisms, and many papers, walkthroughs, and software docs say it's fine to use data from "closely related organisms". Unfortunately, virtually no one states what "closely related" means and what the short comings are of using less closely related organisms. As far as I am aware, at the time of writing this (early spring 2019), Stefanie Konig _et al._ (2017) provide the only assessment of accuracy when annotating a target genome (_Drosphila melanogaster_) with protein models from increasing distantly related taxa. Their Figure 2 is below.
 
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Konig_etal_2018_Fig2.png" align="middle" width="750"/>
 
@@ -697,9 +891,10 @@ A few notes are needed to fully explain this figure out of context. See also Box
 <img src="https://github.com/isgilman/finalproject/blob/master/Figures/Obbard_etal_2012_Table3.png" align="middle" width="750"/>
 
 
-The authors of `funannotate` suggest **avoiding proteins from closely related organisms**, see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate), because they will more often then not hurt your predictions, as can be seen by the drop off in accuracy when using more distantly related _Drosophila_ species, above.
+The authors of `funannotate` suggest **avoiding proteins from closely related organisms** (see [the docs](https://funannotate.readthedocs.io/en/latest/evidence.html#providing-evidence-to-funannotate)) because they will more often then not hurt your predictions, as can be seen by the drop off in accuracy when using more distantly related _Drosophila_ species, above.
 
-I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command. First I'll create a new directory called `PASA` and then use the cleaning script provided.
+### 4.1 Running `funannotate train`
+ I'll be using the [PASA pipeline](https://github.com/PASApipeline/PASApipeline/wiki) wrapper in `funannotate`, the `train` command. First I'll create a new directory called `PASA` and then use the cleaning script provided.
 
 ```bash
 (super_funannotate) [isg4@c14n06 Pamilis_funannotate]$ mkdir TRAIN
@@ -779,13 +974,6 @@ So I ended up [going back](https://github.com/isgilman/finalproject/wiki/Genome-
 
 funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./ --left ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R1_.fastq --right ~/scratch60/P_amilis_genome/Data/1kp_transcriptome/ERR2040261_R2_.fastq --species "Portulaca amilis" --cpus 20 --memory 50G
 ```
-#### BUSCOS
-I'm going to track the BUSCO counts throughout the annotation process using the resulting proteins for each step of the analysis.
-
-```bash
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 TRAIN]$ cd training/pasa
-(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
-```
 
 ### _\*Update 19 March 2020_
 For the final annotation I'll create a new directory, `Portulaca-amilis.v0-FA1.6.0`, denoting that this will be the office v0 genome, created with funannotate v1.6.0. In line with the above `train` scripts, I submitted the following script as a batch file on our cluster node:
@@ -817,6 +1005,40 @@ One quick thing beore we run `train` again. I originally thought that producing 
 ```bash
 funannotate train --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --out ./Portulaca-amilis.v0-FA1.6.0/ --left_norm ./Portulaca-amilis.v0-FA1.6.0/training/backup/P-amilis-concat.RFT.G_1.fastq.normalized_K25_maxC50_minC0_maxCV10000.fq --right_norm ./Portulaca-amilis.v0-FA1.6.0/training/backup/P-amilis-concat.RFT.G_2.fastq.normalized_K25_maxC50_minC0_maxCV10000.fq --max_intronlen 10000 --species "Portulaca amilis" --cpus 20 --memory 55G
 ```
+
+The HISAT2 stats (see `funannotate-train.log`) show that we had an overall alignment rate of 83.82% from the normalized RNAseq reads to the genome.
+
+```bash
+31285193 reads; of these:
+  31285193 (100.00%) were paired; of these:
+    7279748 (23.27%) aligned concordantly 0 times
+    23872104 (76.30%) aligned concordantly exactly 1 time
+    133341 (0.43%) aligned concordantly >1 times
+    ----
+    7279748 pairs aligned concordantly 0 times; of these:
+      447852 (6.15%) aligned discordantly 1 time
+    ----
+    6831896 pairs aligned 0 times concordantly or discordantly; of these:
+      13663792 mates make up the pairs; of these:
+        10126049 (74.11%) aligned 0 times
+        3446476 (25.22%) aligned exactly 1 time
+        91267 (0.67%) aligned >1 times
+83.82% overall alignment rate
+```
+
+The aligned reads were grouped into 45,522 clusters during genome-guided assembly by Trinity, and assembled into 223,935 trancripts.
+
+### 4.2 BUSCOs
+I'm going to track the BUSCO counts throughout the annotation process using the resulting proteins for each step of the analysis.
+
+```bash
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 TRAIN]$ cd training/pasa
+(/gpfs/ysm/project/isg4/conda_envs/super_funannotate) [isg4@c13n04 pasa]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i Portulaca_amilis.assemblies.fasta.transdecoder.pep -o busco -l /gpfs/ysm/scratch60/isg4/Pamilis_funannotate/TRAIN/funannotate_database/embryophyta/ -m proteins -c 20 -sp arabidopsis
+```
+
+python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i ./training/pasa/Portulaca_amilis.assemblies.fasta.transdecoder.pep -o BUSCO-training
+
+### _\*Update 30 March 2020_
 We can now compare the BUSCOs of the 1KP transcriptome to the combined experimental transcriptomes.
 
 ```bash
@@ -834,9 +1056,20 @@ Missing (M)  |  475  |  87
 
 So it looks like we've drastically lowered the number of missing BUSCOs and increased the number of complete BUSCOs used for annotation by switching to the new experimental data.
 
+Funannotate v1.6.0 uses BUSCO v2, but the most current version of BUSCO is v4. Since these are pretty easy analyses to run, I'll redo the BUSCO analyses in another environment because it requires changing versions of many genomics-related packages. I'll use an environment called `genome` that more-or-less a genomics junk drawer.
+
+```bash
+(super_funannotate) [isg4@c14n02 Portulaca-amilis.v0-FA1.6.0]$ conda activate genome
+(genome) [isg4@c14n02 Portulaca-amilis.v0-FA1.6.0]$ conda install -c bioconda -c conda-forge busco=4.0.5
+```
+
+I'll also keep track of these BUSCO results in a new folder (`Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/BUSCO`)
+
+
 ## 5. Training gene predictors
 ### 5.1 Predicting gene models
-The next step in the `funannotate` pipeline is `predict`. It's worth reading Jon's comments on how `funannotate` handles information from repeats and RNAseq data [here](https://github.com/nextgenusfs/funannotate/issues/238#issuecomment-442604465). First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the databse using
+#### 5.1.1 Running `funannotate predict`
+The next step in the `funannotate` pipeline is `predict`. It's worth reading Jon's comments on how `funannotate` handles information from repeats and RNAseq data [here](https://github.com/nextgenusfs/funannotate/issues/238#issuecomment-442604465). First I'll make the `funannotate_database`, which maybe should have been done earlier, but wasn't necessary. When I tried to setup the database using
 
 ```bash
 (super_funannotate) [isg4@c20n11 Pamilis_funannotate]$ funannotate setup --install all --busco_db embryophyta --database funannotate_database
@@ -955,12 +1188,17 @@ I needed to export my `FUNANNOTATE_DB` and reinstall the repeat databases before
 (super_funannotate) [isg4@c15n02 TRAIN]$ funannotate setup -b embryophyta
 ```
 
-Then I ran the batch script above with the following command:
+Then I ran the `predict` batch script above with the following command:
 ```bash
-funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff final-train-20Feb2020/training/funannotate_train.pasa.gff3 --rna_bam final-train-20Feb2020/training/funannotate_train.coordSorted.bam --transcript_evidence final-train-20Feb2020/training/funannotate_train.trinity-GG.fasta --out ./final-train-20Feb2020/ --species "Portulaca amilis" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --weights augustus:1 hiq:1 genemark:1 pasa:10 codingquarry:0 snap:1 glimmerhmm:1 proteins:1 transcripts:1
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.pasa.gff3 --rna_bam ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.coordSorted.bam --transcript_evidence ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.trinity-GG.fasta --out ./Portulaca-amilis.v0-FA1.6.0/ --species "Portulaca amilis v0" --cpus 20 --genemark_mode ET --busco_seed_species embryophyta --optimize_augustus --busco_db embryophyta --organism other --weights augustus:1 hiq:1 genemark:1 pasa:10 codingquarry:0 snap:1 glimmerhmm:1 proteins:1 transcripts:1
 ```
 
-I altered the weights a bit to reflect what I've found in the EVM manual and what other users have tried. It seems like most users give a lot of weight (i.e. 10) to PASA models because they are direct evidence of gene models, while _ab initio_ predictors are weighted lightly (i.e. usually 1).
+## Possibly better
+```bash
+funannotate predict --input ../MASK/Final_MASK/Pamilis_FHR.clean.sort.FINALsoftmask.fasta --pasa_gff ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.pasa.gff3 --rna_bam ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.coordSorted.bam --transcript_evidence ./Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.trinity-GG.fasta --out ./Portulaca-amilis.v0-FA1.6.0/ --species "Portulaca amilis" --cpus 20 --genemark_mode ET --optimize_augustus --busco_db embryophyta --organism other --weights augustus:1 hiq:5 genemark:1 pasa:10 codingquarry:0 snap:1 glimmerhmm:1 proteins:1 transcripts:1
+```
+
+I altered the weights a bit to reflect what I've found in the EVM manual and what other users have tried. It seems like most users give a lot of weight (i.e. 10) to PASA models because they are direct evidence of gene models, while _ab initio_ predictors are weighted lightly (i.e. usually 1). Here is a summary of the weights and evidence passed to `predict` across different analyses.
 
 Analysis name  | Augustus  | HiQ  |  GeneMark | PASA  | CodingQuarry  | SNAP  |  GlimmerHMM | Proteins  |  Transcripts | Max intron size | Repeats
 --|---|---|---|---|---|---|---|---|---|---|--
@@ -970,7 +1208,7 @@ GeneMarkES + weights 1  | 3  | 2  | 1 (ES)  | 10  | 1  |  1 |  1 |  1 | 3  | 300
 GeneMarkET + weights 1  | 3  | 2  | 1 (ET)  | 10  | 1  |  1 |  1 |  1 | 3  | 3000  |  excluded
 GeneMarkES + weights 2  | 3  | 5  | 1 (ES) | 10  | 0  |  1 |  0 |  1 | 3  | 3000  |  excluded
 GeneMarkET + weights 2 + repeats  | 3  |  5 | 1 (ET) | 10  | 0  | 1  | 0  | 1  | 3  | 10000  |  included
-Final annotation  | 1  | 1  | 1 (ET)  | 10  | 0  | 1  | 1  | 1  | 1  | 3000  |  excluded
+Final annotation  | 1  | 1  | 1 (ET)  | 10  | 0  | 1  | 1  | 1  | 1  | 10000  |  excluded
 
 
 
@@ -1004,7 +1242,7 @@ FUN_026574	Feature begins or ends in gap starting at 4469294
 FUN_047027	Feature begins or ends in gap starting at 36649341
 ```
 
-### 5.2 Fixing/dropping gene models
+#### 5.1.2 Fixing/dropping gene models
 Now I'll fix or drop the 3 gene models that were flagged for errors. To do this I downloaded the `Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/predict_results/Portulaca_amilis.gff3` and looked at the flagged models in [mygenomebrowser](https://bbric-pipelines.toulouse.inra.fr/myGenomeBrowser?). Below `FUN_025728` (model numbers vary among analyses) runs into a gap spanned with `N`s, so I'll drop that model.
 
  <img src="https://github.com/isgilman/finalproject/blob/master/Figures/FUN_025728-broken.png" align="middle" width="500"/>
@@ -1029,15 +1267,8 @@ and ran `fix`
 
 All the above steps were repeated to fix the models in `GeneMarkET`, `GeneMarkES_updated_weights`, `GeneMarkET_updated_weights`, and `GeneMarkES_updated_weights_repeats2evm`. The outputs of `predict` are two directories: `predict_results` and `predict_misc`. The results directory contains all of the primary results that will be carried forward in the annotation pipeline and the misc directory contains intermediate files from the software that was run during the `predict` step.
 
-### _\*Update 23 March 2020_
-After `predict` finished I recovered the three gene models that needed to be fixed above that must be dropped because they begin or end where gaps have been closed with `N`s. 
-
-```bash
-(super_funannotate) [isg4@c15n03 Portulaca-amilis.v0-FA1.6.0]$ printf "FUN_026572\nFUN_026574\nFUN_047027" > predict_results/Portulaca_amilis_v0.models-to-drop.txt
-(super_funannotate) [isg4@c15n03 Portulaca-amilis.v0-FA1.6.0]$ funannotate fix -i ./predict_results/Portulaca_amilis_v0.gbk -t ./predict_results/Portulaca_amilis_v0.tbl --drop ./predict_results/Portulaca_amilis_v0.models-to-drop.txt
-``` 
-
-#### BUSCOS
+#### 5.1.3 BUSCOs
+# CONVERT TO FIGURE
 Within each anlysis' `predict_misc` directory I'll run BUSCO on the resulting proteins.
 
 ```bash
@@ -1053,7 +1284,15 @@ Complete duplicated (D) | 63 | 81  | 79  | 76  | 76  |  75  |  |  |
 Fragmented (F)  | 29  | 90  | 90  | 91  | 90  |  97  |  |  |  
 Missing (M)  | 120  | 121  | 116  | 120  | 124  |  128  |  |  |  
 
-### 5.3 Updating gene models
+### _\*Update 23 March 2020_
+After `predict` finished I recovered the three gene models that needed to be fixed above that must be dropped because they begin or end where gaps have been closed with `N`s. 
+
+```bash
+(super_funannotate) [isg4@c15n03 Portulaca-amilis.v0-FA1.6.0]$ printf "FUN_026572\nFUN_026574\nFUN_047027" > predict_results/Portulaca_amilis_v0.models-to-drop.txt
+(super_funannotate) [isg4@c15n03 Portulaca-amilis.v0-FA1.6.0]$ funannotate fix -i ./predict_results/Portulaca_amilis_v0.gbk -t ./predict_results/Portulaca_amilis_v0.tbl --drop ./predict_results/Portulaca_amilis_v0.models-to-drop.txt
+``` 
+### 5.2 Updating gene models
+#### 5.2.1 Running `funannotate update`
 After removing the problematic models I updated the models using our RNAseq data,
 
 ```bash
@@ -1077,9 +1316,60 @@ funannotate update -i ./ --cpus 20 --left ../training/left.fq.gz --right ../trai
 and repeated the `update` step for the three other directories.
 
 ### _\*Update 23 March 2020_
+Below is the final `update` command, run after fixing the three problematic gene models.
 
+```bash
+funannotate update -i Portulaca-amilis.v0-FA1.6.0/ --cpus 20 --left_norm Portulaca-amilis.v0-FA1.6.0/training/normalize/left.norm.fq --right_norm Portulaca-amilis.v0-FA1.6.0/training/normalize/left.norm.fq --trinity Portulaca-amilis.v0-FA1.6.0/training/funannotate_train.trinity-GG.fasta --species "Portulaca amilis" --out Portulaca-amilis.v0-FA1.6.0/ --memory 60G
+```
 
-#### BUSCOS
+After `update` finished I recoved ~60,000 transcripts that correspond to ~53,00 gene models 
+
+```bash
+-------------------------------------------------------
+Total Gene Models:	53,094
+Total transcripts:	59,789
+New Gene Models:	364
+No Change:		35,328
+Update UTRs:		17,344
+Exons Changed:		33
+Exons/CDS Changed:	25
+Dropped Models:		0
+CDS AED:		0.005
+mRNA AED:		0.051
+-------------------------------------------------------
+```
+
+#### 5.2.2 Fixing/dropping gene models
+### _\*Update 27 March 2020_
+Six more models that need to be fixed because they begin or end in gaps.
+- FUN_020494 both spans and ends in a gap
+  - Dropped
+- FUN_030553 spans two gaps and ends in a gap
+  - Dropped
+- FUN_039881 spans two gaps and ends in a gap
+  - Dropped
+- FUN_047566 begins and ends in gaps
+  - Dropped
+- FUN_051747 begins and ends in gaps
+  - Dropped
+- FUN_053240 ends in a gap
+  - Dropped
+
+I thought it was a bit odd that funannotate's warnings specifically catch models that "begin or end in gaps", and does not say what happens to models that simply span gaps. To do this, I opened up my `.mrna-transcripts.fa` file in a text editor and transformed the interleaved `fasta` into a non-interleaved with two regex commands: 1) search `([ACGTN]\n)` replace `$1`, 2) search `>` replace `\n>`. Then I used `grep` to get the names and counts of the of the models.
+
+```bash
+# LOCAL MACHINE #
+$ grep -B1 -E "NN+" Portulaca_amilis.mrna-transcripts.fa | awk -F '\n' 'ln ~ /^$/ { ln = "matched"; print $1 } $1 ~ /^--$/ { ln = "" }' > mrnas-spanning-gaps.txt
+$ wc -l mrnas-spanning-gaps.txt
+     104 mrnas-spanning-gaps.txt
+ ```
+So 104 predicted mRNAs have gaps. I posted [an issue](https://github.com/nextgenusfs/funannotate/issues/399) about this because there is a chance that these models are okay to include, but I believe dropping them is the better decision. We may be able to validate a gap-spanning model if, when we compare other evidence (e.g. transcript, protein), the gap falls in an intronic region and the model contains all exons. We might be able to assume then that the gap is indeed small enough to disregard in the model. To be safe, I'm going to be dropping all of these models using `funannotate fix`.
+
+```bash
+(super_funannotate) [isg4@farnam1 TRAIN]$ funannotate fix -i ./Portulaca-amilis.v0-FA1.6.0/update_results/Portulaca_amilis.gbk -t Portulaca-amilis.v0-FA1.6.0/update_results/Portulaca_amilis.tbl --drop ./Portulaca-amilis.v0-FA1.6.0/update_results/Portulaca_amilis.models-to-drop.txt
+```
+
+### 5.3 BUSCOs
 Repeating the BUSCO analysis from above but with the results from `update`,
 
 ```bash
@@ -1097,7 +1387,8 @@ Complete duplicated (D) | 63 | 81  | 95  |  97  |  94  |  |  94  |
 Fragmented (F)  | 29  | 90  | 91  |  90  |  90  |  |  94  |  
 Missing (M)  | 120  | 121  | 114  |  118  |  122  |  |  122  |   
 
-### 5.4 Summary of gene models
+### 5.3 Summary of gene models
+# CONVERT TO FIGURE
 Below is a table summarizing the number of models that each predictor generated, how many of those passed various filtering steps, and the break down of those models into protein coding or non-protein coding. Columns show different analyses, bold rows trace the number of gene models through each analysis, and italic rows show how the models involved in each step are partitioned when relevant. Note that "HiQ" refers to high-quality Augustus models.
 
 Analysis:  |  ES  |  ET  |  ES + weights 1  |  ET + weights 1  |  ES + weights 1 + repeats  | ES + weights 2 | ET + weights 2 + repeats |  Final annotation
@@ -1252,6 +1543,20 @@ conda activate interproscan
 
 InterProScan took about a day to run, which isn't horrible, so I queued up four more jobs just as the one above for the remaining analyses. The main output from this is `Portulaca_amilis.proteins.fa.xml`, which contains our annotations. The `tmp` directories created should be empty if everything ran to completion.
 
+### _\*Update 30 March 2020_
+As above, I'll switch to the `interproscan` environment and copy the directory hierachary.
+
+```bash
+(super_funannotate) [isg4@c20n01 ~]$ conda activate interproscan
+(interproscan) [isg4@c13n04 ~]$ mkdir -p scratch60/Pamilis_funannotate/ANNOTATE/Portulaca-amilis.v0-FA1.6.0/InterProScan
+(interproscan) [isg4@c13n04 ~]$ cd scratch60/Pamilis_funannotate/
+```
+
+Now I'll run the following `interproscan.sh` command in batch file, as before.
+```bash
+~/project/apps/interproscan/interproscan-5.35-74.0/interproscan.sh -i ./Portulaca-amilis.v0-FA1.6.0/update_results/Portulaca_amilis.proteins.fa -d ./Portulaca-amilis.v0-FA1.6.0/InterProScan --tempdir ./Portulaca-amilis.v0-FA1.6.0/InterProScan/tmp/ -dp -f XML -goterms -dra
+```
+
 ### 6.3 Annotation with eggNOG
 First set up the output directories,
 
@@ -1286,6 +1591,24 @@ python ~/project/apps/eggnog-mapper/emapper.py -i ../TRAIN/GeneMarkES_updated_we
 ```
 
 The main output from these analyses the we're concerned about are the `eggNOG.emapper.annotations` files. We'll feed these into `funannotate annotate` next.
+
+
+### _\*Update 30 March 2020_
+First switch back to `super_funannotate` and then create a new directory for eggNOG.
+
+```bash
+(interproscan) [isg4@c13n04 Pamilis_funannotate]$ conda activate super_funannotate
+(super_funannotate) [isg4@c13n04 Pamilis_funannotate]$ mkdir ANNOTATE/Portulaca-amilis.v0-FA1.6.0/eggNOG
+```
+
+And then run the following in a similar eggNOG batch script.
+
+```bash
+~/project/apps/eggnog-mapper/emapper.py -i TRAIN/Portulaca-amilis.v0-FA1.6.0/update_results/Portulaca_amilis.proteins.fa --target_orthologs all -o ./ANNOTATE/Portulaca-amilis.v0-FA1.6.0/eggNOG/ -m diamond --cpu 20
+```
+
+Be careful not to overlook the eggNOG results, mine ended up being created as `.emapper.annotations` and `.emapper.seed_orthologs`, so I didn't notice them initially.
+
 
 ### 6.4 Final annotation with FUNannotate
 Now that we have InterProScan and eggNOG annotations, we'll feed these into `funannotate annotate`, which will
@@ -1322,6 +1645,105 @@ Complete single copy (S)  | 1228 | 1148  | 1140  | 1135  | 1134  |  1130
 Complete duplicated (D) | 63 | 81  |  95 | 97  | 94  |  94  
 Fragmented (F)  | 29  | 90  |  91 | 90  | 90  |  94  
 Missing (M)  | 120  | 121  | 114  | 118  | 122  |  122  
+
+### _\*Update 8 April 2020_
+Since this is the final annotation (woohoo!), it's time to use an NCBI submission template file. The NCBI has a strange organization of information, and although there is a distinct template for "Plant sample", since this is whole genome sequence, I'll be using "Genome, metagenome or marker sequences (MIxS compliant)"/"Eukaryotic Genomic Sequences (MIGS)". I downloaded the `.tsv` version of the template (`MIGS.eu.5.0.tsv`), and put it in my `update_results` directory.
+
+When I tried running `funannotate annotate`, I got an error that the datatbases were not set up correctly,
+
+```bash
+Database files not found in /gpfs/ysm/scratch60/isg4/Pamilis_FUNannotate/TRAIN/funannotate_database, run funannotate database and/or funannotate setup
+```
+
+so I forced an update of the databases with `funannotate setup -i all -f`, but the problem persisted. I found another user had posted [an issue](https://github.com/nextgenusfs/funannotate/issues/331) about this, and found that the problem was that the `dbCAN.hmm.h3p` and `Pfam-A.hmm.h3p` files were missing. I followed their advice and deleted the existing index files (`.h3i`) and used `hmmpress` to reinstall the missing files,
+
+```bash
+(super_funannotate) [isg4@c22n02 funannotate_database]$ cd $FUNANNOTATE_DB/
+(super_funannotate) [isg4@c22n02 funannotate_database]$ rm Pfam-A.hmm.h3i dbCAN.hmm.h3i
+(super_funannotate) [isg4@c22n02 funannotate_database]$ hmmpress Pfam-A.hmm
+(super_funannotate) [isg4@c22n02 funannotate_database]$ hmmpress dbCAN.hmm
+```
+
+which resulted in all the necessary files. After I got that working I ran into another problem: the BUSCO results file was not being written. I traced this back to the `runBUSCO` function in [`library.py`](https://github.com/nextgenusfs/funannotate/blob/4aa2602cb50aeed54121aa51f8eeb5fbbdd69a54/funannotate/library.py#L4478), which is a wrapper for BUSCO. I recreated the command 
+
+```bash
+ (super_funannotate) [isg4@c22n02 Portulaca-amilis.v0-FA1.6.0]$ python $CONDA_PREFIX/funannotate/util/funannotate-BUSCO2.py -i ./annotate_misc/genome.proteins.fasta -m proteins -l $FUNANNOTATE_DB/embryophyta -o busco -c 20 -f
+ ```
+
+and found that the problem is that I'm missing the `hmm` files in my BUSCO database (`$FUNANNOTATE_DB/embryophyta/hmms`). Recreating the database with `funannoate setup` didn't fix the issue, so I decided to lift my BUSCOv4 results and place them where funannotate is looking during this stage. I did this in `ipython`, using [the parse and reformat section of `runBUSCO`](https://github.com/nextgenusfs/funannotate/blob/4aa2602cb50aeed54121aa51f8eeb5fbbdd69a54/funannotate/library.py#L4484).
+
+```python
+with open("~/scratch60/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/annotate_misc/annotations.busco.txt", "w+") as out:
+    with open("~/scratch60/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/BUSCO/update/logs/run_embryophyta_odb10/full_tables.tsv", "r") as busco:
+        for line in busco:
+            if line.startswith('#'):
+                continue
+            col = line.split('\t')
+            # if diploid these should show up, but problematic for drawing trees....
+            if col[1] == 'Complete' or col[1] == 'Duplicated':
+                out.write("%s\tnote\tBUSCO:%s\n" % (col[2], col[0]))
+```
+
+This left me with a correctly formatted `annotations.busco.txt` file,
+
+```bash
+(super_funannotate) [isg4@c22n02 annotate_misc]$ head annotations.busco.txt
+FUN_023894-T1	note	BUSCO:2at3193
+FUN_023894-T4	note	BUSCO:2at3193
+FUN_034148-T1	note	BUSCO:5at3193
+FUN_034148-T2	note	BUSCO:5at3193
+FUN_034148-T3	note	BUSCO:5at3193
+FUN_016865-T1	note	BUSCO:23at3193
+FUN_016865-T4	note	BUSCO:23at3193
+FUN_002334-T1	note	BUSCO:79at3193
+FUN_051613-T1	note	BUSCO:241at3193
+FUN_051613-T2	note	BUSCO:241at3193
+```
+
+and my final `annotate` script (below) ran to completion and parsed the BUSCO annotations.
+
+```bash
+(super_funannotate) [isg4@c19n03 TRAIN]$  funannotate annotate -i /gpfs/ysm/scratch60/edwards/isg4/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/ --eggnog /gpfs/ysm/scratch60/edwards/isg4/Pamilis_funannotate/ANNOTATE/Portulaca-amilis.v0-FA1.6.0/eggNOG/emapper.annotations --iprscan /gpfs/ysm/scratch60/edwards/isg4/Pamilis_funannotate/ANNOTATE/Portulaca-amilis.v0-FA1.6.0/InterProScan/Portulaca_amilis.proteins.fa.xml --busco_db embryophyta --cpus 20 --species "Portulaca amilis" --sbt /gpfs/ysm/scratch60/edwards/isg4/Pamilis_funannotate/TRAIN/Portulaca-amilis.v0-FA1.6.0/update_results/MIGS.eu.5.0.tsv
+```
+
+# Scratch
+Trying 
+```bash
+/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/bin/python /gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/lib/python2.7/site-packages/funannotate/aux_scripts/tbl2asn_parallel.py -i Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.tbl -f Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.fsa -o Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn --sbt Portulaca-amilis.v0-FA1.6.0/update_results/MIGS.eu.5.0.tsv -d discrepency.report.txt -v 1 -c 20 -s "Portulaca amilis"
+```
+
+This seemed to work.
+
+Now editting lines in `tbl2asn_parallel.py`
+
+```bash
+[05/11/20 11:42:48]: ERROR: GBK file conversion failed, tbl2asn parallel script has died
+(funannotate) [isg4@c14n02 TRAIN]$  /gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/bin/python /gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/lib/python2.7/site-packages/funannotate/aux_scripts/tbl2asn_parallel.py -i Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.tbl -f Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.fsa -o Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn --sbt Portulaca-amilis.v0-FA1.6.0/update_results/MIGS.eu.5.0.tsv -d discrepency.report.txt -s Portulaca_amilis -t -l paired-ends -v 1 -c 20
+usage: tbl2asn_parallel.py [-h] -i INPUT -f FASTA -s SPECIES -o OUT --sbt SBT
+                           [--isolate ISOLATE] [--strain STRAIN] [-c CPUS] -d
+                           DISCREP [-t TBL2ASN] [-v VERSION]
+tbl2asn_parallel.py: error: argument -t/--tbl2asn: expected one argument
+```
+
+Something is going wrong with the `-t` argument to `tbl2asn_parallel` and I think it's that `argparse.ArgumentParser` is not handling an argument with spaces in it correctly.
+
+
+Thanks again for the help, I've made a little progress on this issue but haven't gotten `annotate` to complete. At your advice I checked `tbl2asn` and it was giving me the "over 1 year old" error. I've already made an installation of the latest version of funannotate (1.7.4), and got the same issue because condos version of `tbl2asn` is 25.7, but the most recent version from NCBI is 25.8. 
+
+I copied the new version into `conda_envs/funannotate/bin/`, which works, but this resulted in a problem with `tbl2asn_parallel.py`:
+
+```bash
+/gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/bin/python /gpfs/ysm/project/edwards/isg4/conda_envs/funannotate/lib/python2.7/site-packages/funannotate/aux_scripts/tbl2asn_parallel.py -i Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.tbl -f Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn/genome.fsa -o Portulaca-amilis.v0-FA1.6.0/annotate_misc/tbl2asn --sbt Portulaca-amilis.v0-FA1.6.0/update_results/MIGS.eu.5.0.tsv -d discrepency.report.txt -s Portulaca_amilis -t -l paired-ends -v 1 -c 20
+usage: tbl2asn_parallel.py [-h] -i INPUT -f FASTA -s SPECIES -o OUT --sbt SBT
+                           [--isolate ISOLATE] [--strain STRAIN] [-c CPUS] -d
+                           DISCREP [-t TBL2ASN] [-v VERSION]
+tbl2asn_parallel.py: error: argument -t/--tbl2asn: expected one argument
+``` 
+
+I thought this might have to do with `args.tbl2asn` in `annotate.py` because `args.tbl2asn` itself contains a flag and a space (default=`-l paired-ends`)
+
+
+
 
 ## To do list
 - Merge repeat and gene model annotations
