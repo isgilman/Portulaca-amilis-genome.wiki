@@ -22,7 +22,7 @@
 
 - [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
 
-## [Gene expression analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
+## [Co-expression network analysis analysis](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis)
 
 [0. Installation and data](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#0-installation-and-data)
 
