@@ -1,6 +1,8 @@
-In this Wiki I'll walk through the genome annotation process for _Portulaca amilis_, which was part of a recently submitted manuscript:
+In this Wiki I'll walk through the genome annotation process for _Portulaca amilis_, which was part of a recently submitted manuscript
 
 >**Gilman IS, Moreno-Villena J, Lewis ZR, Goolsby EW, Edwards EJ. _submitted_. Gene co-expression networks reveal orthology among multiple photosynthetic pathways in _Portulaca_**
+
+that investigated the two photosynthetic systems of _Portulaca_ (C4 and CAM).
 
 All transcription-related analyses can be found [in this repo](https://github.com/isgilman/Portulaca-coexpression/wiki), which walks through everything from the _de novo_ transcriptome assembly of _P. oleracea_ through network analyses and _cis_-regulatory element detection and enrichment analysis in the _P. amilis_ genome.
 
