@@ -22,29 +22,6 @@
 
 - [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
 
-## [Co-expression network analysis](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis)
-
-[0. Installation and data](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#0-installation-and-data)
-
-[1. QC and read trimming](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#1-quality-control-and-read-trimming)
-
-[2. Transcriptome assembly](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#2-transcriptome-assembly)
-
-[3. Read quantification](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#3-read-quantification)
-
-[4. DGE analyses](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#4-dge-analyses)
-
-[5. Co-expression networks](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#5-co-expression-networks)
-
-[6. Orthology assignment](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#6-orthology-assignment)
-
-[7. Expression profile analysis](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#7-rhythmic-expression-analysis)
-
-[8. _cis_-element finding](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Differential-expression-analysis#8-cis-element-finding)
-
-[Appendices](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#appendix)
-
-- [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a1-references)
 ## [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
 
 [0. Quality assessment](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#0-quality-assessment)
