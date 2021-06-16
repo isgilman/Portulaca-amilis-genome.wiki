@@ -1,6 +1,6 @@
-### [Home](https://github.com/isgilman/finalproject/wiki)
+## [Home](https://github.com/isgilman/finalproject/wiki)
 
-### [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
+## [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
 
 [0. Installation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#0-installation)
 
@@ -22,7 +22,7 @@
 
 - [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
 
-### [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
+## [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
 
 [0. Quality assessment](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#0-quality-assessment)
 
@@ -37,7 +37,3 @@
 - [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a1-references)
 
 - [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2#a2-conda-environment-details)
-
-### [Comparative genomics](https://github.com/isgilman/finalproject/wiki/Comparative-genomics)
-
-### [Genome visualization](https://github.com/isgilman/finalproject/wiki/Genome-visualization)
