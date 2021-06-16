@@ -10,7 +10,7 @@
 
 [3. Repeat analysis](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#3-repeat-analysis)
 
-[4. Extracting high quality gene models](hhttps://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#4-extracting-high-quality-gene-models)
+[4. Extracting high quality gene models](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#4-extracting-high-quality-gene-models)
 
 [5. Training gene predictors](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#5-training-gene-predictors)
 
