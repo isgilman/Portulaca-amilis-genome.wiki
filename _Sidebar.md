@@ -1,26 +1,22 @@
 ## [Home](https://github.com/isgilman/finalproject/wiki)
 
-## [FUNannotate](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate)
+## [funannotate](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate)
 
-[0. Installation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#0-installation)
+[0. Installation](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#0-installation)
 
-[1. Downloading data](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#1-downloading-the-data-again)
+[1. Genomic data](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#1-genomic-data)
 
-[2. Reducing low quality information](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#2-reducing-low-quality-and-redundant-information)
+[2. Transcriptomic data](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#2-transcriptomic-data)
 
-[3. Repeat analysis](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#3-repeat-analysis)
+[3. Repeat analysis](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#3-repeat-analysis)
 
-[4. Extracting high quality gene models](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#4-extracting-high-quality-gene-models)
+[4. Extracting high quality gene models](hhttps://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#4-extracting-high-quality-gene-models)
 
 [5. Training gene predictors](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#5-training-gene-predictors)
 
 [6. Functional annotation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#6-functional-annotation)
 
-[Appendices](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#appendix)
-
-- [A1: References](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a1-references)
-
-- [A2: Environment details](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#a2-environment-details)
+[Appendices](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#appendix)
 
 ## [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
 
