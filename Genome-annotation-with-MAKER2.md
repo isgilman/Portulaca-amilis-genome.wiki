@@ -1388,6 +1388,14 @@ As noted in Daren Card's _Boa_ walk though, MAKER2 should ideally be run multipl
 
 ```
 
+### Final notes
+After I finished one pass with MAKER2 and moved forward with a new set of transcriptomes and funannoate (see Genome-annotation-with-FUNannotate) I made a compressed archive of this work.
+
+```bash
+(base) [isg4@farnam2 project]$ tar -czvf P-amilis-MAKER2.tar.gz P_amilis_genome/
+(base) [isg4@farnam2 project]$ rm -r P_amilis_genome
+```
+
 ## Appendix
 ### A1: References
 For pieces of software that link multiple underlying analyses I'll only provide references to those pieces of software that I used, installed, and/or mentioned directly.
