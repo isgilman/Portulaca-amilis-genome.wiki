@@ -8,7 +8,8 @@ To test to see if all of the components of `funannotate` are installed and worki
 (super_funannotate) [isg4@c14n10 gmes_petap]$ perl change_path_in_perl_scripts.pl "super_funannotate/bin/perl"
 ```
 
-# 1. Genomic data
+# 1. The data
+## 1.1 Genomic data
 Genomic scaffolds will be made available through [Phytozome](https://phytozome-next.jgi.doe.gov) upon release of our manuscript, but I'll begin with the data given to us by Dovetail Genomics.
 
 ```bash
