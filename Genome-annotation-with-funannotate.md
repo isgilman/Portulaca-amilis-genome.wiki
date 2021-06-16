@@ -9,7 +9,7 @@ To test to see if all of the components of `funannotate` are installed and worki
 ```
 
 # 1. The data
-## 1.1 Genomic data
+## 1.0 Genomic data
 Genomic scaffolds will be made available through [Phytozome](https://phytozome-next.jgi.doe.gov) upon release of our manuscript, but I'll begin with the data given to us by Dovetail Genomics.
 
 ```bash
