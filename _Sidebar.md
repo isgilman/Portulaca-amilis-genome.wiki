@@ -12,10 +12,6 @@
 
 [4. Extracting high quality gene models](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#4-extracting-high-quality-gene-models)
 
-[5. Training gene predictors](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#5-training-gene-predictors)
-
-[6. Functional annotation](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-FUNannotate#6-functional-annotation)
-
 [Appendices](https://github.com/isgilman/Portulaca-amilis-genome/wiki/Genome-annotation-with-funannotate#appendix)
 
 ## [MAKER2](https://github.com/isgilman/finalproject/wiki/Genome-annotation-with-MAKER2)
